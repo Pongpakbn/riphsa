@@ -1,0 +1,72 @@
+// Query helpers — ฝั่ง server เท่านั้น (DAL)
+// getAllCorpus() อ่านคลังทั้งหมด (seed + ของที่ผู้ใช้เพิ่ม) จากสองตาราง จัดกลุ่มเป็น Record<string, LangData>
+// รูปร่างเดียวกับที่ app/page.tsx (Server Component) ส่งเป็น prop เข้า client app
+// try/catch คืน {} เวลา DB ล่ม → app แสดง empty state (graceful degrade)
+
+import 'server-only'
+import { getDb } from './index'
+import { sentences, vocab } from './schema'
+import type { LangData, Sentence, Vocab } from '@/lib/types'
+
+// แปลง row ของ sentences → Sentence (createdAt ใน DB เป็น Date → แปลงเป็น ISO string ตาม type)
+function rowToSentence(r: typeof sentences.$inferSelect): Sentence {
+  return {
+    id: r.id,
+    sentence: r.sentence,
+    reading: r.reading ?? '',
+    thai: r.thai,
+    note: r.note,
+    category: r.category,
+    tags: r.tags,
+    favorite: r.favorite,
+    createdAt: r.createdAt.toISOString(),
+  }
+}
+
+function rowToVocab(r: typeof vocab.$inferSelect): Vocab {
+  return {
+    id: r.id,
+    word: r.word,
+    reading: r.reading ?? '',
+    pos: r.pos,
+    thai: r.thai,
+    example: r.example,
+    tags: r.tags,
+    favorite: r.favorite,
+    createdAt: r.createdAt.toISOString(),
+  }
+}
+
+// กัน spam: warn ครั้งเดียวต่อ session ถ้ายังไม่ได้ตั้ง DB (เพราะ getAllCorpus ถูกเรียกทุก request)
+let warnedNoDb = false
+
+export async function getAllCorpus(): Promise<Record<string, LangData>> {
+  // ยังไม่ได้ตั้ง DATABASE_URL → คืนคลังว่างเงียบๆ (config issue ไม่ใช่ runtime error)
+  if (!process.env.DATABASE_URL) {
+    if (!warnedNoDb) {
+      console.warn('[riphsa] ยังไม่ได้ตั้ง DATABASE_URL → คลังว่าง (สร้าง .env ตาม .env.example แล้ว `npm run db:push && npm run db:seed`)')
+      warnedNoDb = true
+    }
+    return {}
+  }
+  try {
+    const db = getDb()
+    const [sRows, vRows] = await Promise.all([
+      db.select().from(sentences),
+      db.select().from(vocab),
+    ])
+
+    const out: Record<string, LangData> = {}
+    for (const r of sRows) {
+      ;(out[r.lang] ??= { sentences: [], vocab: [] }).sentences.push(rowToSentence(r))
+    }
+    for (const r of vRows) {
+      ;(out[r.lang] ??= { sentences: [], vocab: [] }).vocab.push(rowToVocab(r))
+    }
+    return out
+  } catch (err) {
+    // DB ล่ม/ยังไม่ได้ seed → คืนคลังว่าง ปล่อยให้ client แสดง empty state
+    console.error('[riphsa] getAllCorpus ล้มเหลว:', err)
+    return {}
+  }
+}

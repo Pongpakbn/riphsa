@@ -1,0 +1,36 @@
+{
+  "app": "riphsa",
+  "version": 1,
+  "exportedAt": "2026-07-29T00:00:00.000Z",
+  "_note": "ไฟล์ template สำหรับนำเข้าคลังผ่านเมนูข้อมูล (Import) ในแอป — แก้ข้อมูลใน data แล้วเซฟเป็น .json แล้วอัปโหลดได้เลย (ระบบจะเขียนทับคลังเดิมทั้งหมด แนะนำให้ Export สำรองก่อน) ฟิลด์ที่ไม่กรอก (reading/tags/favorite/createdAt) ระบบจะเติม default ให้อัตโนมัติ คีย์ใต้ data คือรหัสภาษา เช่น en/ja/ko/zh",
+  "data": {
+    "en": {
+      "sentences": [
+        {
+          "id": "1",
+          "sentence": "Nice to meet you.",
+          "reading": "",
+          "thai": "ยินดีที่ได้รู้จัก",
+          "note": "ใช้ตอนแนะนำตัวครั้งแรก",
+          "category": "intro",
+          "tags": ["greeting", "polite"],
+          "favorite": false,
+          "createdAt": "2026-07-29T00:00:00.000Z"
+        }
+      ],
+      "vocab": [
+        {
+          "id": "1",
+          "word": "greeting",
+          "reading": "",
+          "pos": "n.",
+          "thai": "การทักทาย",
+          "example": "A warm greeting makes a good first impression.",
+          "tags": ["greeting"],
+          "favorite": false,
+          "createdAt": "2026-07-29T00:00:00.000Z"
+        }
+      ]
+    }
+  }
+}

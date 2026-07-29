@@ -1,0 +1,348 @@
+{
+  "app": "riphsa",
+  "version": 1,
+  "exportedAt": "2026-07-22T00:00:00.000Z",
+  "_note": "ไฟล์สำรองข้อมูล ripsa — ครอบคลุม 11 ภาษา (ภาษาละ 12 ประโยค + 12 คำศัพท์) พร้อม tags/reading ครบ นำเข้าได้ผ่านเมนูข้อมูล (Import) ในแอป",
+  "data": {
+    "en": {
+      "sentences": [
+        { "id": "1", "sentence": "Hi, I'm Max. Nice to meet you.", "thai": "สวัสดีครับ ผมแม็กซ์ ยินดีที่ได้รู้จัก", "note": "Nice to meet you ใช้ตอนแนะนำตัวครั้งแรก", "category": "intro", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "sentence": "I'm 11 years old and I'm from Thailand.", "thai": "ผมอายุ 11 ปีและมาจากประเทศไทย", "note": "อายุใช้ I'm ... years old ไม่ใช้ have", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "sentence": "Could I see the menu, please?", "thai": "ขอดูเมนูหน่อยครับ", "note": "Could I ...? สุภาพกว่า Can I", "category": "restaurant", "tags": ["polite", "ordering"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "sentence": "I'd like a glass of water, please.", "thai": "ขอน้ำดื่มหนึ่งแก้วครับ", "note": "I'd like = อยากได้ (สุภาพ)", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "sentence": "Could I get the bill, please?", "thai": "ขอเช็กบิลด้วยครับ", "note": "the bill (อังกฤษ) / the check (อเมริกัน)", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "sentence": "The meeting starts at ten.", "thai": "ประชุมเริ่มสิบโมง", "note": "", "category": "work", "tags": ["time"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "sentence": "Let me send you the file.", "thai": "ผมส่งไฟล์ให้นะครับ", "note": "Let me = ให้ผม... (แสดงความจำเจง)", "category": "work", "tags": [], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "sentence": "Where is the train station?", "thai": "สถานีรถไฟอยู่ที่ไหนครับ", "note": "", "category": "travel", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "sentence": "I'd like to book a room for two nights.", "thai": "อยากจองห้องสองคืนครับ", "note": "book = จอง (โรงแรม/ตั๋ว)", "category": "travel", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "sentence": "How much does this cost?", "thai": "อันนี้ราคาเท่าไหร่ครับ", "note": "ใช้ How much + does + cost", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "sentence": "Do you have this in a different size?", "thai": "มีไซส์อื่นไหมครับ", "note": "", "category": "shopping", "tags": ["clothing"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "sentence": "I really like this aesthetic cream.", "thai": "ฉันชอบครีมที่ดูละมุนๆ นี้มากเลย", "note": "ขยายกริยาใช้ really ไม่ใช้ very", "category": "daily", "tags": ["skincare"], "favorite": true, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ],
+      "vocab": [
+        { "id": "1", "word": "aesthetic", "pos": "adj.", "thai": "เกี่ยวกับความงาม, สวยงาม", "example": "The app has a clean aesthetic.", "tags": ["design"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "word": "hydration", "pos": "n.", "thai": "การเติมน้ำ, ความชุ่มชื้น", "example": "This cream is good for skin hydration.", "tags": ["skincare"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "word": "admission", "pos": "n.", "thai": "การรับเข้า, การเข้าศึกษา", "example": "He is preparing for university admission.", "tags": ["education"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "word": "deadline", "pos": "n.", "thai": "กำหนดส่ง, เส้นตาย", "example": "The deadline is next Friday.", "tags": ["work"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "word": "departure", "pos": "n.", "thai": "การออกเดินทาง", "example": "What time is the departure?", "tags": ["travel"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "word": "available", "pos": "adj.", "thai": "ที่มีอยู่, ที่ว่าง", "example": "Is this room available tonight?", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "word": "receipt", "pos": "n.", "thai": "ใบเสร็จ", "example": "Could I have a receipt, please?", "tags": ["shopping"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "word": "reservation", "pos": "n.", "thai": "การจอง", "example": "I have a reservation under Max.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "word": "discount", "pos": "n.", "thai": "ส่วนลด", "example": "Is there any discount for students?", "tags": ["shopping"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "word": "schedule", "pos": "n.", "thai": "ตารางเวลา, ตารางงาน", "example": "Let's check the schedule again.", "tags": ["work"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "word": "recommend", "pos": "v.", "thai": "แนะนำ", "example": "What do you recommend?", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "word": "exchange", "pos": "v.", "thai": "แลกเปลี่ยน (เงิน/ของ)", "example": "Where can I exchange money?", "tags": ["travel"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ]
+    },
+
+    "ja": {
+      "sentences": [
+        { "id": "1", "sentence": "はじめまして、マックスです。", "reading": "hajimemashite, makkusu desu", "thai": "ยินดีที่ได้รู้จักครับ ผมแม็กซ์", "note": "はじめまして ใช้ตอนแนะนำตัวครั้งแรก", "category": "intro", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "sentence": "タイから来ました。", "reading": "tai kara kimashita", "thai": "มาจากประเทศไทยครับ", "note": "〜から来ました = มาจาก...", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "sentence": "メニューをください。", "reading": "menyuu o kudasai", "thai": "ขอเมนูด้วยครับ", "note": "〜をください = ขอ... ด้วย", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "sentence": "これ、お願いします。", "reading": "kore, onegaishimasu", "thai": "ขออันนี้ครับ", "note": "これ + お願いします ใช้สั่ง/เรียกของทั่วไป", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "sentence": "お会計をお願いします。", "reading": "okaikei o onegaishimasu", "thai": "ขอเช็กบิลด้วยครับ", "note": "お会計 = การคิดเงิน/เช็กบิล", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "sentence": "会議は三時からです。", "reading": "kaigi wa sanji kara desu", "thai": "ประชุมเริ่มสามโมงเย็นครับ", "note": "", "category": "work", "tags": ["time"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "sentence": "駅はどこですか？", "reading": "eki wa doko desu ka", "thai": "สถานีอยู่ที่ไหนครับ", "note": "どこですか = อยู่ที่ไหน", "category": "travel", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "sentence": "ホテルを予約したいです。", "reading": "hoteru o yoyaku shitai desu", "thai": "อยากจองโรงแรมครับ", "note": "〜たいです = อยากจะ...", "category": "travel", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "sentence": "これ、いくらですか？", "reading": "kore, ikura desu ka", "thai": "อันนี้ราคาเท่าไหร่คะ", "note": "いくら = เท่าไหร่", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "sentence": "もう少し安いのはありますか？", "reading": "mou sukoshi yasui no wa arimasu ka", "thai": "มีที่ถูกกว่านี้อีกไหมครับ", "note": "もう少し = อีกนิดนึง", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "sentence": "お勧めは何ですか？", "reading": "osusume wa nan desu ka", "thai": "ของแนะนำคืออะไรครับ", "note": "お勧め = สิ่งที่แนะนำ", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "sentence": "またね！", "reading": "mata ne", "thai": "แล้วเจอกันใหม่นะ!", "note": "ใช้กับเพื่อน ไม่ทางการ", "category": "daily", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ],
+      "vocab": [
+        { "id": "1", "word": "ありがとう", "reading": "arigatou", "pos": "exp.", "thai": "ขอบคุณ", "example": "本当にありがとう！", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "word": "水", "reading": "mizu", "pos": "n.", "thai": "น้ำ", "example": "水をください。", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "word": "駅", "reading": "eki", "pos": "n.", "thai": "สถานีรถไฟ", "example": "駅は近いです。", "tags": ["travel"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "word": "会議", "reading": "kaigi", "pos": "n.", "thai": "การประชุม", "example": "会議は明日です。", "tags": ["work"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "word": "安い", "reading": "yasui", "pos": "adj.", "thai": "ถูก (ราคา)", "example": "このりんごは安いです。", "tags": ["price"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "word": "予約", "reading": "yoyaku", "pos": "n.", "thai": "การจอง", "example": "予約をしました。", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "word": "領収書", "reading": "ryoushuusho", "pos": "n.", "thai": "ใบเสร็จ", "example": "領収書をください。", "tags": ["shopping"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "word": "時間", "reading": "jikan", "pos": "n.", "thai": "เวลา", "example": "時間がありません。", "tags": ["time"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "word": "高い", "reading": "takai", "pos": "adj.", "thai": "แพง", "example": "この時計は高いです。", "tags": ["price"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "word": "美味しい", "reading": "oishii", "pos": "adj.", "thai": "อร่อย", "example": "このラーメンは美味しいです。", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "word": "お手洗い", "reading": "otearai", "pos": "n.", "thai": "ห้องน้ำ (สุภาพ)", "example": "お手洗いはどこですか？", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "word": "助かる", "reading": "tasukaru", "pos": "v.", "thai": "ช่วยได้มาก, โชคดีที่ได้", "example": "ありがとうございます、助かります！", "tags": ["polite"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ]
+    },
+
+    "ko": {
+      "sentences": [
+        { "id": "1", "sentence": "안녕하세요, 맥스입니다.", "reading": "annyeonghaseyo, maegseu-imnida", "thai": "สวัสดีครับ ผมแม็กซ์", "note": "안녕하세요 ทักทายได้ทุกเวลาของวัน", "category": "intro", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "sentence": "태국에서 왔어요.", "reading": "taegug-eseo wasseoyo", "thai": "มาจากประเทศไทยครับ", "note": "〜에서 왔어요 = มาจาก...", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "sentence": "메뉴 주세요.", "reading": "menyu juseyo", "thai": "ขอเมนูด้วยครับ", "note": "주세요 = กรุณา/ขอ...", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "sentence": "이것 주세요.", "reading": "igeot juseyo", "thai": "ขออันนี้ครับ", "note": "주세요 ใช้สั่งหรือขอของได้ทั่วไป", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "sentence": "계산서 주세요.", "reading": "gyesanseo juseyo", "thai": "ขอเช็กบิลด้วยครับ", "note": "계산서 = บิล/ใบเสร็จ", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "sentence": "회의는 세 시에 시작해요.", "reading": "hoeuineun se si-e sijakaeyo", "thai": "ประชุมเริ่มสามโมงเย็น", "note": "", "category": "work", "tags": ["time"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "sentence": "역이 어디예요?", "reading": "yeogi eodiyeyo", "thai": "สถานีอยู่ไหนคะ", "note": "어디예요? = อยู่ที่ไหน", "category": "travel", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "sentence": "방을 예약하고 싶어요.", "reading": "bang-eul yeyakhago sipeoyo", "thai": "อยากจองห้องครับ", "note": "〜고 싶어요 = อยากจะ...", "category": "travel", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "sentence": "이거 얼마예요?", "reading": "igeo eolmayeyo", "thai": "อันนี้ราคาเท่าไหร่คะ", "note": "얼마예요? = เท่าไหร่", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "sentence": "더 싼 것 있어요?", "reading": "deo ssan geot isseoyo", "thai": "มีที่ถูกกว่านี้ไหมครับ", "note": "더 = มากกว่า/ไปกว่า", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "sentence": "뭐가 추천이에요?", "reading": "mwoga chucheonieyo", "thai": "อะไรแนะนำดีครับ", "note": "추천 = สิ่งแนะนำ", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "sentence": "안녕히 가세요!", "reading": "annyeonghi gaseyo", "thai": "ลาก่อนครับ (ส่งคนกลับ)", "note": "ใช้กับคนที่กำลังจากไป", "category": "daily", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ],
+      "vocab": [
+        { "id": "1", "word": "감사합니다", "reading": "gamsahamnida", "pos": "exp.", "thai": "ขอบคุณมาก", "example": "정말 감사합니다!", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "word": "물", "reading": "mul", "pos": "n.", "thai": "น้ำ", "example": "물 주세요.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "word": "역", "reading": "yeok", "pos": "n.", "thai": "สถานี", "example": "역이 가까워요.", "tags": ["travel"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "word": "회의", "reading": "hoeui", "pos": "n.", "thai": "การประชุม", "example": "회의가 있어요.", "tags": ["work"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "word": "싸다", "reading": "ssada", "pos": "adj.", "thai": "ถูก (ราคา)", "example": "이 과일은 싸요.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "word": "예약", "reading": "yeyak", "pos": "n.", "thai": "การจอง", "example": "예약을 했어요.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "word": "영수증", "reading": "yeongsujeung", "pos": "n.", "thai": "ใบเสร็จ", "example": "영수증 주세요.", "tags": ["shopping"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "word": "시간", "reading": "sigan", "pos": "n.", "thai": "เวลา", "example": "시간이 없어요.", "tags": ["time"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "word": "비싸다", "reading": "bissada", "pos": "adj.", "thai": "แพง", "example": "너무 비싸요.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "word": "맛있다", "reading": "masitda", "pos": "adj.", "thai": "อร่อย", "example": "정말 맛있어요!", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "word": "화장실", "reading": "hwajangsil", "pos": "n.", "thai": "ห้องน้ำ", "example": "화장실이 어디예요?", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "word": "천천히", "reading": "cheoncheonhi", "pos": "adv.", "thai": "ช้าๆ, ทีละนิด", "example": "천천히 말씀해 주세요.", "tags": ["polite"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ]
+    },
+
+    "zh": {
+      "sentences": [
+        { "id": "1", "sentence": "你好，我叫小明。", "reading": "Nǐ hǎo, wǒ jiào Xiǎo míng", "thai": "สวัสดี ฉันชื่อเสี่ยวหมิง", "note": "叫 (jiào) = ชื่อ/เรียกว่า", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "sentence": "我是泰国人。", "reading": "Wǒ shì Tàiguó rén", "thai": "ฉันเป็นคนไทย", "note": "是...人 = เป็นคน...", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "sentence": "请给我菜单。", "reading": "Qǐng gěi wǒ càidān", "thai": "ขอเมนูด้วยครับ", "note": "请 (qǐng) = กรุณา นำหน้าเพื่อสุภาพ", "category": "restaurant", "tags": ["ordering", "polite"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "sentence": "请给我一杯水。", "reading": "Qǐng gěi wǒ yì bēi shuǐ", "thai": "ขอน้ำหนึ่งแก้วครับ", "note": "一杯 = หนึ่งแก้ว (ลักษณนาม)", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "sentence": "请结账。", "reading": "Qǐng jié zhàng", "thai": "ขอเช็กบิลด้วยครับ", "note": "结账 = คิดเงิน/เช็กบิล", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "sentence": "会议十点开始。", "reading": "Huì yì shí diǎn kāi shǐ", "thai": "ประชุมเริ่มสิบโมง", "note": "开始 (kāi shǐ) = เริ่ม", "category": "work", "tags": ["time"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "sentence": "火车站在哪里？", "reading": "Huǒ chē zhàn zài nǎ lǐ", "thai": "สถานีรถไฟอยู่ที่ไหน", "note": "哪里 (nǎ lǐ) = ที่ไหน", "category": "travel", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "sentence": "我想预订一个房间。", "reading": "Wǒ xiǎng yù dìng yí ge fáng jiān", "thai": "ฉันอยากจองห้อง", "note": "预订 (yù dìng) = จองล่วงหน้า", "category": "travel", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "sentence": "这个多少钱？", "reading": "Zhè ge duō shao qián", "thai": "อันนี้ราคาเท่าไหร่", "note": "多少 (duō shao) = เท่าไหร่", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "sentence": "有没有便宜一点的？", "reading": "Yǒu méi yǒu pián yi yì diǎn de", "thai": "มีที่ถูกกว่านี้ไหม", "note": "有没有 = มี...ไหม", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "sentence": "你推荐什么？", "reading": "Nǐ tuī jiàn shén me", "thai": "คุณแนะนำอะไรดี", "note": "推荐 (tuī jiàn) = แนะนำ", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "sentence": "我很喜欢这个应用。", "reading": "Wǒ hěn xǐ huan zhè ge yìng yòng", "thai": "ฉันชอบแอปนี้มาก", "note": "很 (hěn) ขยายคำคุณศัพท์/กริยา", "category": "daily", "tags": [], "favorite": true, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ],
+      "vocab": [
+        { "id": "1", "word": "喜欢", "reading": "xǐ huan", "pos": "v.", "thai": "ชอบ", "example": "我喜欢咖啡。", "tags": ["daily"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "word": "大", "reading": "dà", "pos": "adj.", "thai": "ใหญ่", "example": "这是一个很大的苹果。", "tags": [], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "word": "谢谢", "reading": "xiè xie", "pos": "v.", "thai": "ขอบคุณ", "example": "谢谢你！", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "word": "水", "reading": "shuǐ", "pos": "n.", "thai": "น้ำ", "example": "我要喝水。", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "word": "便宜", "reading": "pián yi", "pos": "adj.", "thai": "ถูก (ราคา)", "example": "这个很便宜。", "tags": ["price"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "word": "贵", "reading": "guì", "pos": "adj.", "thai": "แพง", "example": "这个太贵了。", "tags": ["price"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "word": "时间", "reading": "shí jiān", "pos": "n.", "thai": "เวลา", "example": "现在几点？", "tags": ["time"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "word": "酒店", "reading": "jiǔ diàn", "pos": "n.", "thai": "โรงแรม", "example": "酒店在哪里？", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "word": "发票", "reading": "fā piào", "pos": "n.", "thai": "ใบเสร็จ/ใบกำกับภาษี", "example": "请给我发票。", "tags": ["shopping"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "word": "好吃", "reading": "hǎo chī", "pos": "adj.", "thai": "อร่อย", "example": "这个菜很好吃。", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "word": "厕所", "reading": "cè suǒ", "pos": "n.", "thai": "ห้องน้ำ", "example": "厕所在哪里？", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "word": "会议", "reading": "huì yì", "pos": "n.", "thai": "การประชุม", "example": "会议明天开始。", "tags": ["work"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ]
+    },
+
+    "id": {
+      "sentences": [
+        { "id": "1", "sentence": "Halo, nama saya Max.", "thai": "สวัสดี ผมชื่อแม็กซ์", "note": "saya = ผม/ฉัน (สุภาพ) ใช้ได้ทั้งชายหญิง", "category": "intro", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "sentence": "Saya dari Thailand.", "thai": "ผมมาจากประเทศไทย", "note": "dari = มาจาก", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "sentence": "Bisa pesan yang ini?", "thai": "ขอสั่งอันนี้ได้ไหม", "note": "Bisa = ได้ไหม/สามารถ", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "sentence": "Tolong segelas air.", "thai": "ขอน้ำหนึ่งแก้ว", "note": "Tolong = กรุณา", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "sentence": "Bill-nya, ya.", "thai": "ขอเช็กบิลด้วย", "note": "bill (คำยืม) + nya + ya ใช้ตามร้านทั่วไป", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "sentence": "Rapat dimulai jam sepuluh.", "thai": "ประชุมเริ่มสิบโมง", "note": "dimulai = เริ่ม (ถูกกระทำ)", "category": "work", "tags": ["time"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "sentence": "Stasiun di mana?", "thai": "สถานีอยู่ไหน", "note": "di mana = อยู่ที่ไหน", "category": "travel", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "sentence": "Saya mau pesan kamar.", "thai": "ผมอยากจองห้อง", "note": "mau = อยาก/จะ", "category": "travel", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "sentence": "Ini harganya berapa?", "thai": "อันนี้ราคาเท่าไหร่", "note": "berapa = เท่าไหร่", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "sentence": "Ada yang lebih murah?", "thai": "มีที่ถูกกว่านี้ไหม", "note": "lebih = มากกว่า", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "sentence": "Apa rekomendasinya?", "thai": "แนะนำอะไรดี", "note": "rekomendasi = ข้อแนะนำ (คำยืม)", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "sentence": "Sampai jumpa!", "thai": "แล้วพบกันใหม่!", "note": "ใช้ลาก่อนแบบเป็นมิตร", "category": "daily", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ],
+      "vocab": [
+        { "id": "1", "word": "Terima kasih", "pos": "exp.", "thai": "ขอบคุณ", "example": "Terima kasih banyak!", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "word": "Air", "pos": "n.", "thai": "น้ำ (ดื่ม)", "example": "Saya mau air.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "word": "Stasiun", "pos": "n.", "thai": "สถานี", "example": "Stasiunnya dekat.", "tags": ["travel"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "word": "Rapat", "pos": "n.", "thai": "การประชุม", "example": "Rapatnya besok.", "tags": ["work"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "word": "Murah", "pos": "adj.", "thai": "ถูก (ราคา)", "example": "Buah ini murah.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "word": "Mahal", "pos": "adj.", "thai": "แพง", "example": "Ini terlalu mahal.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "word": "Waktu", "pos": "n.", "thai": "เวลา", "example": "Waktunya berapa?", "tags": ["time"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "word": "Hotel", "pos": "n.", "thai": "โรงแรม", "example": "Hotelnya bagus.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "word": "Kamar", "pos": "n.", "thai": "ห้อง (นอน)", "example": "Kamar saya di lantai dua.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "word": "Enak", "pos": "adj.", "thai": "อร่อย, นุ่มนวล", "example": "Makanannya enak.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "word": "Toilet", "pos": "n.", "thai": "ห้องน้ำ", "example": "Toilet di mana?", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "word": "Bisa", "pos": "v.", "thai": "ได้, สามารถ", "example": "Bisa bicara pelan-pelan?", "tags": ["polite"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ]
+    },
+
+    "de": {
+      "sentences": [
+        { "id": "1", "sentence": "Hallo, ich heiße Max.", "thai": "สวัสดี ผมชื่อแม็กซ์", "note": "heißen = ชื่อว่า ใช้แนะนำตัว", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "sentence": "Ich komme aus Thailand.", "thai": "ผมมาจากประเทศไทย", "note": "kommen aus = มาจาก", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "sentence": "Die Speisekarte, bitte.", "thai": "ขอเมนูด้วยครับ", "note": "Speisekarte = เมนู", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "sentence": "Ich nehme das, bitte.", "thai": "ผมขออันนี้ครับ", "note": "nehmen (เอา/เลือก) + bitte", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "sentence": "Die Rechnung, bitte.", "thai": "ขอเช็กบิลด้วยครับ", "note": "Rechnung = บิล", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "sentence": "Das Meeting beginnt um zehn.", "thai": "ประชุมเริ่มสิบโมง", "note": "um + เวลา ใช้บอกเวลา", "category": "work", "tags": ["time"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "sentence": "Wo ist der Bahnhof?", "thai": "สถานีรถไฟอยู่ไหนครับ", "note": "Wo = ที่ไหน", "category": "travel", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "sentence": "Ich möchte ein Zimmer reservieren.", "thai": "ผมอยากจองห้องครับ", "note": "möchte = อยากได้ (สุภาพ)", "category": "travel", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "sentence": "Was kostet das?", "thai": "อันนี้ราคาเท่าไหร่", "note": "kosten = มีราคา", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "sentence": "Haben Sie das in einer anderen Größe?", "thai": "มีไซส์อื่นไหมครับ", "note": "in einer anderen Größe = ไซส์อื่น", "category": "shopping", "tags": ["clothing"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "sentence": "Was können Sie empfehlen?", "thai": "คุณแนะนำอะไรดีครับ", "note": "empfehlen = แนะนำ", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "sentence": "Bis bald!", "thai": "แล้วพบกันใหม่นะ!", "note": "ใช้ลาแบบสั้นๆ", "category": "daily", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ],
+      "vocab": [
+        { "id": "1", "word": "Danke", "pos": "exp.", "thai": "ขอบคุณ", "example": "Danke schön!", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "word": "Wasser", "pos": "n.", "thai": "น้ำ", "example": "Ein Wasser, bitte.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "word": "Bahnhof", "pos": "n.", "thai": "สถานีรถไฟ", "example": "Der Bahnhof ist nah.", "tags": ["travel"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "word": "Meeting", "pos": "n.", "thai": "การประชุม", "example": "Das Meeting ist morgen.", "tags": ["work"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "word": "billig", "pos": "adj.", "thai": "ถูก (ราคา)", "example": "Das ist sehr billig.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "word": "teuer", "pos": "adj.", "thai": "แพง", "example": "Das ist zu teuer.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "word": "Zeit", "pos": "n.", "thai": "เวลา", "example": "Wie spät ist es?", "tags": ["time"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "word": "Hotel", "pos": "n.", "thai": "โรงแรม", "example": "Das Hotel ist sehr schön.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "word": "Zimmer", "pos": "n.", "thai": "ห้อง", "example": "Ich brauche ein Einzelzimmer.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "word": "lecker", "pos": "adj.", "thai": "อร่อย", "example": "Das Essen ist lecker.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "word": "Toilette", "pos": "n.", "thai": "ห้องน้ำ", "example": "Wo ist die Toilette?", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "word": "Rechnung", "pos": "n.", "thai": "บิล, ใบเสร็จ", "example": "Die Rechnung, bitte.", "tags": ["shopping"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ]
+    },
+
+    "fr": {
+      "sentences": [
+        { "id": "1", "sentence": "Bonjour, je m'appelle Max.", "thai": "สวัสดี ผมชื่อแม็กซ์", "note": "s'appelle = ชื่อว่า (กริยา reflexive)", "category": "intro", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "sentence": "Je viens de Thaïlande.", "thai": "ผมมาจากประเทศไทย", "note": "venir de = มาจาก", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "sentence": "La carte, s'il vous plaît.", "thai": "ขอเมนูด้วยครับ", "note": "la carte = เมนู", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "sentence": "Je prends celui-ci, s'il vous plaît.", "thai": "ผมขออันนี้ครับ", "note": "s'il vous plaît = กรุณา (สุภาพ)", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "sentence": "L'addition, s'il vous plaît.", "thai": "ขอเช็กบิลด้วยครับ", "note": "l'addition = บิล", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "sentence": "La réunion commence à dix heures.", "thai": "ประชุมเริ่มสิบโมง", "note": "à + เวลา = เวลา...", "category": "work", "tags": ["time"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "sentence": "Où est la gare ?", "thai": "สถานีรถไฟอยู่ไหนครับ", "note": "Où est = อยู่ที่ไหน", "category": "travel", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "sentence": "Je voudrais réserver une chambre.", "thai": "ผมอยากจองห้องครับ", "note": "voudrais = อยากได้ (สุภาพ)", "category": "travel", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "sentence": "Ça coûte combien ?", "thai": "ราคาเท่าไหร่", "note": "combien = เท่าไหร่", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "sentence": "Avez-vous une autre taille ?", "thai": "มีไซส์อื่นไหมครับ", "note": "autre taille = ไซส์อื่น", "category": "shopping", "tags": ["clothing"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "sentence": "Qu'est-ce que vous recommandez ?", "thai": "คุณแนะนำอะไรดีครับ", "note": "recommander = แนะนำ", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "sentence": "À bientôt !", "thai": "แล้วพบกันใหม่นะ!", "note": "ลาแบบเป็นกันเอง", "category": "daily", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ],
+      "vocab": [
+        { "id": "1", "word": "Merci", "pos": "exp.", "thai": "ขอบคุณ", "example": "Merci beaucoup !", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "word": "eau", "pos": "n.", "thai": "น้ำ", "example": "De l'eau, s'il vous plaît.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "word": "gare", "pos": "n.", "thai": "สถานีรถไฟ", "example": "La gare est près d'ici.", "tags": ["travel"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "word": "réunion", "pos": "n.", "thai": "การประชุม", "example": "La réunion est demain.", "tags": ["work"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "word": "pas cher", "pos": "adj.", "thai": "ถูก (ราคา)", "example": "C'est pas cher.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "word": "cher", "pos": "adj.", "thai": "แพง", "example": "C'est trop cher.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "word": "heure", "pos": "n.", "thai": "ชั่วโมง/เวลา", "example": "Quelle heure est-il ?", "tags": ["time"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "word": "hôtel", "pos": "n.", "thai": "โรงแรม", "example": "L'hôtel est très bien.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "word": "chambre", "pos": "n.", "thai": "ห้อง (นอน)", "example": "Une chambre pour deux nuits.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "word": "délicieux", "pos": "adj.", "thai": "อร่อย", "example": "C'est délicieux !", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "word": "toilettes", "pos": "n.", "thai": "ห้องน้ำ", "example": "Où sont les toilettes ?", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "word": "addition", "pos": "n.", "thai": "บิล, การคิดเงิน", "example": "L'addition, s'il vous plaît.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ]
+    },
+
+    "es": {
+      "sentences": [
+        { "id": "1", "sentence": "Hola, me llamo Max.", "thai": "สวัสดี ผมชื่อแม็กซ์", "note": "me llamo = ผมชื่อ (จากกริยา llamarse)", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "sentence": "Soy de Tailandia.", "thai": "ผมมาจากประเทศไทย", "note": "ser de = เป็นคน/มาจาก", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "sentence": "La carta, por favor.", "thai": "ขอเมนูด้วยครับ", "note": "la carta = เมนู", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "sentence": "Quiero este, por favor.", "thai": "ผมขออันนี้ครับ", "note": "por favor = กรุณา", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "sentence": "La cuenta, por favor.", "thai": "ขอเช็กบิลด้วยครับ", "note": "la cuenta = บิล", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "sentence": "La reunión empieza a las diez.", "thai": "ประชุมเริ่มสิบโมง", "note": "a las + เวลา", "category": "work", "tags": ["time"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "sentence": "¿Dónde está la estación?", "thai": "สถานีอยู่ไหนครับ", "note": "¿Dónde está? = อยู่ที่ไหน", "category": "travel", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "sentence": "Quiero reservar una habitación.", "thai": "ผมอยากจองห้องครับ", "note": "reservar = จอง", "category": "travel", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "sentence": "¿Cuánto cuesta?", "thai": "ราคาเท่าไหร่", "note": "¿Cuánto? = เท่าไหร่", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "sentence": "¿Tiene otra talla?", "thai": "มีไซส์อื่นไหมครับ", "note": "talla = ไซส์เสื้อผ้า", "category": "shopping", "tags": ["clothing"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "sentence": "¿Qué recomienda?", "thai": "แนะนำอะไรดีครับ", "note": "recomendar = แนะนำ", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "sentence": "¡Hasta pronto!", "thai": "แล้วพบกันใหม่นะ!", "note": "ลาแบบเป็นกันเอง", "category": "daily", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ],
+      "vocab": [
+        { "id": "1", "word": "Gracias", "pos": "exp.", "thai": "ขอบคุณ", "example": "¡Muchas gracias!", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "word": "agua", "pos": "n.", "thai": "น้ำ", "example": "Quiero agua, por favor.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "word": "estación", "pos": "n.", "thai": "สถานี", "example": "La estación está cerca.", "tags": ["travel"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "word": "reunión", "pos": "n.", "thai": "การประชุม", "example": "La reunión es mañana.", "tags": ["work"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "word": "barato", "pos": "adj.", "thai": "ถูก (ราคา)", "example": "Es muy barato.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "word": "caro", "pos": "adj.", "thai": "แพง", "example": "Es demasiado caro.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "word": "hora", "pos": "n.", "thai": "เวลา/ชั่วโมง", "example": "¿Qué hora es?", "tags": ["time"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "word": "hotel", "pos": "n.", "thai": "โรงแรม", "example": "El hotel es muy bueno.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "word": "habitación", "pos": "n.", "thai": "ห้อง", "example": "Una habitación para dos.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "word": "rico", "pos": "adj.", "thai": "อร่อย", "example": "La comida está rica.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "word": "baño", "pos": "n.", "thai": "ห้องน้ำ", "example": "¿Dónde está el baño?", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "word": "cuenta", "pos": "n.", "thai": "บิล, การคิดเงิน", "example": "La cuenta, por favor.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ]
+    },
+
+    "it": {
+      "sentences": [
+        { "id": "1", "sentence": "Ciao, mi chiamo Max.", "thai": "สวัสดี ผมชื่อแม็กซ์", "note": "mi chiamo = ผมชื่อ (จาก chiamarsi)", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "sentence": "Vengo dalla Thailandia.", "thai": "ผมมาจากประเทศไทย", "note": "venire da = มาจาก", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "sentence": "Il menù, per favore.", "thai": "ขอเมนูด้วยครับ", "note": "menù = เมนู", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "sentence": "Vorrei questo, per favore.", "thai": "ผมขออันนี้ครับ", "note": "vorrei = อยากได้ (สุภาพ), per favore = กรุณา", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "sentence": "Il conto, per favore.", "thai": "ขอเช็กบิลด้วยครับ", "note": "il conto = บิล", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "sentence": "La riunione inizia alle dieci.", "thai": "ประชุมเริ่มสิบโมง", "note": "alle + เวลา", "category": "work", "tags": ["time"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "sentence": "Dov'è la stazione?", "thai": "สถานีอยู่ไหนครับ", "note": "Dov'è = อยู่ที่ไหน", "category": "travel", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "sentence": "Vorrei prenotare una camera.", "thai": "ผมอยากจองห้องครับ", "note": "prenotare = จอง", "category": "travel", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "sentence": "Quanto costa?", "thai": "ราคาเท่าไหร่", "note": "Quanto costa? = เท่าไหร่", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "sentence": "Avete un'altra taglia?", "thai": "มีไซส์อื่นไหมครับ", "note": "taglia = ไซส์เสื้อผ้า", "category": "shopping", "tags": ["clothing"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "sentence": "Cosa consiglia?", "thai": "แนะนำอะไรดีครับ", "note": "consigliare = แนะนำ", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "sentence": "A presto!", "thai": "แล้วพบกันใหม่นะ!", "note": "ลาแบบเป็นกันเอง", "category": "daily", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ],
+      "vocab": [
+        { "id": "1", "word": "Grazie", "pos": "exp.", "thai": "ขอบคุณ", "example": "Grazie mille!", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "word": "acqua", "pos": "n.", "thai": "น้ำ", "example": "Vorrei dell'acqua.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "word": "stazione", "pos": "n.", "thai": "สถานี", "example": "La stazione è vicina.", "tags": ["travel"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "word": "riunione", "pos": "n.", "thai": "การประชุม", "example": "La riunione è domani.", "tags": ["work"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "word": "economico", "pos": "adj.", "thai": "ถูก (ราคา)", "example": "È molto economico.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "word": "caro", "pos": "adj.", "thai": "แพง", "example": "È troppo caro.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "word": "ora", "pos": "n.", "thai": "เวลา/ชั่วโมง", "example": "Che ore sono?", "tags": ["time"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "word": "hotel", "pos": "n.", "thai": "โรงแรม", "example": "L'hotel è molto bello.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "word": "camera", "pos": "n.", "thai": "ห้อง (นอน)", "example": "Una camera per due notti.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "word": "buono", "pos": "adj.", "thai": "อร่อย, ดี", "example": "Il cibo è molto buono.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "word": "bagno", "pos": "n.", "thai": "ห้องน้ำ", "example": "Dov'è il bagno?", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "word": "conto", "pos": "n.", "thai": "บิล, การคิดเงิน", "example": "Il conto, per favore.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ]
+    },
+
+    "pt": {
+      "sentences": [
+        { "id": "1", "sentence": "Olá, eu me chamo Max.", "thai": "สวัสดี ผมชื่อแม็กซ์", "note": "me chamo = ผมชื่อ (จาก chamar-se)", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "sentence": "Eu sou da Tailândia.", "thai": "ผมมาจากประเทศไทย", "note": "ser de = เป็นคน/มาจาก", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "sentence": "O menu, por favor.", "thai": "ขอเมนูด้วยครับ", "note": "menu = เมนู", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "sentence": "Quero este, por favor.", "thai": "ผมขออันนี้ครับ", "note": "por favor = กรุณา", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "sentence": "A conta, por favor.", "thai": "ขอเช็กบิลด้วยครับ", "note": "a conta = บิล", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "sentence": "A reunião começa às dez.", "thai": "ประชุมเริ่มสิบโมง", "note": "às + เวลา", "category": "work", "tags": ["time"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "sentence": "Onde fica a estação?", "thai": "สถานีอยู่ไหนครับ", "note": "Onde fica? = อยู่ที่ไหน", "category": "travel", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "sentence": "Quero reservar um quarto.", "thai": "ผมอยากจองห้องครับ", "note": "reservar = จอง", "category": "travel", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "sentence": "Quanto custa?", "thai": "ราคาเท่าไหร่", "note": "Quanto custa? = เท่าไหร่", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "sentence": "Tem outro tamanho?", "thai": "มีไซส์อื่นไหมครับ", "note": "tamanho = ไซส์", "category": "shopping", "tags": ["clothing"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "sentence": "O que você recomenda?", "thai": "คุณแนะนำอะไรดีครับ", "note": "recomendar = แนะนำ", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "sentence": "Até logo!", "thai": "แล้วพบกันใหม่นะ!", "note": "ลาแบบเป็นกันเอง", "category": "daily", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ],
+      "vocab": [
+        { "id": "1", "word": "Obrigado", "pos": "exp.", "thai": "ขอบคุณ (ผู้พูดเป็นชาย)", "example": "Muito obrigado!", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "word": "água", "pos": "n.", "thai": "น้ำ", "example": "Quero água, por favor.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "word": "estação", "pos": "n.", "thai": "สถานี", "example": "A estação é perto.", "tags": ["travel"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "word": "reunião", "pos": "n.", "thai": "การประชุม", "example": "A reunião é amanhã.", "tags": ["work"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "word": "barato", "pos": "adj.", "thai": "ถูก (ราคา)", "example": "É muito barato.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "word": "caro", "pos": "adj.", "thai": "แพง", "example": "É muito caro.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "word": "hora", "pos": "n.", "thai": "เวลา/ชั่วโมง", "example": "Que horas são?", "tags": ["time"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "word": "hotel", "pos": "n.", "thai": "โรงแรม", "example": "O hotel é muito bom.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "word": "quarto", "pos": "n.", "thai": "ห้อง (นอน)", "example": "Um quarto para duas noites.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "word": "gostoso", "pos": "adj.", "thai": "อร่อย", "example": "A comida está gostosa.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "word": "banheiro", "pos": "n.", "thai": "ห้องน้ำ", "example": "Onde fica o banheiro?", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "word": "conta", "pos": "n.", "thai": "บิล, การคิดเงิน", "example": "A conta, por favor.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ]
+    },
+
+    "ru": {
+      "sentences": [
+        { "id": "1", "sentence": "Привет, меня зовут Макс.", "reading": "Privyet, menya zovut Maks", "thai": "สวัสดี ผมชื่อแม็กซ์", "note": "меня зовут = ผมชื่อ (ใช้แนะนำตัว)", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "sentence": "Я из Таиланда.", "reading": "Ya iz Tailanda", "thai": "ผมมาจากประเทศไทย", "note": "из = จาก", "category": "intro", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "sentence": "Меню, пожалуйста.", "reading": "Menyu, pozhaluysta", "thai": "ขอเมนูด้วยครับ", "note": "пожалуйста = กรุณา", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "sentence": "Я возьму это, пожалуйста.", "reading": "Ya voz'mu eto, pozhaluysta", "thai": "ผมขออันนี้ครับ", "note": "возьму = จะเอา (อนาคต)", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "sentence": "Счёт, пожалуйста.", "reading": "Schyot, pozhaluysta", "thai": "ขอเช็กบิลด้วยครับ", "note": "счёт = บิล", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "sentence": "Собрание начинается в десять.", "reading": "Sobraniye nachinayetsya v desyat'", "thai": "ประชุมเริ่มสิบโมง", "note": "в + เวลา (ตรงชั่วโมง)", "category": "work", "tags": ["time"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "sentence": "Где станция?", "reading": "Gde stantsiya", "thai": "สถานีอยู่ไหนครับ", "note": "Где = ที่ไหน", "category": "travel", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "sentence": "Я хочу забронировать номер.", "reading": "Ya khochu zaronirovat' nomer", "thai": "ผมอยากจองห้องครับ", "note": "забронировать = จอง", "category": "travel", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "sentence": "Сколько это стоит?", "reading": "Skol'ko eto stoit", "thai": "อันนี้ราคาเท่าไหร่", "note": "Сколько? = เท่าไหร่", "category": "shopping", "tags": ["price"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "sentence": "Есть другой размер?", "reading": "Yest' drugoy razmer", "thai": "มีไซส์อื่นไหมครับ", "note": "размер = ไซส์", "category": "shopping", "tags": ["clothing"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "sentence": "Что вы посоветуете?", "reading": "Chto vy posovetuyete", "thai": "คุณแนะนำอะไรดีครับ", "note": "посоветовать = แนะนำ", "category": "restaurant", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "sentence": "До встречи!", "reading": "Do vstrechi", "thai": "แล้วพบกันใหม่!", "note": "ลาแบบสุภาพ", "category": "daily", "tags": ["greeting"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ],
+      "vocab": [
+        { "id": "1", "word": "Спасибо", "reading": "Spasibo", "pos": "exp.", "thai": "ขอบคุณ", "example": "Большое спасибо!", "tags": ["greeting", "polite"], "favorite": false, "createdAt": "2026-01-01T00:00:00.000Z" },
+        { "id": "2", "word": "вода", "reading": "voda", "pos": "n.", "thai": "น้ำ", "example": "Воду, пожалуйста.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-02T00:00:00.000Z" },
+        { "id": "3", "word": "станция", "reading": "stantsiya", "pos": "n.", "thai": "สถานี", "example": "Станция рядом.", "tags": ["travel"], "favorite": false, "createdAt": "2026-01-03T00:00:00.000Z" },
+        { "id": "4", "word": "собрание", "reading": "sobraniye", "pos": "n.", "thai": "การประชุม", "example": "Собрание завтра.", "tags": ["work"], "favorite": false, "createdAt": "2026-01-04T00:00:00.000Z" },
+        { "id": "5", "word": "дешёвый", "reading": "deshyovy", "pos": "adj.", "thai": "ถูก (ราคา)", "example": "Этот магазин дешёвый.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-05T00:00:00.000Z" },
+        { "id": "6", "word": "дорогой", "reading": "dorogoy", "pos": "adj.", "thai": "แพง", "example": "Это слишком дорого.", "tags": ["price"], "favorite": false, "createdAt": "2026-01-06T00:00:00.000Z" },
+        { "id": "7", "word": "время", "reading": "vremya", "pos": "n.", "thai": "เวลา", "example": "Который час?", "tags": ["time"], "favorite": false, "createdAt": "2026-01-07T00:00:00.000Z" },
+        { "id": "8", "word": "отель", "reading": "otel'", "pos": "n.", "thai": "โรงแรม", "example": "Отель очень хороший.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-08T00:00:00.000Z" },
+        { "id": "9", "word": "номер", "reading": "nomer", "pos": "n.", "thai": "ห้อง (โรงแรม)", "example": "Номер на две ночи.", "tags": ["hotel"], "favorite": false, "createdAt": "2026-01-09T00:00:00.000Z" },
+        { "id": "10", "word": "вкусный", "reading": "vkusny", "pos": "adj.", "thai": "อร่อย", "example": "Очень вкусно!", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-10T00:00:00.000Z" },
+        { "id": "11", "word": "туалет", "reading": "tualet", "pos": "n.", "thai": "ห้องน้ำ", "example": "Где туалет?", "tags": ["asking-directions"], "favorite": false, "createdAt": "2026-01-11T00:00:00.000Z" },
+        { "id": "12", "word": "счёт", "reading": "schyot", "pos": "n.", "thai": "บิล, การคิดเงิน", "example": "Счёт, пожалуйста.", "tags": ["ordering"], "favorite": false, "createdAt": "2026-01-12T00:00:00.000Z" }
+      ]
+    }
+  }
+}
