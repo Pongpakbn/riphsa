@@ -20,9 +20,10 @@ type VocabCardProps = {
   onDelete: (id: string) => void
   onToggleFavorite: (id: string) => void
   onTagClick?: (tag: string) => void
+  onSpeakScore?: (score: number, transcript: string) => void
 }
 
-export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onToggleFavorite, onTagClick }: VocabCardProps) {
+export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onToggleFavorite, onTagClick, onSpeakScore }: VocabCardProps) {
   const favorite = item.favorite ?? false
   const tags = item.tags ?? []
   // sparkle ระเบิดตอนกดโปรด — เฉพาะตอน "ตั้งโปรด" (ยังไม่โปรด) ไม่ใช่ตอนเอาออก
@@ -35,7 +36,7 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
     onToggleFavorite(item.id)
   }
   return (
-    <Card className="overflow-hidden border-border/70 shadow-sm rounded-2xl hover:border-border transition-all bg-card/60 backdrop-blur-sm">
+    <Card className="overflow-hidden border-border/70 shadow-sm rounded-2xl hover:border-border transition-all bg-card/60">
       <CardContent className="p-5 flex flex-col gap-3">
         <div className="flex justify-between items-center">
           <div className="flex flex-col gap-0.5 min-w-0">
@@ -69,7 +70,7 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
             >
               <Volume2 className="h-4 w-4 text-muted-foreground" />
             </Button>
-            <SpeakButton target={item.word} lang={tts} />
+            <SpeakButton target={item.word} lang={tts} onScore={(r) => onSpeakScore?.(r.score, r.transcript)} />
             {/* เมนู ⋯ ซ่อน "แก้ไข/ลบ" เพื่อให้การ์ดสะอาด + กันกดลบผิด */}
             <Menu>
               <MenuTrigger

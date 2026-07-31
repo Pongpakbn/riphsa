@@ -2,7 +2,7 @@
 // แล้วส่งเข้า client app เป็น prop `seed` → seed อยู่ใน RSC payload/SSR HTML ไม่ได้ไปอยู่ใน client bundle
 // ดู getAllCorpus() ใน lib/db/queries.ts (try/catch คืน {} ถ้า DB ล่ม)
 
-import { getAllCorpus } from "@/lib/db/queries"
+import { getAllCorpus, getReviewHistory } from "@/lib/db/queries"
 import RiPhSaApp from "@/components/RiPhSaApp"
 
 // บังคับ dynamic — ไม่ใช่ static prerender เพราะข้อมูลต้องอ่านจาก DB ทุก request
@@ -10,6 +10,7 @@ import RiPhSaApp from "@/components/RiPhSaApp"
 export const dynamic = 'force-dynamic'
 
 export default async function Page() {
-  const seed = await getAllCorpus()
-  return <RiPhSaApp seed={seed} />
+  // seed (คลัง) + reviewHistory (ประวัติทบทวน) อ่านคู่กัน → history refresh ตอน revalidate ด้วย
+  const [seed, reviewHistory] = await Promise.all([getAllCorpus(), getReviewHistory()])
+  return <RiPhSaApp seed={seed} reviewHistory={reviewHistory} />
 }

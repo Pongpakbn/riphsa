@@ -1,55 +1,47 @@
 "use client"
 
 // component "ปุ่มพูดตาม" — กดแล้วใช้ไมโครโฟนจับเสียง แล้วเทียบกับประโยคเป้าหมาย
-// (บทเรียน: แยก component + รับค่าเข้าทาง props + ใช้ hook เป็น state ของตัวเอง)
+// ใช้ scoreSpeech (edit-distance ระดับคำ) แทน word-overlap เดิม → จับคำพูดผิดได้ (substitution)
+// แสดง word-diff (เขียว=ตรง, แดงขีด=พูดผิด/หาย, อำพัน=พูดเกิน) + ส่งคะแนนกลับผ่าน onScore
 
-import { Mic, Check, X } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { Mic, Check } from 'lucide-react'
 import { Button } from "@/components/ui/button"
 import { useSpeechRecognition } from "@/lib/use-speech-recognition"
+import { scoreSpeech } from "@/lib/levenshtein"
 import { cn } from "@/lib/utils"
-
-// ทำความสะอาดข้อความก่อนเปรียบเทียบ: lowercase + เก็บเฉพาะตัวอักษร/ตัวเลข/ช่องว่าง
-const normalize = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, '') // ลบเครื่องหมายวรรณยุกต์/วรรคตอน (รองรับหลายภาษาด้วย \p{L})
-    .replace(/\s+/g, ' ')
-    .trim()
-
-// เปรียบเทียบ "ประโยคที่พูด" กับ "ประโยคเป้าหมาย" → คะแนน 0-100
-function compareSpeech(target: string, spoken: string) {
-  const t = normalize(target)
-  const s = normalize(spoken)
-  if (!s) return { score: 0, exact: false }
-  if (t === s) return { score: 100, exact: true }
-  // นับคำที่ตรงกัน (word overlap) / จำนวนคำทั้งหมดของประโยคที่ยาวกว่า
-  const targetWords = new Set(t.split(' '))
-  const spokenWords = s.split(' ')
-  const hits = spokenWords.filter((w) => targetWords.has(w)).length
-  const score = Math.round((hits / Math.max(targetWords.size, spokenWords.length)) * 100)
-  return { score, exact: false }
-}
 
 type SpeakButtonProps = {
   target: string // ประโยค/คำที่จะให้พูดตาม
   lang: string // รหัส BCP-47 เช่น "en-US"
   className?: string
+  onScore?: (r: { score: number; transcript: string }) => void
 }
 
-export default function SpeakButton({ target, lang, className }: SpeakButtonProps) {
+export default function SpeakButton({ target, lang, className, onScore }: SpeakButtonProps) {
   const { isListening, transcript, error, supported, start, reset } = useSpeechRecognition(lang)
 
   // browser ไม่รองรับ (เช่น Firefox) → ซ่อนปุ่มเลย
   if (!supported) return null
 
-  const result = transcript ? compareSpeech(target, transcript) : null
+  const result = transcript ? scoreSpeech(target, transcript) : null
   const passed = result !== null && result.score >= 80
 
   const handleClick = () => {
-    // ถ้ามีผลเดิมอยู่ → เคลียร์ก่อนเริ่มรอบใหม่
     if (transcript) reset()
     start()
   }
+
+  // บันทึกคะแนน "รอบสุดท้าย" ครั้งเดียวเมื่อหยุดฟังแล้วมี transcript — กันเรียกซ้ำจาก interim
+  const scoredRef = useRef(false)
+  useEffect(() => {
+    if (isListening) {
+      scoredRef.current = false // เริ่มรอบใหม่ → อนุญาตให้บันทึกอีกครั้ง
+    } else if (transcript && !scoredRef.current) {
+      scoredRef.current = true
+      onScore?.({ score: scoreSpeech(target, transcript).score, transcript })
+    }
+  }, [isListening, transcript, target, onScore])
 
   // กำหนดสี/ข้อความผลตามคะแนน
   const resultStyle =
@@ -85,17 +77,27 @@ export default function SpeakButton({ target, lang, className }: SpeakButtonProp
         {passed ? <Check className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
       </Button>
 
-      {/* ผลการเทียบ + ข้อความที่จับได้ */}
+      {/* ผลการเทียบ + word-diff */}
       {result && (
-        <div className="text-right">
+        <div className="text-right max-w-[16rem]">
           <span className={cn('inline-block text-xs font-semibold px-2 py-0.5 rounded-md', resultStyle)}>
             {resultText} ({result.score}%)
           </span>
+          {/* diff ระดับคำ: เขียว=ตรง, แดงขีด=พูดผิด/หาย, อำพัน=พูดเกิน */}
           {result.score < 100 && (
-            <p className="text-xs text-muted-foreground/80 mt-1 max-w-[14rem]">
-              <span className="inline-flex items-center gap-0.5">
-                <X className="h-3 w-3" /> ได้ยิน: {transcript}
-              </span>
+            <p className="text-xs mt-1 leading-relaxed">
+              {result.diff.map((t, i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    t.type === 'ok' && 'text-foreground/70',
+                    t.type === 'miss' && 'text-red-600 dark:text-red-400 line-through',
+                    t.type === 'extra' && 'text-amber-600 dark:text-amber-400',
+                  )}
+                >
+                  {t.value}{' '}
+                </span>
+              ))}
             </p>
           )}
         </div>

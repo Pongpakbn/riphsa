@@ -23,9 +23,10 @@ type SentenceCardProps = {
   onPickCategory: (category: string) => void
   onToggleFavorite: (id: string) => void
   onTagClick?: (tag: string) => void
+  onSpeakScore?: (score: number, transcript: string) => void
 }
 
-export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit, onDelete, onPickCategory, onToggleFavorite, onTagClick }: SentenceCardProps) {
+export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit, onDelete, onPickCategory, onToggleFavorite, onTagClick, onSpeakScore }: SentenceCardProps) {
   const favorite = item.favorite ?? false
   const tags = item.tags ?? []
   // sparkle ระเบิดตอนกดโปรด — เฉพาะตอน "ตั้งโปรด" (ยังไม่โปรด) ไม่ใช่ตอนเอาออก
@@ -38,7 +39,7 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
     onToggleFavorite(item.id)
   }
   return (
-    <Card className="overflow-hidden border-border/70 shadow-sm rounded-2xl hover:border-border transition-all bg-card/60 backdrop-blur-sm">
+    <Card className="overflow-hidden border-border/70 shadow-sm rounded-2xl hover:border-border transition-all bg-card/60">
       <CardContent className="p-5 flex flex-col gap-3.5">
         <div className="flex justify-between items-start gap-3">
           <div className="flex flex-col gap-1.5 min-w-0">
@@ -95,7 +96,7 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
               <Volume2 className="h-4 w-4 text-muted-foreground" />
             </Button>
             {/* ปุ่มพูดตาม: กดแล้วใช้ไมโครโฟนจับเสียงแล้วเทียบกับประโยคนี้ */}
-            <SpeakButton target={item.sentence} lang={tts} />
+            <SpeakButton target={item.sentence} lang={tts} onScore={(r) => onSpeakScore?.(r.score, r.transcript)} />
             {/* เมนู ⋯ ซ่อน "แก้ไข/ลบ" เพื่อให้การ์ดสะอาด + กันกดลบผิด */}
             <Menu>
               <MenuTrigger

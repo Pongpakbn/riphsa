@@ -12,6 +12,9 @@ import type { Sentence, Vocab, LangData } from '@/lib/types'
 // createdAt fallback สำหรับข้อมูลเก่า = epoch (1970) จะไปอยู่ท้ายสุดเวลาเรียงวันที่
 const EPOCH = new Date(0).toISOString()
 
+// default ของ field SRS เมื่อข้อมูลเก่าไม่มี — ใช้ซ้ำในหลาย assertion
+const SRS_DEFAULTS = { srsDue: '', srsInterval: 0, srsEase: 0, srsReps: 0, srsLapses: 0, srsState: null }
+
 const baseSentence: Sentence = {
   id: '1',
   sentence: 'Hello',
@@ -29,30 +32,44 @@ const baseVocab: Vocab = {
 }
 
 describe('normalizeSentence', () => {
-  it('เติม field ใหม่ให้ครบเมื่อข้อมูลเก่าไม่มี', () => {
+  it('เติม field ใหม่ให้ครบเมื่อข้อมูลเก่าไม่มี (รวม SRS)', () => {
     expect(normalizeSentence(baseSentence)).toEqual({
       ...baseSentence,
       reading: '',
       tags: [],
       favorite: false,
       createdAt: EPOCH,
+      ...SRS_DEFAULTS,
     })
   })
 
-  it('คงค่าที่ส่งมา ไม่เขียนทับ', () => {
-    const full: Sentence = { ...baseSentence, reading: 'həˈloʊ', tags: ['greeting'], favorite: true, createdAt: '2024-01-01T00:00:00.000Z' }
+  it('คงค่าที่ส่งมา ไม่เขียนทับ (รวม SRS)', () => {
+    const full: Sentence = {
+      ...baseSentence,
+      reading: 'həˈloʊ',
+      tags: ['greeting'],
+      favorite: true,
+      createdAt: '2024-01-01T00:00:00.000Z',
+      srsDue: '2024-06-01T00:00:00.000Z',
+      srsInterval: 5.5,
+      srsEase: 2.5,
+      srsReps: 3,
+      srsLapses: 1,
+      srsState: 2,
+    }
     expect(normalizeSentence(full)).toEqual(full)
   })
 })
 
 describe('normalizeVocab', () => {
-  it('เติม field ใหม่ให้ครบ', () => {
+  it('เติม field ใหม่ให้ครบ (รวม SRS)', () => {
     expect(normalizeVocab(baseVocab)).toEqual({
       ...baseVocab,
       reading: '',
       tags: [],
       favorite: false,
       createdAt: EPOCH,
+      ...SRS_DEFAULTS,
     })
   })
 })
@@ -94,9 +111,41 @@ describe('export / import round-trip', () => {
     const back = parseImport(json)
     expect(back).toEqual({
       en: {
-        sentences: [{ ...baseSentence, reading: '', tags: [], favorite: false, createdAt: EPOCH }],
-        vocab: [{ ...baseVocab, reading: '', tags: [], favorite: false, createdAt: EPOCH }],
+        sentences: [{ ...baseSentence, reading: '', tags: [], favorite: false, createdAt: EPOCH, ...SRS_DEFAULTS }],
+        vocab: [{ ...baseVocab, reading: '', tags: [], favorite: false, createdAt: EPOCH, ...SRS_DEFAULTS }],
       },
+    })
+  })
+
+  it('buildExport ติดป้าย version: 2', () => {
+    expect(buildExport(data).version).toBe(2)
+  })
+
+  it('รับไฟล์ v1 เก่า (ไม่มี field SRS) ได้ — normalize เติม default ให้', () => {
+    const v1 = JSON.stringify({
+      app: 'riphsa',
+      version: 1,
+      exportedAt: EPOCH,
+      data: { en: { sentences: [baseSentence], vocab: [baseVocab] } },
+    })
+    const back = parseImport(v1)
+    expect(back.en.sentences[0]).toMatchObject(SRS_DEFAULTS)
+  })
+
+  it('รักษา field SRS จากไฟล์ v2 (round-trip ครบ)', () => {
+    const withSrs: Record<string, LangData> = {
+      en: {
+        sentences: [{ ...baseSentence, ...{ srsDue: '2024-06-01T00:00:00.000Z', srsInterval: 5.5, srsEase: 2.5, srsReps: 3, srsLapses: 1, srsState: 2 } }],
+        vocab: [],
+      },
+    }
+    const back = parseImport(JSON.stringify(buildExport(withSrs)))
+    expect(back.en.sentences[0]).toMatchObject({
+      srsInterval: 5.5,
+      srsEase: 2.5,
+      srsReps: 3,
+      srsLapses: 1,
+      srsState: 2,
     })
   })
 

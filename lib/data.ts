@@ -24,6 +24,13 @@ export function normalizeSentence(s: Sentence): Sentence {
     tags: s.tags ?? [],
     favorite: s.favorite ?? false,
     createdAt: s.createdAt ?? epochISO,
+    // SRS state — ไม่มี = ยังไม่เข้าสู่รอบทบทวน (toSrsSnapshot/schedule จะถือว่าเป็นการ์ดใหม่)
+    srsDue: s.srsDue ?? '',
+    srsInterval: s.srsInterval ?? 0,
+    srsEase: s.srsEase ?? 0,
+    srsReps: s.srsReps ?? 0,
+    srsLapses: s.srsLapses ?? 0,
+    srsState: s.srsState ?? null,
   }
 }
 
@@ -34,6 +41,13 @@ export function normalizeVocab(v: Vocab): Vocab {
     tags: v.tags ?? [],
     favorite: v.favorite ?? false,
     createdAt: v.createdAt ?? epochISO,
+    // SRS state — ไม่มี = ยังไม่เข้าสู่รอบทบทวน (toSrsSnapshot/schedule จะถือว่าเป็นการ์ดใหม่)
+    srsDue: v.srsDue ?? '',
+    srsInterval: v.srsInterval ?? 0,
+    srsEase: v.srsEase ?? 0,
+    srsReps: v.srsReps ?? 0,
+    srsLapses: v.srsLapses ?? 0,
+    srsState: v.srsState ?? null,
   }
 }
 
@@ -50,8 +64,10 @@ const epochISO = new Date(0).toISOString()
 
 // ---- export/import ----
 
-// เวอร์ชันสคีมาของไฟล์เอาต์พุต (ไว้อัปเกรด format ในอนาคต)
-const EXPORT_VERSION = 1
+// เวอร์ชันสคีมาของไฟล์เอาต์พุต — v2 เพิ่ม field SRS (srs*) บนแต่ละการ์ด
+// parseImport ไม่ได้บังคับเช็คเลขเวอร์ชัน (เช็คแค่ app==='riphsa') จึงรับ v1 เก่าได้
+// (ข้อมูล v1 ที่ไม่มี field SRS → normalize จะเติม default ให้อัตโนมัติ)
+const EXPORT_VERSION = 2
 
 export type ExportFile = {
   app: "riphsa"

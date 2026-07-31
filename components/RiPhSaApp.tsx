@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState, useTransition, useOptimistic } from 'react'
+import { useCallback, useState, useTransition, useOptimistic, useEffect } from 'react'
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -13,16 +13,21 @@ import DataMenu from "@/components/DataMenu"
 import Flag from "@/components/Flag"
 import EntryFormDialog, { type EntryFormIntent } from "@/components/EntryFormDialog"
 import ConfirmDialog from "@/components/ConfirmDialog"
+import PracticeView from "@/components/PracticeView"
+import DashboardView from "@/components/DashboardView"
 import { VoiceInput } from "@/components/VoiceInput"
 import { cn, searchNorm } from "@/lib/utils"
 import { useLocalStorage } from "@/lib/use-local-storage"
-import type { Sentence, Vocab, LangData } from "@/lib/types"
+import type { Sentence, Vocab, LangData, SrsFields } from "@/lib/types"
+import type { ReviewLog } from "@/lib/db/queries"
 import { normalizeLangData } from "@/lib/data"
+import { toSrsSnapshot, snapshotToFields, schedule, type Grade } from "@/lib/srs"
 import {
   upsertSentence, deleteSentence as deleteSentenceAction,
   upsertVocab, deleteVocab as deleteVocabAction,
   toggleSentenceFavorite, toggleVocabFavorite,
   replaceCorpus,
+  recordReview,
 } from "@/lib/db/actions"
 import { logout } from "@/app/login/actions"
 
@@ -79,6 +84,72 @@ function sortStr<T>(items: T[], key: (t: T) => string, dir: 'asc' | 'desc'): T[]
   return arr
 }
 
+// จำนวนรายการต่อหน้า (pagination) — กันรายการยาวจนเลื่อนไม่จบ
+const PAGE_SIZE = 5
+
+// หน้าที่จะแสดงใน pager: รวมหน้าแรก/หน้าสุดท้าย และ current ± span — ใส่ … ตรงช่องว่างระหว่างหน้าที่ตัดออก
+function pageWindow(current: number, total: number, span = 2): (number | '…')[] {
+  const set = new Set<number>([1, total])
+  for (let p = current - span; p <= current + span; p++) {
+    if (p >= 1 && p <= total) set.add(p)
+  }
+  const sorted = [...set].sort((a, b) => a - b)
+  const out: (number | '…')[] = []
+  for (let i = 0; i < sorted.length; i++) {
+    if (i > 0 && sorted[i] - sorted[i - 1] > 1) out.push('…')
+    out.push(sorted[i])
+  }
+  return out
+}
+
+// ตัวควบคุม pagination — ปุ่มเลขหน้าเรียงกัน โดยหน้าปัจจุบันเป็นช่องใส่เลข (พิมพ์แล้วกด Enter/blur เพื่อกระโดด)
+function Pagination({ current, pageCount, onPageChange }: {
+  current: number
+  pageCount: number
+  onPageChange: (p: number) => void
+}) {
+  const [draft, setDraft] = useState(String(current))
+  // sync เลขในช่องเมื่อหน้าเปลี่ยนจากข้างนอก (เช่น reset ตอนกรอง หรือ กดปุ่มเลขอื่น)
+  useEffect(() => { setDraft(String(current)) }, [current])
+
+  if (pageCount <= 1) return null
+
+  const go = (p: number) => onPageChange(Math.max(1, Math.min(pageCount, p)))
+  const commit = () => {
+    const n = parseInt(draft, 10)
+    if (Number.isFinite(n)) go(n)
+    else setDraft(String(current))
+  }
+
+  const numBtn = "h-8 min-w-8 px-1 inline-flex items-center justify-center rounded-md border border-border/60 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors tabular-nums"
+
+  return (
+    <div className="flex items-center justify-end gap-1 mt-5 flex-wrap">
+      {pageWindow(current, pageCount).map((p, i) =>
+        p === '…' ? (
+          <span key={`gap-${i}`} className="px-0.5 text-xs text-muted-foreground">…</span>
+        ) : p === current ? (
+          <input
+            key="current"
+            type="text"
+            inputMode="numeric"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, ''))}
+            onBlur={commit}
+            onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+            aria-label="หน้าปัจจุบัน — พิมพ์เลขหน้าแล้วกด Enter เพื่อกระโดด"
+            className="h-8 w-9 text-center rounded-md border border-primary/60 bg-primary/5 text-xs font-semibold text-foreground tabular-nums focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+          />
+        ) : (
+          <button key={p} type="button" onClick={() => go(p)} className={numBtn}>
+            {p}
+          </button>
+        ),
+      )}
+    </div>
+  )
+}
+
 // คลังทั้งหมด (seed + ของที่ผู้ใช้เพิ่ม) อยู่ใน DB — Server Component (app/page.tsx) อ่านแล้วส่งเข้ามาเป็น prop `seed`
 // การเขียน (เพิ่ม/แก้/ลบ/โปรด/import) ผ่าน Server Actions (lib/db/actions.ts) → DB → revalidatePath ทำให้ seed refresh
 // ระหว่างรอ server ใช้ useOptimistic แสดงผลลัพธ์ทันที → UI ไม่กระตุก
@@ -94,6 +165,8 @@ type OptimisticOp =
   | { kind: "delete-vocab"; lang: string; id: string }
   | { kind: "fav-sentence"; lang: string; id: string }
   | { kind: "fav-vocab"; lang: string; id: string }
+  | { kind: "review-sentence"; lang: string; id: string; next: SrsFields }
+  | { kind: "review-vocab"; lang: string; id: string; next: SrsFields }
   | { kind: "replace"; data: Record<string, LangData> }
 
 // reducer สำหรับ useOptimistic — ปรับเฉพาะภาษาที่เปลี่ยน (เหลือภาษาอื่น reference เดิม), ไม่แก้ state เดิม
@@ -133,12 +206,23 @@ function applyOptimistic(state: Record<string, LangData>, op: OptimisticOp): Rec
       next[op.lang] = { ...d, vocab: d.vocab.map((v) => (v.id === op.id ? { ...v, favorite: !(v.favorite ?? false) } : v)) }
       return next
     }
+    case "review-sentence": {
+      const d = next[op.lang]; if (!d) return next
+      // กระจาย snapshot ใหม่ (due/interval/ease/...) ลงบนการ์ดที่ทบทวน (mirror ของ fav แต่ spread SRS fields)
+      next[op.lang] = { ...d, sentences: d.sentences.map((s) => (s.id === op.id ? { ...s, ...op.next } : s)) }
+      return next
+    }
+    case "review-vocab": {
+      const d = next[op.lang]; if (!d) return next
+      next[op.lang] = { ...d, vocab: d.vocab.map((v) => (v.id === op.id ? { ...v, ...op.next } : v)) }
+      return next
+    }
     case "replace":
       return op.data
   }
 }
 
-export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) {
+export default function RiPhSaApp({ seed, reviewHistory }: { seed: Record<string, LangData>; reviewHistory: ReviewLog[] }) {
   // state ค้นหา + ภาษาปัจจุบัน
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCode, setActiveCode] = useState('en')
@@ -163,12 +247,20 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
   // state ตัวกรอง/เรียง/มุมมอง
   const [activeCategory, setActiveCategory] = useState('all')
   const [activeList, setActiveList] = useState<'sentences' | 'vocab'>('sentences')
+  // มุมมองหลัก: คลัง / ฝึก / แดชบอร์ด (สลับผ่านแท็บบนสุด)
+  const [view, setView] = useState<'library' | 'practice' | 'dashboard'>('library')
   const [sortMode, setSortMode] = useState<'newest' | 'oldest' | 'az'>('newest')
   const [onlyFavorite, setOnlyFavorite] = useState(false)
   const [activeTag, setActiveTag] = useState<string | null>(null)
 
+  // หน้าปัจจุบัน (pagination) — reset กลับหน้า 1 ทุกครั้งที่ตัวกรอง/ภาษา/คลัง/คำค้นเปลี่ยน
+  const [page, setPage] = useState(1)
+  useEffect(() => { setPage(1) }, [searchQuery, activeCode, activeCategory, activeList, sortMode, onlyFavorite, activeTag])
+
   // โน้ตด่วน (scratchpad) — เก็บถาวรใน localStorage แยกจากคลังข้อมูลหลัก
   const [scratchpad, setScratchpad] = useLocalStorage<string>(SCRATCHPAD_KEY, '')
+  // ความเร็วเสียง TTS — ปรับได้ในหน้าฝึก (Dictation) และใช้ทั่วทั้งแอป
+  const [ttsRate, setTtsRate] = useLocalStorage<number>('riphsa:ttsRate', 1)
 
   // ข้อมูลของภาษาที่กำลังดู — normalize เติม field ใหม่ (favorite/tags/createdAt) ให้ครบ
   const current: LangData = normalizeLangData(dataByLang[activeCode])
@@ -234,12 +326,41 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
     startTransition(async () => { addOptimistic({ kind: "replace", data: d }); await replaceCorpus(d) })
   }
 
+  // ---- ทบทวนการ์ด (Flashcard) → คำนวณ snapshot ใหม่ฝั่ง client (optimistic) + recordReview (server authoritative) ----
+  const reviewCard = (kind: "sentence" | "vocab", id: string, grade: Grade) => {
+    const list = kind === "sentence" ? current.sentences : current.vocab
+    const card = list.find((c) => c.id === id)
+    const next = card ? snapshotToFields(schedule(toSrsSnapshot(card), grade)) : null
+    startTransition(async () => {
+      if (next) addOptimistic(kind === "sentence" ? { kind: "review-sentence", lang: activeCode, id, next } : { kind: "review-vocab", lang: activeCode, id, next })
+      await recordReview({ lang: activeCode, kind, id, mode: "recall", grade })
+    })
+  }
+
+  // ---- บันทึกความพยายามพูดตาม → review log (mode:'speak') ไม่กระทบ schedule SRS ----
+  const recordSpeakAttempt = (kind: "sentence" | "vocab", id: string, score: number, transcript: string) => {
+    startTransition(async () => {
+      await recordReview({ lang: activeCode, kind, id, mode: "speak", score, transcript })
+    })
+  }
+
+  // ---- Dictation: ตรวจคะแนน + เกรด → ปรับ SRS (mode:'dictation') + บันทึก log ----
+  const reviewDictation = (id: string, grade: Grade, score: number, transcript: string) => {
+    const card = current.sentences.find((c) => c.id === id)
+    const next = card ? snapshotToFields(schedule(toSrsSnapshot(card), grade)) : null
+    startTransition(async () => {
+      if (next) addOptimistic({ kind: "review-sentence", lang: activeCode, id, next })
+      await recordReview({ lang: activeCode, kind: "sentence", id, mode: "dictation", grade, score, transcript })
+    })
+  }
+
   // ฟังก์ชันระบบอ่านออกเสียง (TTS) — cancel เสียงเดิมก่อนเริ่มใหม่ + เลือก voice ตามภาษาที่เลือก
-  const handleSpeak = useCallback((text: string) => {
+  const handleSpeak = useCallback((text: string, opts?: { rate?: number }) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return
     const synth = window.speechSynthesis
     synth.cancel() // ตัดเสียงที่กำลังเล่น/ต่อคิวเดิม กันซ้อนกันเวลากดรัวๆ
     const utterance = new SpeechSynthesisUtterance(text)
+    utterance.rate = Math.max(0.5, Math.min(2, opts?.rate ?? ttsRate))
     const tts = activeLang?.tts
     if (tts) {
       utterance.lang = tts
@@ -251,7 +372,7 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
       if (match) utterance.voice = match
     }
     synth.speak(utterance)
-  }, [activeLang?.tts])
+  }, [activeLang?.tts, ttsRate])
 
   // กรอง + เรียงลำดับ — ใช้ร่วมกับ search/category/โปรด/แท็ก และ sortMode
   // q = คำค้นที่ normalize แล้ว (ลบวรรคตอน/สระมีอักขระ) เพื่อให้ค้นด้วยเสียงตรงแม้ speech ไม่ส่งเครื่องหมาย
@@ -299,8 +420,18 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
     return sortStr(filtered, (v) => v.word, 'asc')
   })()
 
+  // แบ่งหน้าจากรายการที่กรองแล้ว — clamp เลขหน้าไว้ในขอบเขตจริง กัน edge case ตอนกรองแบบ real-time
+  const pageOf = <T,>(items: T[]) => {
+    const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
+    const current = Math.min(page, pageCount)
+    return { pageCount, current, slice: items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE) }
+  }
+  const pagedSentences = pageOf(filteredSentences)
+  const pagedVocab = pageOf(filteredVocab)
+  const activePaged = activeList === 'sentences' ? pagedSentences : pagedVocab
+
   return (
-    <div className="relative overflow-hidden min-h-screen bg-background text-foreground flex justify-center p-4 md:p-12 lg:p-16">
+    <div className="relative min-h-screen bg-background text-foreground flex justify-center p-4 md:p-12 lg:p-16">
 
       {/* glow พื้นหลังจางๆ — เพิ่มมิติ ให้ความรู้สึกลึก โดยไม่บดบังเนื้อหา
           (z-0 อยู่ใต้ content ที่เป็น relative z-10; blur + opacity ต่ำเลย subtle) */}
@@ -309,11 +440,11 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
         <div className="absolute top-1/4 -right-40 h-96 w-96 rounded-full bg-primary/6 blur-3xl" />
       </div>
 
-      {/* Wrapper หลัก: คอลัมน์เดียวจัดกึ่งกลาง */}
-      <div className="relative z-10 w-full max-w-3xl flex flex-col gap-5">
+      {/* Wrapper หลัก: 2 คอลัมน์บนจอใหญ่ (Scratchpad ซ้าย / เนื้อหาขวา) — มือถือช้อปกองบน-ล่าง */}
+      <div className="relative z-10 w-full max-w-5xl lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-6 flex flex-col gap-5">
 
-        {/* ================= HEADER (เต็มจอด้านบน — ชื่อแอป + นับ/ธีม/ข้อมูล/ออก) ================= */}
-        <header className="flex justify-between items-center pt-2 gap-2">
+        {/* ================= HEADER — มือถืออยู่บนสุด / จอใหญ่อยู่คอลัมน์ขวา ================= */}
+        <header className="lg:col-span-2 flex justify-between items-center pt-2 gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <Sparkles className="w-5 h-5 text-primary shrink-0" />
             <h1 className="text-2xl font-bold tracking-tight bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent truncate">riphsa</h1>
@@ -336,7 +467,46 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
           </div>
         </header>
 
-        {/* ================= แถวควบคุม: เลือกภาษา + ค้นหา ================= */}
+        {/* ================= Quick Note / Scratchpad — แสดงเฉพาะมุมมองคลัง ================= */}
+        {view === 'library' && (
+        <aside className="lg:col-start-1 lg:sticky lg:top-8 lg:self-start">
+          <div className="bg-muted/40 p-4 rounded-2xl border border-border/60">
+            <div className="flex items-center justify-between mb-2 px-0.5">
+              <p className="text-xs font-bold text-muted-foreground/90 uppercase tracking-wider">Quick Note / Scratchpad</p>
+              {scratchpad && (
+                <button
+                  type="button"
+                  onClick={clearScratchpad}
+                  className="text-[10px] font-medium text-muted-foreground hover:text-red-600"
+                >
+                  ล้าง
+                </button>
+              )}
+            </div>
+            <Textarea
+              placeholder="ก๊อปปี้ข้อความ หรือโน้ตแปะไว้ตรงนี้ด่วนๆ ก่อนได้เลย..."
+              className="resize-none min-h-40 bg-background border-border/40 focus-visible:ring-1 text-sm rounded-xl p-3"
+              value={scratchpad}
+              onChange={(e) => setScratchpad(e.target.value)}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full mt-2 rounded-xl h-9 text-sm gap-1.5"
+              onClick={addFromScratchpad}
+              disabled={!scratchpad.trim()}
+            >
+              <Plus className="h-4 w-4" /> ส่งไปเพิ่มเป็นประโยค
+            </Button>
+          </div>
+        </aside>
+        )}
+
+        {/* ================= คอลัมน์ขวา: ค้นหา + เนื้อหา (รวมช่องเดียว กันช่องว่างที่เกิดจากความสูงของ sidebar) ================= */}
+        {/* มุมมองคลัง → คอลัมน์ขวา; ฝึก/แดชบอร์ด → กว้างเต็ม (ไม่มี aside) */}
+        <div className={view === 'library' ? "lg:col-start-2 flex flex-col gap-5" : "lg:col-start-1 lg:col-span-2 flex flex-col gap-5"}>
+
+        {/* แถวควบคุม: เลือกภาษา + ค้นหา */}
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="sm:w-56">
             <Select
@@ -360,6 +530,7 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
               </SelectContent>
             </Select>
           </div>
+          {view === 'library' && (
           <div className="flex-1">
             <VoiceInput
               value={searchQuery}
@@ -371,9 +542,34 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
               className="w-full h-11 rounded-xl border-border/60"
             />
           </div>
+          )}
         </div>
 
-        {/* ================= เนื้อหา: toggle ประโยค/คำศัพท์ + กรอง/เรียง + รายการ ================= */}
+        {/* แท็บนำทางหลัก: คลัง / ฝึก / แดชบอร์ด */}
+        <div role="tablist" className="grid grid-cols-3 gap-1 bg-muted/60 p-1 rounded-xl">
+          {([
+            { id: 'library', label: '📚 คลัง' },
+            { id: 'practice', label: '🎯 ฝึก' },
+            { id: 'dashboard', label: '📊 แดชบอร์ด' },
+          ] as const).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={view === t.id}
+              onClick={() => setView(t.id)}
+              className={cn(
+                "h-10 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-1.5",
+                view === t.id ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* เนื้อหาคลัง: toggle + กรอง/เรียง + รายการ — เฉพาะมุมมองคลัง */}
+        {view === 'library' && (
         <div className="w-full">
           <div className="w-full">
             {/* toggle group: สลับคลังประโยค/คำศัพท์ — Card เป็น track เลย (ชั้นเดียว สะอาดตา) */}
@@ -436,30 +632,34 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
               )}
             </div>
 
+            {/* chip กรองตามสถานการณ์ — แสดงเฉพาะคลังประโยคที่มีข้อมูล (ไว้เหนือ pagination) */}
+            {activeList === 'sentences' && current.sentences.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-3">
+                {[{ id: 'all', label: 'ทั้งหมด' }, ...SCENARIOS].map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setActiveCategory(s.id)}
+                    aria-pressed={activeCategory === s.id}
+                    className={cn(
+                      "text-xs font-medium px-3 py-1.5 rounded-full border transition-colors",
+                      activeCategory === s.id
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background text-muted-foreground border-border/60 hover:border-border",
+                    )}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* pagination บน */}
+            <Pagination current={activePaged.current} pageCount={activePaged.pageCount} onPageChange={setPage} />
+
             {/* คลังประโยค */}
             {activeList === 'sentences' && (
             <div className="flex flex-col gap-4 mt-4">
-              {/* chip กรองตามสถานการณ์ — แสดงเฉพาะเมื่อมีประโยคอยู่ */}
-              {current.sentences.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {[{ id: 'all', label: 'ทั้งหมด' }, ...SCENARIOS].map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setActiveCategory(s.id)}
-                      aria-pressed={activeCategory === s.id}
-                      className={cn(
-                        "text-xs font-medium px-3 py-1.5 rounded-full border transition-colors",
-                        activeCategory === s.id
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-background text-muted-foreground border-border/60 hover:border-border",
-                      )}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              )}
               {current.sentences.length === 0 ? (
                 <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15">
                   <p className="text-sm text-muted-foreground">
@@ -480,7 +680,7 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
                   </p>
                 </div>
               ) : (
-                filteredSentences.map((item) => (
+                pagedSentences.slice.map((item) => (
                   <SentenceCard
                     key={item.id}
                     item={item}
@@ -492,6 +692,7 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
                     onPickCategory={setActiveCategory}
                     onToggleFavorite={toggleSentenceFav}
                     onTagClick={(t) => setActiveTag(t)}
+                    onSpeakScore={(score, transcript) => recordSpeakAttempt("sentence", item.id, score, transcript)}
                   />
                 ))
               )}
@@ -521,7 +722,7 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
                   </p>
                 </div>
               ) : (
-                filteredVocab.map((item) => (
+                pagedVocab.slice.map((item) => (
                   <VocabCard
                     key={item.id}
                     item={item}
@@ -531,43 +732,43 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
                     onDelete={requestDeleteVocab}
                     onToggleFavorite={toggleVocabFav}
                     onTagClick={(t) => setActiveTag(t)}
+                    onSpeakScore={(score, transcript) => recordSpeakAttempt("vocab", item.id, score, transcript)}
                   />
                 ))
               )}
             </div>
             )}
+
+            {/* pagination ล่าง */}
+            <Pagination current={activePaged.current} pageCount={activePaged.pageCount} onPageChange={setPage} />
           </div>
         </div>
+        )}
 
-        {/* ================= Quick Note / Scratchpad (กล่องจดด่วน — ไว้ล่างสุด) ================= */}
-        <div className="bg-muted/40 p-4 rounded-2xl border border-border/60 backdrop-blur-sm">
-          <div className="flex items-center justify-between mb-2 px-0.5">
-            <p className="text-xs font-bold text-muted-foreground/90 uppercase tracking-wider">Quick Note / Scratchpad</p>
-            {scratchpad && (
-              <button
-                type="button"
-                onClick={clearScratchpad}
-                className="text-[10px] font-medium text-muted-foreground hover:text-red-600"
-              >
-                ล้าง
-              </button>
-            )}
-          </div>
-          <Textarea
-            placeholder="ก๊อปปี้ข้อความ หรือโน้ตแปะไว้ตรงนี้ด่วนๆ ก่อนได้เลย..."
-            className="resize-none min-h-20 bg-background border-border/40 focus-visible:ring-1 text-sm rounded-xl p-3"
-            value={scratchpad}
-            onChange={(e) => setScratchpad(e.target.value)}
+        {/* ================= มุมมองฝึก (Flashcard) ================= */}
+        {view === 'practice' && (
+          <PracticeView
+            langKey={activeCode}
+            sentences={current.sentences}
+            vocab={current.vocab}
+            ttsRate={ttsRate}
+            onTtsRateChange={setTtsRate}
+            onSpeak={handleSpeak}
+            onReview={reviewCard}
+            onDictationReview={reviewDictation}
           />
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full mt-2 rounded-xl h-9 text-sm gap-1.5"
-            onClick={addFromScratchpad}
-            disabled={!scratchpad.trim()}
-          >
-            <Plus className="w-4 h-4" /> ส่งไปเพิ่มเป็นประโยค
-          </Button>
+        )}
+
+        {/* ================= มุมมองแดชบอร์ด — สถิติการทบทวน + maturity ================= */}
+        {view === 'dashboard' && (
+          <DashboardView
+            reviewHistory={reviewHistory}
+            sentences={current.sentences}
+            vocab={current.vocab}
+            langLabel={activeLang?.label}
+            langCc={activeLang?.cc}
+          />
+        )}
         </div>
 
       </div>
