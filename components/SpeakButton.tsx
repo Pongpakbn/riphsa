@@ -21,18 +21,8 @@ type SpeakButtonProps = {
 export default function SpeakButton({ target, lang, className, onScore }: SpeakButtonProps) {
   const { isListening, transcript, error, supported, start, reset } = useSpeechRecognition(lang)
 
-  // browser ไม่รองรับ (เช่น Firefox) → ซ่อนปุ่มเลย
-  if (!supported) return null
-
-  const result = transcript ? scoreSpeech(target, transcript) : null
-  const passed = result !== null && result.score >= 80
-
-  const handleClick = () => {
-    if (transcript) reset()
-    start()
-  }
-
   // บันทึกคะแนน "รอบสุดท้าย" ครั้งเดียวเมื่อหยุดฟังแล้วมี transcript — กันเรียกซ้ำจาก interim
+  // สำคัญ: hook ต้องอยู่ก่อน early return (!supported) ตามกฎ Rules of Hooks
   const scoredRef = useRef(false)
   useEffect(() => {
     if (isListening) {
@@ -42,6 +32,17 @@ export default function SpeakButton({ target, lang, className, onScore }: SpeakB
       onScore?.({ score: scoreSpeech(target, transcript).score, transcript })
     }
   }, [isListening, transcript, target, onScore])
+
+  // browser ไม่รองรับ (เช่น Firefox) → ซ่อนปุ่มเลย (หลังเรียก hook ครบแล้ว)
+  if (!supported) return null
+
+  const result = transcript ? scoreSpeech(target, transcript) : null
+  const passed = result !== null && result.score >= 80
+
+  const handleClick = () => {
+    if (transcript) reset()
+    start()
+  }
 
   // กำหนดสี/ข้อความผลตามคะแนน
   const resultStyle =
