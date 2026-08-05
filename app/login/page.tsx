@@ -1,8 +1,9 @@
 // หน้า login — Server Component (async เพราะ searchParams ใน Next 16 เป็น Promise)
 // กรอกรหัสผ่าน → Server Action login (ใน actions.ts) ตั้ง cookie ถ้าถูก
+// ดีไซน์: "title page" ของหนังสือ — wordmark font-display + เส้นขีดบาง + พื้นกระดาษอุ่น
 
 import { login } from './actions'
-import { Sparkles, Lock } from 'lucide-react'
+import { Lock } from 'lucide-react'
 
 export default async function LoginPage({
   searchParams,
@@ -13,19 +14,22 @@ export default async function LoginPage({
 
   return (
     <div className="relative overflow-hidden min-h-screen bg-background text-foreground flex items-center justify-center p-4">
-      {/* glow พื้นหลังเหมือนหน้าหลัก */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        <div className="absolute -top-32 -left-32 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
-        <div className="absolute top-1/4 -right-40 h-96 w-96 rounded-full bg-primary/6 blur-3xl" />
-      </div>
+      {/* พื้นผิวกระดาษเรียบ — ไม่มี glow */}
+      <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 z-0 opacity-[0.04]" />
 
-      <div className="relative z-10 w-full max-w-sm">
-        <div className="flex items-center justify-center gap-1.5 mb-6">
-          <Sparkles className="w-6 h-6 text-primary" />
-          <h1 className="text-3xl font-bold tracking-tight bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent">riphsa</h1>
+      <div className="relative z-10 w-full max-w-sm flex flex-col items-center">
+        {/* wordmark — font-display + เส้นขีดบางแยกจากแท็กไลน์ */}
+        <div className="animate-rise flex flex-col items-center gap-3 mb-8">
+          <h1 className="font-display text-4xl font-bold tracking-tight text-foreground leading-none">riphsa</h1>
+          <div aria-hidden className="h-px w-10 bg-foreground/25" />
+          <p className="text-[11px] uppercase tracking-[0.26em] text-muted-foreground/70">จดจำ ทบทวน ฝึกออกเสียง</p>
         </div>
 
-        <form action={login} className="bg-muted/40 p-6 rounded-2xl border border-border/60 backdrop-blur-sm flex flex-col gap-4">
+        <form
+          action={login}
+          className="animate-rise w-full bg-card p-6 rounded-md border border-border/60 flex flex-col gap-4"
+          style={{ animationDelay: '90ms' }}
+        >
           <input type="hidden" name="from" value={from ?? '/'} />
 
           <div className="flex flex-col gap-1.5">
@@ -39,12 +43,12 @@ export default async function LoginPage({
               autoFocus
               required
               placeholder="••••••••"
-              className="h-11 rounded-xl bg-background border border-border/40 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              className="h-11 rounded-xl bg-background border border-border/60 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-ring transition-colors"
             />
           </div>
 
           {error && (
-            <p className="text-xs text-red-600 text-center">รหัสผ่านไม่ถูกต้อ</p>
+            <p className="text-xs text-destructive text-center">รหัสผ่านไม่ถูกต้อง</p>
           )}
 
           <button

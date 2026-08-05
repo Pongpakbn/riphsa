@@ -6,19 +6,22 @@
 import { searchNorm } from "@/lib/utils"
 
 // ระยะแก้ไขระดับตัวอักษร — iterative DP เก็บแค่ 2 แถว (O(n*m) เวลา, O(min) หน่วยกลาง)
+// เทียบ "code point" (spread) ไม่ใช่ UTF-16 code unit — อักษรหายาก/emoji จะได้สมบูรณ์
 export function levenshtein(a: string, b: string): number {
   if (a === b) return 0
-  if (!a.length) return b.length
-  if (!b.length) return a.length
+  const aa = [...a]
+  const bb = [...b]
+  if (!aa.length) return bb.length
+  if (!bb.length) return aa.length
 
-  let prev = new Array<number>(b.length + 1)
-  let curr = new Array<number>(b.length + 1)
-  for (let j = 0; j <= b.length; j++) prev[j] = j
+  let prev = new Array<number>(bb.length + 1)
+  let curr = new Array<number>(bb.length + 1)
+  for (let j = 0; j <= bb.length; j++) prev[j] = j
 
-  for (let i = 1; i <= a.length; i++) {
+  for (let i = 1; i <= aa.length; i++) {
     curr[0] = i
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1
+    for (let j = 1; j <= bb.length; j++) {
+      const cost = aa[i - 1] === bb[j - 1] ? 0 : 1
       curr[j] = Math.min(
         prev[j] + 1,        // ลบตัวอักษรของ a (deletion)
         curr[j - 1] + 1,    // เพิ่มตัวอักษรของ b (insertion)
@@ -27,7 +30,7 @@ export function levenshtein(a: string, b: string): number {
     }
     ;[prev, curr] = [curr, prev] // สลับบทบาทแถวเก่า/ใหม่ (หลีก realloc)
   }
-  return prev[b.length]
+  return prev[bb.length]
 }
 
 // ความคล้ายกันเป็นสัดส่วน 0–1 — 1 = เหมือนกันทุกตัว; ทั้งคู่ว่าง → 1
@@ -87,12 +90,29 @@ export function wordDiff(target: string[], spoken: string[]): DiffToken[] {
   return tokens.reverse()
 }
 
-// ให้คะแนนการพูดเทียบกับประโยคเป้าหมาย — normalize ด้วย searchNorm ก่อน (Thai-safe, ลบวรรคตอน)
-// คะแนน 0–100 = (คำที่ตรง / max(คำเป้าหมาย, คำที่พูด)) × 100 — เหมาะกับสถานการณ์จริง
-// แทน word-overlap เดิม: คำที่พูดผิด (substitution) จะนับเป็น miss ทำคะแนนตก ตามที่ควรจะเป็น
+// ให้คะแนน "ความถูกต้องของคำที่พูด" (word accuracy) เทียบกับประโยคเป้าหมาย — ไม่ใช่คะแนนการออกเสียง
+// (STT แปลงเสียง→ตัวอักษร แล้วเทียบตัวอักษร; มักทนต่อการออกเสียงผิดเล็กน้อย)
+// normalize ด้วย searchNorm ก่อน (Thai-safe, ลบวรรคตอน)
+// คะแนน 0–100 = (unit ที่ตรง / max(unit เป้าหมาย, unit ที่พูด)) × 100
+// แทน word-overlap เดิม: unit ที่พูดผิด (substitution) จะนับเป็น miss ทำคะแนนตก ตามที่ควรจะเป็น
+//
+// หน่วยเทียบขึ้นกับภาษา วินิจฉัยจากสคริปต์ของประโยคเป้าหมาย:
+// - สคริปต์ CJK (จีน/ญี่ปุ่น/เกาหลี) → ระดับ "ตัวอักษร/พยางค์"
+//   ไม่งั้นทั้งประโยคจะกลายเป็น token เดียว → พูดผิดแค่ 1 ตัวก็กลายเป็น 0% ทั้งประโยค
+// - อื่นๆ (อังกฤษ/ฝรั่งเศส/เยอรมัน/...) → ระดับ "คำ"
+// (เดิมดูจาก "มีช่องว่างไหม" แต่พลาดประโยคผสมละติน เช่น "iPhone 很好用" ที่มีช่องว่าง)
+//
+// สำคัญ: searchNorm ใช้ NFD (เพื่อลบ diacritic ละติน é→e) แต่ NFD จะแตกพยางค์ฮันกึล
+//   시간 → 시간 (jamo แยก) → diff โชว์พัง + แต่ละ jamo อยู่คนละ span shape ตัวอักษรไม่ได้
+//   เลยต้อง .normalize('NFC') compose กลับเป็นพยางค์ก่อน — ละตินไม่กระทบ (accent ถูกลบไปแล้ว)
 export function scoreSpeech(target: string, spoken: string): { score: number; diff: DiffToken[] } {
-  const t = searchNorm(target).split(" ").filter(Boolean)
-  const s = searchNorm(spoken).split(" ").filter(Boolean)
+  const nt = searchNorm(target).normalize('NFC')
+  const ns = searchNorm(spoken).normalize('NFC')
+  // charMode เมื่อมีอักษร CJK (จีน/ญี่ปุ่น/เกาหลี) — ใช้สคริปต์ตรวจ ไม่ใช่การมีช่องว่าง
+  const charMode = /\p{sc=Han}|\p{sc=Hiragana}|\p{sc=Katakana}|\p{sc=Hangul}/u.test(nt)
+  // charMode: แยกเป็น code point ([...]) และทิ้งช่องว่างที่ STT อาจแทรกเข้ามาในภาษาไร้ช่องว่าง
+  const t = charMode ? [...nt].filter((c) => c !== ' ') : nt.split(' ').filter(Boolean)
+  const s = charMode ? [...ns].filter((c) => c !== ' ') : ns.split(' ').filter(Boolean)
   const diff = wordDiff(t, s)
   const denom = Math.max(t.length, s.length)
   if (denom === 0) return { score: 100, diff }

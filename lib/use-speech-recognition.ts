@@ -89,7 +89,8 @@ export function useSpeechRecognition(
 ) {
   const hydrated = useHydrated()
   const [isListening, setIsListening] = useState(false)
-  const [transcript, setTranscript] = useState('')
+  const [transcript, setTranscript] = useState('') // ผลลัพธ์ล่าสุด (interim + final) — สำหรับแสดง live
+  const [finalTranscript, setFinalTranscript] = useState('') // ผลเมื่อจบประโยคเท่านั้น — สำหรับให้คะแนน
   const [error, setError] = useState<string | null>(null)
   const recRef = useRef<SpeechRecognitionLike | null>(null)
   // เก็บ stop function ของ instance นี้ไว้ใน ref → ใช้ reference เดียวกันสำหรับ takeMic/releaseMic
@@ -120,6 +121,7 @@ export function useSpeechRecognition(
       }
       text = text.trim()
       setTranscript(text)
+      if (isFinal) setFinalTranscript(text) // จบประโยคแล้ว → เก็บเป็นคำตอบสุดท้ายสำหรับให้คะแนน
       // ส่งผลให้ component เจ้าของช่อง (ถ้ามี) เพื่อเขียนลง controlled value
       onResultRef.current?.(text, isFinal)
     }
@@ -150,6 +152,7 @@ export function useSpeechRecognition(
     if (!rec || !stopFn) return
     setError(null)
     setTranscript('')
+    setFinalTranscript('')
     rec.lang = lang
     // หยุด listener อื่นที่อาจกำลังฟังอยู่ก่อน → มีไมค์ทำงานได้ทีละตัว (กันชนกันระหว่างหลายช่อง)
     takeMic(stopFn)
@@ -168,8 +171,9 @@ export function useSpeechRecognition(
 
   const reset = useCallback(() => {
     setTranscript('')
+    setFinalTranscript('')
     setError(null)
   }, [])
 
-  return { isListening, transcript, error, supported, start, stop, reset }
+  return { isListening, transcript, finalTranscript, error, supported, start, stop, reset }
 }

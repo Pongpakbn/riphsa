@@ -2,13 +2,11 @@
 
 // component "การ์ดคำศัพท์" — แสดงคำศัพท์ 1 คำพร้อม ประเภท/คำแปล/ตัวอย่าง/แท็ก + ปุ่ม ดาว/อ่านเสียง/พูดตาม/แก้/ลบ
 
-import { useState } from "react"
 import { Volume2, Pencil, Trash2, MoreVertical, Star } from 'lucide-react'
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@/components/ui/menu"
 import SpeakButton from "@/components/SpeakButton"
-import FavoriteBurst from "@/components/FavoriteBurst"
 import type { Vocab } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -20,32 +18,23 @@ type VocabCardProps = {
   onDelete: (id: string) => void
   onToggleFavorite: (id: string) => void
   onTagClick?: (tag: string) => void
-  onSpeakScore?: (score: number, transcript: string) => void
 }
 
-export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onToggleFavorite, onTagClick, onSpeakScore }: VocabCardProps) {
+export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onToggleFavorite, onTagClick }: VocabCardProps) {
   const favorite = item.favorite ?? false
   const tags = item.tags ?? []
-  // sparkle ระเบิดตอนกดโปรด — เฉพาะตอน "ตั้งโปรด" (ยังไม่โปรด) ไม่ใช่ตอนเอาออก
-  const [burst, setBurst] = useState(false)
-  const handleFav = () => {
-    if (!favorite) {
-      setBurst(true)
-      window.setTimeout(() => setBurst(false), 600)
-    }
-    onToggleFavorite(item.id)
-  }
+  const handleFav = () => onToggleFavorite(item.id)
   return (
-    <Card className="overflow-hidden border-border/70 shadow-sm rounded-2xl hover:border-border transition-all bg-card/60">
+    <Card className="relative rounded-md border border-border/70 bg-card transition-colors hover:border-foreground/25 h-full">
       <CardContent className="p-5 flex flex-col gap-3">
         <div className="flex justify-between items-center">
           <div className="flex flex-col gap-0.5 min-w-0">
             <div className="flex items-baseline gap-2 min-w-0">
-              <h3 className="text-lg md:text-xl font-bold tracking-tight text-foreground wrap-break-word">{item.word}</h3>
+              <h3 className="font-display text-xl md:text-2xl font-semibold tracking-tight text-foreground wrap-break-word leading-snug">{item.word}</h3>
               <span className="text-xs italic text-muted-foreground bg-muted px-2 py-0.5 rounded-md font-mono shrink-0">{item.pos}</span>
             </div>
             {item.reading && (
-              <span className="text-xs text-muted-foreground/80 italic">{item.reading}</span>
+              <span className="font-display text-xs text-muted-foreground/80 italic">{item.reading}</span>
             )}
           </div>
           <div className="flex items-center gap-1 shrink-0">
@@ -59,18 +48,18 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
               onClick={handleFav}
             >
               <Star className={cn("h-4 w-4", favorite ? "fill-amber-400 text-amber-400" : "text-muted-foreground")} />
-              <FavoriteBurst show={burst} />
             </Button>
             <Button
               size="icon"
               variant="ghost"
               className="h-8 w-8 rounded-full"
+              title="อ่านออกเสียง"
               aria-label={`อ่านออกเสียง: ${item.word}`}
               onClick={() => onSpeak(item.word)}
             >
               <Volume2 className="h-4 w-4 text-muted-foreground" />
             </Button>
-            <SpeakButton target={item.word} lang={tts} onScore={(r) => onSpeakScore?.(r.score, r.transcript)} />
+            <SpeakButton target={item.word} lang={tts} />
             {/* เมนู ⋯ ซ่อน "แก้ไข/ลบ" เพื่อให้การ์ดสะอาด + กันกดลบผิด */}
             <Menu>
               <MenuTrigger
@@ -115,14 +104,16 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
           </div>
         )}
 
-        <div>
-          <p className="text-sm md:text-base font-semibold text-foreground/90 bg-muted/40 p-3 rounded-xl border border-border/30">
-            แปล: {item.thai}
-          </p>
+        <div className="mt-auto">
+          <div className="p-3 rounded-xl bg-muted/50 border border-border/30">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80 mb-0.5">แปล</p>
+            <p className="text-sm md:text-base font-semibold text-foreground">{item.thai}</p>
+          </div>
           {item.example && (
-            <p className="text-xs md:text-sm text-muted-foreground mt-2.5 italic bg-background/50 p-3 rounded-xl border border-border/20">
-              Ex: {item.example}
-            </p>
+            <div className="mt-2.5 p-3 rounded-xl bg-background/50 border border-border/20">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80 mb-0.5">ตัวอย่าง</p>
+              <p className="text-xs md:text-sm text-foreground/85 italic">{item.example}</p>
+            </div>
           )}
         </div>
       </CardContent>

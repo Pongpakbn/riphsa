@@ -7,22 +7,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-display: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-heading: ui-sans-serif, system-ui, -apple-system, sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -39,82 +27,62 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* =====================================================================
+   "Language Atelier" — กระดาษอุ่น + หมึก (warm paper + ink)
+   โทน editorial: เรียนภาษาเหมือนอ่านสิ่งพิมพ์ที่จัดพิมพ์สวย
+   primary = หมึก (กลับเป็นกระดาษในโหมดมืด) — เลิกใช้ม่วง AI-slop
+   สีสันสดมาจาก amber (โปรด/ไฮไลต์) + เขียว/แดง/อำพัน (สถานะคะแนนพูดตาม)
+   ===================================================================== */
+
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.54 0.19 277);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.96 0.015 277);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.58 0.16 277);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --background: oklch(0.985 0.006 90);   /* กระดาษอุ่น */
+  --foreground: oklch(0.27 0.014 70);    /* หมึกอุ่น */
+  --card: oklch(0.997 0.003 95);         /* ผิวการ์ดขาวกว่า bg เล็กน้อย */
+  --card-foreground: oklch(0.27 0.014 70);
+  --popover: oklch(0.997 0.003 95);
+  --popover-foreground: oklch(0.27 0.014 70);
+  --primary: oklch(0.29 0.016 70);       /* หมึก */
+  --primary-foreground: oklch(0.985 0.006 90); /* กระดาษ */
+  --secondary: oklch(0.955 0.006 88);
+  --secondary-foreground: oklch(0.32 0.014 70);
+  --muted: oklch(0.955 0.006 88);
+  --muted-foreground: oklch(0.50 0.014 70);
+  --accent: oklch(0.93 0.012 82);
+  --accent-foreground: oklch(0.32 0.014 70);
+  --destructive: oklch(0.55 0.20 25);
+  --border: oklch(0.90 0.006 80);
+  --input: oklch(0.90 0.006 80);
+  --ring: oklch(0.45 0.016 70);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.54 0.19 277);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.7 0.15 277);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.3 0.03 277);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
+  /* โหมดมืด: หมึกลึกเย็น + ตัวอักษรกระดาษอุ่น — primary กลับด้านเป็นกระดาษ */
+  --background: oklch(0.165 0.018 255);
+  --foreground: oklch(0.95 0.006 90);
+  --card: oklch(0.208 0.018 255);
+  --card-foreground: oklch(0.95 0.006 90);
+  --popover: oklch(0.208 0.018 255);
+  --popover-foreground: oklch(0.95 0.006 90);
+  --primary: oklch(0.95 0.006 90);          /* กระดาษ (กลับด้าน) */
+  --primary-foreground: oklch(0.20 0.018 255); /* หมึก */
+  --secondary: oklch(0.26 0.018 255);
+  --secondary-foreground: oklch(0.95 0.006 90);
+  --muted: oklch(0.25 0.016 255);
+  --muted-foreground: oklch(0.70 0.012 90);
+  --accent: oklch(0.30 0.02 255);
+  --accent-foreground: oklch(0.95 0.006 90);
+  --destructive: oklch(0.65 0.18 25);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.65 0.15 277);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.62 0.19 277);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.70 0.012 90);
 }
 
 @layer base {
@@ -123,23 +91,45 @@
   }
   body {
     @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
   html {
     @apply font-sans;
   }
+  /* ไฮไลต์ข้อความเป็น amber อ่อน — เหมือน marker บนกระดาษ */
+  ::selection {
+    background: oklch(0.90 0.13 80);
+    color: var(--foreground);
+  }
 }
 
-/* sparkle ระเบิดตอนกดดาวโปรด — ใช้กับ FavoriteBurst (translate -50%/-50% จัดกึ่งกลางที่จุดกำเนิด แล้วขยายออกตาม --dx/--dy) */
-@keyframes riphsa-spark {
-  0% {
-    transform: translate(-50%, -50%) rotate(45deg) scale(0.4);
+/* ====== พื้นผิวกระดาษ: noise texture บางมาก — เพิ่มมิติโดยไม่รบกวน ======
+   ใช้เป็น absolute overlay ใน shell (เหนือ glow ใต้ content) */
+.paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ====== Motion ====== */
+
+/* การ์ด/ส่วนโผล่แบบ rise พร้อม stagger (delay ตั้งใน inline style ตาม index) */
+@keyframes riphsa-rise {
+  from {
     opacity: 0;
+    transform: translateY(10px);
   }
-  25% {
+  to {
     opacity: 1;
+    transform: none;
   }
-  100% {
-    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(45deg) scale(0.1);
-    opacity: 0;
+}
+.animate-rise {
+  animation: riphsa-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ลด motion ตามความต้องการของผู้ใช้ */
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise {
+    animation: none;
   }
 }

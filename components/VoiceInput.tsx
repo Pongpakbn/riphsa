@@ -48,10 +48,11 @@ export function VoiceInput({
   // แสดงปุ่ม X เฉพาะตอนมีค่าจะล้าง
   const showClear = Boolean(onClear && value.length > 0)
 
-  // เว้น padding ขวาให้ปุ่ม: ไมค์ (ถ้ารองรับ) + X (ถ้ามีค่า) — tailwind-merge จะเลือกค่าหลังสุดที่ชนะ
+  // เว้น padding ขวา "คงที่" เสมอ (ไม่ขึ้นกับว่ามีค่าหรือไม่) → พิมพ์ตัวแรกแล้วตัวอักษรไม่เด้งซ้าย
+  // ไมค์ (ถ้ารองรับ) + X (ถ้า onClear) ต่างเป็น absolute อยู่แล้ว จึงแค่จองที่ไว้ล่วงหน้าให้พอดี
   const fieldClassName = cn(
-    supported && "pr-10",
-    showClear && (supported ? "pr-[4.5rem]" : "pr-10"),
+    supported && (onClear ? "pr-[4.5rem]" : "pr-10"),
+    !supported && onClear && "pr-10",
     leadingIcon && "pl-10",
     className,
   )
@@ -60,7 +61,7 @@ export function VoiceInput({
     <div className="relative">
       {leadingIcon && (
         <span className={cn(
-          "absolute left-3.5 pointer-events-none flex items-center text-muted-foreground",
+          "absolute left-3.5 pointer-events-none flex items-center opacity-60",
           multiline ? "top-3" : "top-1/2 -translate-y-1/2",
         )}>
           {leadingIcon}
@@ -77,7 +78,7 @@ export function VoiceInput({
           onClick={onClear}
           aria-label="ล้างค่า"
           className={cn(
-            "absolute h-7 w-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors",
+            "absolute h-7 w-7 rounded-full flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-foreground/10 transition-colors",
             // มีปุ่มไมค์ → เลื่อน X ไปทางซ้ายให้พ้น; ไม่มี → ติดขอบขวา
             supported ? "right-10" : "right-2",
             multiline ? "top-2" : "top-1/2 -translate-y-1/2",
@@ -93,7 +94,7 @@ export function VoiceInput({
           aria-label={isListening ? 'หยุดฟังเสียง' : 'พูดเพื่อเติมข้อความ'}
           aria-pressed={isListening}
           className={cn(
-            "absolute right-2 h-7 w-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors",
+            "absolute right-2 h-7 w-7 rounded-full flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-foreground/10 transition-colors",
             // Textarea สูง → วางปุ่มมุมขวาบน; Input → กึ่งกลางแนวตั้ง
             multiline ? "top-2" : "top-1/2 -translate-y-1/2",
           )}

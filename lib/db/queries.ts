@@ -4,22 +4,9 @@
 // try/catch คืน {} เวลา DB ล่ม → app แสดง empty state (graceful degrade)
 
 import 'server-only'
-import { gte, desc } from 'drizzle-orm'
 import { getDb } from './index'
-import { sentences, vocab, reviews } from './schema'
+import { sentences, vocab } from './schema'
 import type { LangData, Sentence, Vocab } from '@/lib/types'
-
-// field SRS จาก row → type แอป: due (Date|null) → ISO string ('' = ไม่มี), ตัวเลข null → 0, state null → null
-function srsFromRow(r: { srsDue: Date | null; srsInterval: number | null; srsEase: number | null; srsReps: number | null; srsLapses: number | null; srsState: number | null }) {
-  return {
-    srsDue: r.srsDue ? r.srsDue.toISOString() : '',
-    srsInterval: r.srsInterval ?? 0,
-    srsEase: r.srsEase ?? 0,
-    srsReps: r.srsReps ?? 0,
-    srsLapses: r.srsLapses ?? 0,
-    srsState: r.srsState ?? null,
-  }
-}
 
 // แปลง row ของ sentences → Sentence (createdAt ใน DB เป็น Date → แปลงเป็น ISO string ตาม type)
 function rowToSentence(r: typeof sentences.$inferSelect): Sentence {
@@ -33,7 +20,6 @@ function rowToSentence(r: typeof sentences.$inferSelect): Sentence {
     tags: r.tags,
     favorite: r.favorite,
     createdAt: r.createdAt.toISOString(),
-    ...srsFromRow(r),
   }
 }
 
@@ -48,7 +34,6 @@ function rowToVocab(r: typeof vocab.$inferSelect): Vocab {
     tags: r.tags,
     favorite: r.favorite,
     createdAt: r.createdAt.toISOString(),
-    ...srsFromRow(r),
   }
 }
 
@@ -83,47 +68,5 @@ export async function getAllCorpus(): Promise<Record<string, LangData>> {
     // DB ล่ม/ยังไม่ได้ seed → คืนคลังว่าง ปล่อยให้ client แสดง empty state
     console.error('[riphsa] getAllCorpus ล้มเหลว:', err)
     return {}
-  }
-}
-
-// ---- ประวัติการทบทวน (เลี้ยง dashboard/streak/accuracy) ----
-// คืน raw rows; การคำนวณ stat (streak/รายวัน/ความแม่น) ทำฝั่ง client ใน lib/stats.ts
-export type ReviewLog = {
-  id: string
-  ts: string
-  kind: string
-  lang: string
-  cardId: string
-  mode: string
-  grade: string | null
-  score: number | null
-  transcript: string | null
-}
-
-export async function getReviewHistory(days = 90): Promise<ReviewLog[]> {
-  if (!process.env.DATABASE_URL) return []
-  const span = Math.max(1, Math.min(3650, Math.floor(days)))
-  try {
-    const db = getDb()
-    const cutoff = new Date(Date.now() - span * 86_400_000)
-    const rows = await db
-      .select()
-      .from(reviews)
-      .where(gte(reviews.ts, cutoff))
-      .orderBy(desc(reviews.ts))
-    return rows.map((r) => ({
-      id: r.id,
-      ts: r.ts.toISOString(),
-      kind: r.kind,
-      lang: r.lang,
-      cardId: r.cardId,
-      mode: r.mode,
-      grade: r.grade,
-      score: r.score,
-      transcript: r.transcript,
-    }))
-  } catch (err) {
-    console.error('[riphsa] getReviewHistory ล้มเหลว:', err)
-    return []
   }
 }

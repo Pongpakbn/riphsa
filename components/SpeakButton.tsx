@@ -2,113 +2,135 @@
 
 // component "ปุ่มพูดตาม" — กดแล้วใช้ไมโครโฟนจับเสียง แล้วเทียบกับประโยคเป้าหมาย
 // ใช้ scoreSpeech (edit-distance ระดับคำ) แทน word-overlap เดิม → จับคำพูดผิดได้ (substitution)
-// แสดง word-diff (เขียว=ตรง, แดงขีด=พูดผิด/หาย, อำพัน=พูดเกิน) + ส่งคะแนนกลับผ่าน onScore
+// แสดง word-diff (เขียว=ตรง, แดงขีด=พูดผิด/หาย, อำพัน=พูดเกิน)
+//
+// หมายเหตุ: คะแนนคือ "ความถูกต้องของคำที่พูด" (word accuracy) ไม่ใช่คะแนนการออกเสียง
+// เพราะ STT แปลงเสียง→ตัวอักษร และมักทนต่อการออกเสียงผิดเล็กน้อย — ฉลากจึงเขียนให้ตรงนั้น
+// คิดจาก final transcript เท่านั้น (ไม่ใช่ interim) เพื่อไม่ให้คะแนนเด้งขณะพูด
+//
+// ถ้าหุ้มด้วย SpeakResultContext (เช่นในหน้าหลัก) → ส่งผลขึ้นไปแสดงใน column ขวา แทนโชว์ overlay เอง
+// ถ้าไม่มี context (เช่นใน ReviewDialog) → โชว์ overlay ลอยข้างปุ่มตามเดิม
 
-import { useEffect, useRef } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import { Mic, Check } from 'lucide-react'
 import { Button } from "@/components/ui/button"
 import { useSpeechRecognition } from "@/lib/use-speech-recognition"
-import { scoreSpeech } from "@/lib/levenshtein"
+import { scoreSpeech, type DiffToken } from "@/lib/levenshtein"
 import { cn } from "@/lib/utils"
+
+// ผลฝึกพูดที่ส่งขึ้นไปแสดงใน column ขวา — target = ข้อความที่ฝึก, score/diff = ผลการเทียบ
+export type SpeakResult = {
+  target: string
+  score: number
+  diff: DiffToken[]
+}
+
+// context: ค่า = ฟังก์ชันส่งผลขึ้น (null = เคลียร์) — ถ้ามี แปลว่าอยู่ในที่ที่อยากรับผลไปแสดงข้างนอก
+export const SpeakResultContext = createContext<((r: SpeakResult | null) => void) | null>(null)
+
+// แปลงคะแนน → ข้อความ + class สี (ใช้ร่วมระหว่าง overlay และกล่องใน column ขวา)
+export function speakScoreMeta(score: number): { text: string; className: string } {
+  if (score >= 80) return { text: '✓ เก่งมาก', className: 'bg-green-500/15 text-green-700 dark:text-green-400' }
+  if (score >= 50) return { text: 'ใกล้เคียง', className: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' }
+  return { text: 'ลองอีกครั้ง', className: 'bg-red-500/15 text-red-700 dark:text-red-400' }
+}
+
+// แสดง diff ระดับ unit (คำ หรือ ตัวอักษรกรณีภาษาไร้ช่องว่าง)
+// เขียว=ตรง, แดงขีด=พูดผิด/หาย, อำพัน=พูดเกิน
+// ใช้ร่วมระหว่าง overlay ของปุ่ม และกล่องผลใน column ขวา — เคยซ้ำกันถึง 2 ที่จนดึงมารวม
+// charMode (CJK): token เป็นตัวอักษรเดี่ยว → ไม่เติมช่องว่างระหว่างตัว ไม่งั้น "你好吗" จะกลายเป็น "你 好 吓"
+export function SpeakDiff({ diff }: { diff: DiffToken[] }) {
+  const charMode = diff.length > 0 && diff.every((t) => t.value.length <= 1)
+  return (
+    <>
+      {diff.map((t, i) => (
+        <span
+          key={i}
+          className={cn(
+            t.type === 'ok' && 'text-foreground/70',
+            t.type === 'miss' && 'text-red-600 dark:text-red-400 line-through',
+            t.type === 'extra' && 'text-amber-600 dark:text-amber-400',
+          )}
+        >
+          {t.value}{charMode ? '' : ' '}
+        </span>
+      ))}
+    </>
+  )
+}
 
 type SpeakButtonProps = {
   target: string // ประโยค/คำที่จะให้พูดตาม
   lang: string // รหัส BCP-47 เช่น "en-US"
   className?: string
-  onScore?: (r: { score: number; transcript: string }) => void
 }
 
-export default function SpeakButton({ target, lang, className, onScore }: SpeakButtonProps) {
-  const { isListening, transcript, error, supported, start, reset } = useSpeechRecognition(lang)
+export default function SpeakButton({ target, lang, className }: SpeakButtonProps) {
+  const { isListening, finalTranscript, error, supported, start, reset } = useSpeechRecognition(lang)
+  const publish = useContext(SpeakResultContext)
 
-  // บันทึกคะแนน "รอบสุดท้าย" ครั้งเดียวเมื่อหยุดฟังแล้วมี transcript — กันเรียกซ้ำจาก interim
-  // สำคัญ: hook ต้องอยู่ก่อน early return (!supported) ตามกฎ Rules of Hooks
-  const scoredRef = useRef(false)
+  const result = finalTranscript ? scoreSpeech(target, finalTranscript) : null
+
+  // ส่งผลขึ้น context (ถ้ามี provider หุ้ม) → ไปแสดงใน column ขวา; ยังไม่จบประโยค → ส่ง null เคลียร์
   useEffect(() => {
-    if (isListening) {
-      scoredRef.current = false // เริ่มรอบใหม่ → อนุญาตให้บันทึกอีกครั้ง
-    } else if (transcript && !scoredRef.current) {
-      scoredRef.current = true
-      onScore?.({ score: scoreSpeech(target, transcript).score, transcript })
-    }
-  }, [isListening, transcript, target, onScore])
+    if (!publish) return
+    const r = finalTranscript ? scoreSpeech(target, finalTranscript) : null
+    publish(r ? { target, score: r.score, diff: r.diff } : null)
+  }, [publish, finalTranscript, target])
 
-  // browser ไม่รองรับ (เช่น Firefox) → ซ่อนปุ่มเลย (หลังเรียก hook ครบแล้ว)
+  // browser ไม่รองรับ (เช่น Firefox) → ซ่อนปุ่มเลย (หลังเรียก hook ทั้งหมด ตาม Rules of Hooks)
   if (!supported) return null
 
-  const result = transcript ? scoreSpeech(target, transcript) : null
   const passed = result !== null && result.score >= 80
 
   const handleClick = () => {
-    if (transcript) reset()
+    if (finalTranscript) reset()
     start()
   }
 
-  // กำหนดสี/ข้อความผลตามคะแนน
-  const resultStyle =
-    result === null
-      ? ''
-      : result.score >= 80
-        ? 'bg-green-500/15 text-green-700 dark:text-green-400'
-        : result.score >= 50
-          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
-          : 'bg-red-500/15 text-red-700 dark:text-red-400'
-  const resultText =
-    result === null
-      ? ''
-      : result.score >= 80
-        ? '✓ เก่งมาก'
-        : result.score >= 50
-          ? 'ใกล้เคียง'
-          : 'ลองอีกครั้ง'
+  const meta = result ? speakScoreMeta(result.score) : null
 
   return (
-    <div className={cn("flex flex-col items-end gap-1", className)}>
+    // root เป็น relative ขนาดพอดีปุ่ม → ผล/ข้อผิดพลาดโผล่เป็น overlay absolute ข้างปุ่ม ไม่ดันเนื้อหาการ์ด (UI ไม่เคลื่อน)
+    <div className={cn("relative", className)}>
       <Button
         type="button"
         size="icon"
         variant={isListening || passed ? 'default' : 'ghost'}
-        aria-label={isListening ? 'กำลังฟัง...' : `พูดตามประโยค: ${target}`}
+        title={isListening ? 'กำลังฟัง...' : 'พูดตามและให้คะแนนความถูกต้องของคำ'}
+        aria-label={isListening ? 'กำลังฟัง...' : `พูดตามประโยคแล้วตรวจความถูกต้องของคำ: ${target}`}
         className={cn(
           'h-8 w-8 rounded-full shrink-0',
           isListening && 'animate-pulse',
+          // วงแหวนบางๆ ตลอดเวลา → แยกจากปุ่ม "อ่านเสียง" (ลำโพงเปล่า) ให้เห็นชัดว่าอันนี้คือ "พูดตาม/ไมค์"
+          !isListening && !passed && 'ring-1 ring-border',
         )}
         onClick={handleClick}
       >
         {passed ? <Check className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
       </Button>
 
-      {/* ผลการเทียบ + word-diff */}
-      {result && (
-        <div className="text-right max-w-[16rem]">
-          <span className={cn('inline-block text-xs font-semibold px-2 py-0.5 rounded-md', resultStyle)}>
-            {resultText} ({result.score}%)
+      {/* overlay ลอยข้างปุ่ม — โชว์เฉพาะตอนไม่ได้หุ้มด้วย context (เช่น ReviewDialog)
+          ตอนอยู่ในหน้าหลัก ผลจะถูกส่งขึ้นไปแสดงใน column ขวาแทน */}
+      {result && !publish && meta && (
+        <div className="pointer-events-none absolute left-full top-0 ml-1 z-20 max-w-[16rem] rounded-lg border border-border/40 bg-background/95 p-2 text-right shadow-sm backdrop-blur">
+          <span className={cn('inline-block text-xs font-semibold px-2 py-0.5 rounded-md', meta.className)}>
+            {meta.text} ({result.score}%)
           </span>
-          {/* diff ระดับคำ: เขียว=ตรง, แดงขีด=พูดผิด/หาย, อำพัน=พูดเกิน */}
+          {/* diff ระดับ unit: เขียว=ตรง, แดงขีด=พูดผิด/หาย, อำพัน=พูดเกิน */}
           {result.score < 100 && (
             <p className="text-xs mt-1 leading-relaxed">
-              {result.diff.map((t, i) => (
-                <span
-                  key={i}
-                  className={cn(
-                    t.type === 'ok' && 'text-foreground/70',
-                    t.type === 'miss' && 'text-red-600 dark:text-red-400 line-through',
-                    t.type === 'extra' && 'text-amber-600 dark:text-amber-400',
-                  )}
-                >
-                  {t.value}{' '}
-                </span>
-              ))}
+              <SpeakDiff diff={result.diff} />
             </p>
           )}
         </div>
       )}
 
       {error === 'not-allowed' && (
-        <p className="text-xs text-red-600 max-w-[12rem]">อนุญาตใช้ไมโครโฟนในเบราว์เซอร์ด้วย</p>
+        <p className="pointer-events-none absolute left-full top-0 ml-1 z-20 max-w-[12rem] text-xs text-red-600">อนุญาตใช้ไมโครโฟนในเบราว์เซอร์ด้วย</p>
       )}
       {error && error !== 'not-allowed' && error !== 'no-speech' && error !== 'aborted' && (
-        <p className="text-xs text-red-600">เกิดข้อผิดพลาด ({error})</p>
+        <p className="pointer-events-none absolute left-full top-0 ml-1 z-20 text-xs text-red-600">เกิดข้อผิดพลาด ({error})</p>
       )}
     </div>
   )
