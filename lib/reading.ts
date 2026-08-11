@@ -6,7 +6,7 @@
 //
 // dynamic import โมดูลต่อภาษา → dictionary/โมดูลหนักโหลดเฉพาะตอนกดจริง ไม่บวม bundle หลัก
 
-export const AUTO_READING_LANGS = ['zh', 'ko', 'ja'] as const
+const AUTO_READING_LANGS = ['zh', 'ko', 'ja'] as const
 
 export function canAutoRead(lang: string): boolean {
   return (AUTO_READING_LANGS as readonly string[]).includes(lang)

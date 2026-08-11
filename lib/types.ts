@@ -13,6 +13,7 @@ export type Sentence = {
   category: string
   tags?: string[]
   favorite?: boolean
+  toReview?: boolean
   createdAt?: string
 }
 
@@ -25,6 +26,7 @@ export type Vocab = {
   example: string
   tags?: string[]
   favorite?: boolean
+  toReview?: boolean
   createdAt?: string
 }
 

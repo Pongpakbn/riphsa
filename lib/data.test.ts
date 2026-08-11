@@ -33,6 +33,7 @@ describe('normalizeSentence', () => {
       reading: '',
       tags: [],
       favorite: false,
+      toReview: false,
       createdAt: EPOCH,
     })
   })
@@ -43,6 +44,7 @@ describe('normalizeSentence', () => {
       reading: 'həˈloʊ',
       tags: ['greeting'],
       favorite: true,
+      toReview: true,
       createdAt: '2024-01-01T00:00:00.000Z',
     }
     expect(normalizeSentence(full)).toEqual(full)
@@ -56,6 +58,7 @@ describe('normalizeVocab', () => {
       reading: '',
       tags: [],
       favorite: false,
+      toReview: false,
       createdAt: EPOCH,
     })
   })

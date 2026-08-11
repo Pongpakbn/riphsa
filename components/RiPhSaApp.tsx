@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Plus, Search, Star, LogOut, GraduationCap, ChevronDown, Tags } from 'lucide-react'
+import { Plus, Search, Star, LogOut, GraduationCap, ChevronDown, Tags, Bookmark } from 'lucide-react'
 import SentenceCard from "@/components/SentenceCard"
 import VocabCard from "@/components/VocabCard"
 import ThemeToggle from "@/components/ThemeToggle"
@@ -13,6 +13,9 @@ import Flag from "@/components/Flag"
 import EntryFormDialog, { type EntryFormIntent } from "@/components/EntryFormDialog"
 import ConfirmDialog from "@/components/ConfirmDialog"
 import ReviewDialog from "@/components/ReviewDialog"
+import OnlineLookup from "@/components/OnlineLookup"
+import CollectionShelves from "@/components/CollectionShelves"
+import { type CollectionId, type ShelfItem } from "@/lib/collections"
 import { SpeakResultContext, speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/SpeakButton"
 import { VoiceInput } from "@/components/VoiceInput"
 import { cn, searchNorm } from "@/lib/utils"
@@ -24,6 +27,7 @@ import {
   upsertSentence, deleteSentence as deleteSentenceAction,
   upsertVocab, deleteVocab as deleteVocabAction,
   toggleSentenceFavorite, toggleVocabFavorite,
+  toggleSentenceToReview, toggleVocabToReview,
 } from "@/lib/db/actions"
 import { logout } from "@/app/login/actions"
 
@@ -55,7 +59,7 @@ function sortStr<T>(items: T[], key: (t: T) => string, dir: 'asc' | 'desc'): T[]
 }
 
 // จำนวนรายการต่อหน้า (pagination) — กันรายการยาวจนเลื่อนไม่จบ
-const PAGE_SIZE = 10
+const PAGE_SIZE = 8
 
 // หน้าที่จะแสดงใน pager: รวมหน้าแรก/หน้าสุดท้าย และ current ± span — ใส่ … ตรงช่องว่างระหว่างหน้าที่ตัดออก
 function pageWindow(current: number, total: number, span = 2): (number | '…')[] {
@@ -99,7 +103,7 @@ function Pagination({ current, pageCount, onPageChange }: {
   const numBtn = "h-8 min-w-8 px-1 inline-flex items-center justify-center rounded-md border border-border/60 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors tabular-nums"
 
   return (
-    <div className="flex items-center justify-end gap-1 mt-5 flex-wrap">
+    <div className="flex items-center justify-center sm:justify-end gap-1 mt-5 flex-wrap">
       {pageWindow(current, pageCount).map((p, i) =>
         p === '…' ? (
           <span key={`gap-${i}`} className="px-0.5 text-xs text-muted-foreground">…</span>
@@ -140,6 +144,8 @@ type OptimisticOp =
   | { kind: "delete-vocab"; lang: string; id: string }
   | { kind: "fav-sentence"; lang: string; id: string }
   | { kind: "fav-vocab"; lang: string; id: string }
+  | { kind: "review-sentence"; lang: string; id: string }
+  | { kind: "review-vocab"; lang: string; id: string }
 
 // reducer สำหรับ useOptimistic — ปรับเฉพาะภาษาที่เปลี่ยน (เหลือภาษาอื่น reference เดิม), ไม่แก้ state เดิม
 function applyOptimistic(state: Record<string, LangData>, op: OptimisticOp): Record<string, LangData> {
@@ -178,6 +184,16 @@ function applyOptimistic(state: Record<string, LangData>, op: OptimisticOp): Rec
       next[op.lang] = { ...d, vocab: d.vocab.map((v) => (v.id === op.id ? { ...v, favorite: !(v.favorite ?? false) } : v)) }
       return next
     }
+    case "review-sentence": {
+      const d = next[op.lang]; if (!d) return next
+      next[op.lang] = { ...d, sentences: d.sentences.map((s) => (s.id === op.id ? { ...s, toReview: !(s.toReview ?? false) } : s)) }
+      return next
+    }
+    case "review-vocab": {
+      const d = next[op.lang]; if (!d) return next
+      next[op.lang] = { ...d, vocab: d.vocab.map((v) => (v.id === op.id ? { ...v, toReview: !(v.toReview ?? false) } : v)) }
+      return next
+    }
   }
 }
 
@@ -208,7 +224,9 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
   const [activeList, setActiveList] = useState<'sentences' | 'vocab'>('sentences')
   const [sortMode, setSortMode] = useState<'newest' | 'oldest' | 'az' | 'thai'>('newest')
   const [onlyFavorite, setOnlyFavorite] = useState(false)
+  const [onlyToReview, setOnlyToReview] = useState(false)
   const [activeTag, setActiveTag] = useState<string | null>(null)
+  const [viewMode, setViewMode] = useState<'list' | 'shelves'>('list')
 
   // Scratchpad ย่อได้ (ปิดเริ่มต้น — ไม่ให้กินพื้นที่เหนือเนื้อหาหลัก) + เปิด/ปิดโหมดทบทวน
   const [scratchpadOpen, setScratchpadOpen] = useState(false)
@@ -221,7 +239,7 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
   // หน้าปัจจุบัน (pagination) — reset กลับหน้า 1 ทุกครั้งที่ตัวกรอง/ภาษา/คลัง/คำค้นเปลี่ยน
   // ปรับตอน render (เทียบ filterKey กับรอบก่อนหน้า) แทน effect — หลีก setState-in-effect/cascading render
   const [page, setPage] = useState(1)
-  const filterKey = `${searchQuery}|${activeCode}|${activeCategory}|${activeList}|${sortMode}|${onlyFavorite}|${activeTag ?? ''}`
+  const filterKey = `${searchQuery}|${activeCode}|${activeCategory}|${activeList}|${sortMode}|${onlyFavorite}|${onlyToReview}|${activeTag ?? ''}`
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey)
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey)
@@ -275,6 +293,12 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
     return () => window.removeEventListener('keydown', onKey)
   }, [activeList, isFormOpen, reviewOpen, confirmDel, openAddSentence, openAddVocab])
 
+  // gimmick "Atelier": ฉีดสี accent ตามภาษาที่เลือกลง CSS var --lang-accent (ดาวโปรด/แถบ progress/selection)
+  useEffect(() => {
+    const accent = LANG_BY_CODE[activeCode]?.accent
+    if (accent) document.documentElement.style.setProperty('--lang-accent', accent)
+  }, [activeCode])
+
   // ---- บันทึก (Dialog ประกอบ item สมบูรณ์ส่งมา) → optimistic + Server Action ----
   const saveSentence = (item: Sentence) => {
     startTransition(async () => {
@@ -311,6 +335,53 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
     startTransition(async () => { addOptimistic({ kind: "fav-vocab", lang: activeCode, id }); await toggleVocabFavorite(activeCode, id) })
   }
 
+  // ---- สลับ "คั่นหน้าเพื่อทบทวน" (toReview) ----
+  const toggleSentenceReview = (id: string) => {
+    startTransition(async () => { addOptimistic({ kind: "review-sentence", lang: activeCode, id }); await toggleSentenceToReview(activeCode, id) })
+  }
+  const toggleVocabReview = (id: string) => {
+    startTransition(async () => { addOptimistic({ kind: "review-vocab", lang: activeCode, id }); await toggleVocabToReview(activeCode, id) })
+  }
+
+  // เจาะเข้า list view ตามคอลเลกชัน — reset ตัวกรองแล้วตั้งค่าให้ตรงชั้นนั้น
+  const drillIntoCollection = (id: CollectionId) => {
+    setActiveCategory('all')
+    setActiveTag(null)
+    setOnlyFavorite(false)
+    setOnlyToReview(false)
+    switch (id) {
+      case 'vocabulary':
+        setActiveList('vocab')
+        break
+      case 'sentences':
+        setActiveList('sentences')
+        break
+      case 'movie-quotes':
+        setActiveList('sentences')
+        setActiveTag('movie-quote')
+        break
+      case 'daily':
+        setActiveList('sentences')
+        setActiveCategory('daily')
+        break
+      case 'to-review':
+        // ข้ามสอง type → คง activeList เดิม แล้วเปิดเฉพาะกรอง toReview
+        setOnlyToReview(true)
+        break
+      case 'online':
+        // ข้ามสอง type → คง activeList เดิม แล้วกรอง tag 'online' (ของที่ save จากการค้นออนไลน์)
+        setActiveTag('online')
+        break
+    }
+    setViewMode('list')
+  }
+
+  // คำที่เคยค้น (chip "ล่าสุด") → ตั้งคำค้น + ภาษา ให้ตรง แล้ว OnlineLookup จะถูก remount + โหลด cache เอง
+  const pickRecent = useCallback((q: string, langCode: string) => {
+    setActiveCode(langCode)
+    setSearchQuery(q)
+  }, [])
+
   // ฟังก์ชันระบบอ่านออกเสียง (TTS) — cancel เสียงเดิมก่อนเริ่มใหม่ + เลือก voice ตามภาษาที่เลือก
   const handleSpeak = useCallback((text: string, opts?: { rate?: number }) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return
@@ -334,15 +405,24 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
   // กรอง + เรียงลำดับ — ใช้ร่วมกับ search/category/โปรด/แท็ก และ sortMode
   // q = คำค้นที่ normalize แล้ว (ลบวรรคตอน/สระมีอักขระ) เพื่อให้ค้นด้วยเสียงตรงแม้ speech ไม่ส่งเครื่องหมาย
   const q = searchNorm(searchQuery)
+
+  // ข้อมูลสำหรับมุมมอง shelves — กรองเฉพาะคำค้นเท่านั้น (ไม่เอา filter อื่นของ card เพราะ shelves มีหมวดเป็นของตัวเอง)
+  // ทำให้ shelves สอดคล้องกับช่อง search — ช่องว่าง = ภาพรวมทั้งหมด (เหมือนเดิม), พิมพ์ค้น = เห็นการกระจายของผลค้นข้ามหมวด
+  const shelvesData: LangData = q ? {
+    sentences: current.sentences.filter((s) => searchNorm(s.sentence).includes(q) || searchNorm(s.thai).includes(q)),
+    vocab: current.vocab.filter((v) => searchNorm(v.word).includes(q) || searchNorm(v.thai).includes(q)),
+  } : current
   const passesFilters = (opts: {
     text: string
     thai: string
     fav: boolean
+    toReview: boolean
     tags: string[]
     category?: string
   }) => {
     if (q && !searchNorm(opts.text).includes(q) && !searchNorm(opts.thai).includes(q)) return false
     if (onlyFavorite && !opts.fav) return false
+    if (onlyToReview && !opts.toReview) return false
     if (activeTag && !opts.tags.includes(activeTag)) return false
     if (opts.category !== undefined && activeCategory !== 'all' && opts.category !== activeCategory) return false
     return true
@@ -354,6 +434,7 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
         text: s.sentence,
         thai: s.thai,
         fav: s.favorite ?? false,
+        toReview: s.toReview ?? false,
         tags: s.tags ?? [],
         category: s.category,
       }),
@@ -370,6 +451,7 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
         text: v.word,
         thai: v.thai,
         fav: v.favorite ?? false,
+        toReview: v.toReview ?? false,
         tags: v.tags ?? [],
       }),
     )
@@ -399,16 +481,20 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
   })()
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground">
+    <div className="relative min-h-screen bg-background text-foreground overflow-x-hidden">
 
       {/* พื้นผิวกระดาษเรียบ (paper grain บางๆ) */}
       <div aria-hidden className="paper-grain pointer-events-none fixed inset-0 z-0 opacity-[0.04]" />
 
-      {/* ================= HEADER สีเข้ม (GitHub-style, sticky) — brand + ค้นหา ================= */}
+      {/* ================= HEADER สีเข้ม (GitHub-style, sticky) — brand + ค้นหา =================
+          มือถือ: 2 บรรทัด (brand+ปุ่ม / search เต็ม) — กัน horizontal scroll
+          desktop (sm+): 1 บรรทัดเหมือนเดิม */}
       <header className="sticky top-0 z-40 bg-zinc-900 text-zinc-100 border-b border-black/40">
-        <div className="w-full px-4 md:px-8 lg:px-12 flex items-center gap-3 h-14">
+        <div className="w-full px-4 md:px-8 lg:px-12 flex flex-wrap items-center gap-2 py-2 sm:gap-3 sm:flex-nowrap sm:py-0 sm:h-14">
           <span className="font-display text-lg font-bold tracking-tight text-white shrink-0">riphsa</span>
-          <div className="flex-1 max-w-md">
+          {/* search: มือถือ → ขึ้นบรรทัดใหม่เต็มความกว้าง (order-last + basis-full);
+              desktop → inline ซ้าย (sm:flex-1 sm:max-w-md) */}
+          <div className="order-last basis-full sm:order-0 sm:basis-auto sm:flex-1 sm:max-w-md">
             <VoiceInput
               id="search-input"
               value={searchQuery}
@@ -420,7 +506,8 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
               className="w-full h-9 rounded-md bg-white/10 border-white/15 text-zinc-100 placeholder:text-zinc-400 focus-visible:border-white/30 focus-visible:ring-white/20"
             />
           </div>
-          <div className="flex-1" />
+          {/* spacer ดันกลุ่มขวา (lang/toggle/logout) ชิดขวาบน desktop — ซ่อนมือถือ */}
+          <div className="hidden sm:block sm:flex-1" />
           {/* เลือกภาษา */}
           <div className="w-32 sm:w-44 shrink-0">
             <Select
@@ -466,12 +553,44 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
       </header>
 
       {/* ================= เนื้อหาหลัก ================= */}
-      <main className="relative z-10 w-full px-4 md:px-8 lg:px-12 py-6 md:py-10 flex flex-col gap-6">
+      {/* มือถือ: ปล่อย flow ตามธรรมชาติ + scroll ทั้งหน้า (min-h) เพื่อให้การ์ด+controls อ่านได้ครบ
+          desktop (lg): lock ความสูง + scroll เฉพาะพื้นที่การ์ด/aside (h + overflow-hidden) */}
+      <main className="relative z-10 w-full px-4 md:px-8 lg:px-12 py-4 md:py-6 flex flex-col gap-4 min-h-[60vh] lg:min-h-0 lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
+
+        {/* toggle มุมมอง: รายการ / ชั้นหนังสือ */}
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-md border border-border/60 p-0.5 bg-card">
+            {([
+              { id: 'list', th: 'รายการ', en: 'List' },
+              { id: 'shelves', th: 'ชั้นหนังสือ', en: 'Shelves' },
+            ] as const).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setViewMode(opt.id)}
+                aria-pressed={viewMode === opt.id}
+                className={cn(
+                  "h-8 rounded px-3 font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5",
+                  viewMode === opt.id
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {opt.th}
+                <span className={cn("hidden sm:inline font-normal", viewMode === opt.id ? "text-primary-foreground/70" : "text-muted-foreground/60")}>{opt.en}</span>
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* desktop: การ์ดซ้าย / ตัวเลือก+ปุ่มขวา (sticky) — มือถือ 1 คอลัมน์ (controls อยู่บน การ์ดล่าง) */}
         <SpeakResultContext.Provider value={setSpeakResult}>
-        <div className="grid gap-6 lg:grid-cols-[1fr_24rem] lg:items-start">
-          <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1 lg:sticky lg:top-16 lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto">
+        {viewMode === 'list' ? (
+        <div className="grid gap-6 lg:grid-cols-[1fr_24rem] lg:items-stretch lg:flex-1 lg:min-h-0">
+          {/* ห้ามใส่ lg:sticky/lg:top-* ที่นี่ — ใน layout ความสูงคงที่ + main overflow-hidden มันไม่มี scroll ให้ติด
+              แต่จะไปกด aside ลง (offset เท่ากับค่า top) จน toggle ไม่ชิดขอบบนเท่ากับการ์ดด้านซ้าย
+              มือถือ: aside อยู่หลังการ์ด (order-2) → ผู้ใช้เห็นเนื้อหาก่อน controls ต่างๆ */}
+          <aside className="flex flex-col gap-4 order-2 lg:order-0 lg:col-start-2 lg:row-start-1 lg:self-start lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto">
 
           {/* toggle คลัง ประโยค/คำศัพท์ (พร้อมจำนวน) */}
           <Card className="w-full rounded-md p-1">
@@ -594,7 +713,18 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
                   onlyFavorite ? "bg-primary/10 border-primary/40 text-primary" : "bg-background border-border/60 text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Star className={cn("h-3.5 w-3.5", onlyFavorite && "fill-amber-400 text-amber-400")} /> โปรด
+                <Star className={cn("h-3.5 w-3.5", onlyFavorite && "fill-(--lang-accent) text-(--lang-accent)")} /> โปรด
+              </button>
+              <button
+                type="button"
+                onClick={() => setOnlyToReview((v) => !v)}
+                aria-pressed={onlyToReview}
+                className={cn(
+                  "h-9 flex-1 inline-flex items-center justify-center gap-1.5 px-3 rounded-md border text-xs font-medium transition-colors",
+                  onlyToReview ? "bg-primary/10 border-primary/40 text-primary" : "bg-background border-border/60 text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Bookmark className={cn("h-3.5 w-3.5", onlyToReview && "fill-(--lang-accent) text-(--lang-accent)")} /> คั่นหน้า
               </button>
               <Button
                 type="button"
@@ -653,10 +783,10 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
           </aside>
 
           {/* การ์ดทางซ้าย */}
-          <section className="flex flex-col gap-4 min-w-0 lg:col-start-1 lg:row-start-1">
+          <section className="flex flex-col gap-4 min-w-0 min-h-0 order-1 lg:order-0 lg:col-start-1 lg:row-start-1">
             {/* คลังประโยค */}
             {activeList === 'sentences' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 items-start content-start gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
               {current.sentences.length === 0 ? (
                 <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
                   <p className="text-sm text-muted-foreground">
@@ -671,10 +801,23 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
                   </button>
                 </div>
               ) : filteredSentences.length === 0 ? (
-                <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
-                  <p className="text-sm text-muted-foreground">
+                <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full space-y-4">
+                  <p className="text-sm text-muted-foreground text-center">
                     ไม่พบประโยคที่ตรงกับ “{searchQuery}”
                   </p>
+                  {searchQuery.trim() && (
+                    <OnlineLookup
+                      key={`sentence-${activeCode}-${searchQuery.trim()}`}
+                      query={searchQuery.trim()}
+                      langCode={activeCode}
+                      langLabel={activeLang?.label ?? ''}
+                      mode="sentence"
+                      onSpeak={handleSpeak}
+                      onSaveVocab={saveVocab}
+                      onSaveSentence={saveSentence}
+                      onPickRecent={pickRecent}
+                    />
+                  )}
                 </div>
               ) : (
                 pagedSentences.slice.map((item, i) => (
@@ -688,6 +831,7 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
                       onDelete={requestDeleteSentence}
                       onPickCategory={setActiveCategory}
                       onToggleFavorite={toggleSentenceFav}
+                      onToggleToReview={toggleSentenceReview}
                       onTagClick={(t) => setActiveTag(t)}
                     />
                   </div>
@@ -698,7 +842,7 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
 
             {/* คลังคำศัพท์ */}
             {activeList === 'vocab' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 items-start content-start gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
               {current.vocab.length === 0 ? (
                 <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
                   <p className="text-sm text-muted-foreground">
@@ -713,10 +857,23 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
                   </button>
                 </div>
               ) : filteredVocab.length === 0 ? (
-                <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
-                  <p className="text-sm text-muted-foreground">
+                <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full space-y-4">
+                  <p className="text-sm text-muted-foreground text-center">
                     ไม่พบคำศัพท์ที่ตรงกับ “{searchQuery}”
                   </p>
+                  {searchQuery.trim() && (
+                    <OnlineLookup
+                      key={`vocab-${activeCode}-${searchQuery.trim()}`}
+                      query={searchQuery.trim()}
+                      langCode={activeCode}
+                      langLabel={activeLang?.label ?? ''}
+                      mode="word"
+                      onSpeak={handleSpeak}
+                      onSaveVocab={saveVocab}
+                      onSaveSentence={saveSentence}
+                      onPickRecent={pickRecent}
+                    />
+                  )}
                 </div>
               ) : (
                 pagedVocab.slice.map((item, i) => (
@@ -728,6 +885,7 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
                       onEdit={openEditVocab}
                       onDelete={requestDeleteVocab}
                       onToggleFavorite={toggleVocabFav}
+                      onToggleToReview={toggleVocabReview}
                       onTagClick={(t) => setActiveTag(t)}
                     />
                   </div>
@@ -740,6 +898,15 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
             <Pagination current={activePaged.current} pageCount={activePaged.pageCount} onPageChange={setPage} />
           </section>
         </div>
+        ) : (
+          <CollectionShelves
+            data={shelvesData}
+            accent={activeLang?.accent}
+            onDrillIn={drillIntoCollection}
+            onSpineClick={(item: ShelfItem) => handleSpeak(item.primary)}
+            onSpineRemove={(item: ShelfItem) => (item.kind === 'sentence' ? toggleSentenceReview(item.id) : toggleVocabReview(item.id))}
+          />
+        )}
         </SpeakResultContext.Provider>
 
       </main>

@@ -1,33 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { levenshtein, similarity, wordDiff, scoreSpeech } from '@/lib/levenshtein'
-
-describe('levenshtein', () => {
-  it('ระยะแก้ไขแบบคลาสสิก', () => {
-    expect(levenshtein('kitten', 'sitting')).toBe(3)
-    expect(levenshtein('flaw', 'lawn')).toBe(2)
-    expect(levenshtein('', 'abc')).toBe(3)
-    expect(levenshtein('abc', '')).toBe(3)
-  })
-
-  it('เหมือนกันทุกตัว → 0', () => {
-    expect(levenshtein('same', 'same')).toBe(0)
-  })
-})
-
-describe('similarity', () => {
-  it('ทั้งคู่ว่าง → 1', () => {
-    expect(similarity('', '')).toBe(1)
-  })
-
-  it('เหมือนกัน → 1', () => {
-    expect(similarity('hello', 'hello')).toBe(1)
-  })
-
-  it('ค่าลดลงตามความต่าง (0–1)', () => {
-    expect(similarity('cat', 'cap')).toBeGreaterThan(0)
-    expect(similarity('cat', 'cap')).toBeLessThan(1)
-  })
-})
+import { wordDiff, scoreSpeech } from '@/lib/levenshtein'
 
 describe('wordDiff', () => {
   it('ตรงทั้งหมด → ok หมด', () => {

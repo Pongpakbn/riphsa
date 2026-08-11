@@ -48,6 +48,7 @@ async function main() {
         category: s.category,
         tags: s.tags ?? [],
         favorite: s.favorite ?? false,
+        toReview: s.toReview ?? false,
         createdAt: s.createdAt ? new Date(s.createdAt) : new Date(0),
       })
     }
@@ -62,6 +63,7 @@ async function main() {
         example: v.example,
         tags: v.tags ?? [],
         favorite: v.favorite ?? false,
+        toReview: v.toReview ?? false,
         createdAt: v.createdAt ? new Date(v.createdAt) : new Date(0),
       })
     }

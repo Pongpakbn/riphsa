@@ -1,44 +1,9 @@
-// ระยะแก้ไข (Levenshtein) + การให้คะแนนการพูด — pure function ไม่มี dependency
-// (fast-levenshtein ที่อยู่ใน node_modules เป็น transitive dev-only ของ ESLint → ใช้ตรงๆ ไม่ได้ จึงเขียนเอง)
+// การให้คะแนนการพูด — pure function ไม่มี dependency
+// wordDiff ใช้หลักการ Levenshtein (DP) จับคู่คำสองชุด → diff ที่อ่านตามลำดับได้
 //
-// ใช้กับ: โหมดฝึกพูด (scoreSpeech) และ Dictation — แทน word-overlap เดิมที่จับคำพูดผิดไม่ได้
+// ใช้กับ: โหมดฝึกพูด (scoreSpeech ใน SpeakButton) — แทน word-overlap เดิมที่จับคำพูดผิดไม่ได้
 
 import { searchNorm } from "@/lib/utils"
-
-// ระยะแก้ไขระดับตัวอักษร — iterative DP เก็บแค่ 2 แถว (O(n*m) เวลา, O(min) หน่วยกลาง)
-// เทียบ "code point" (spread) ไม่ใช่ UTF-16 code unit — อักษรหายาก/emoji จะได้สมบูรณ์
-export function levenshtein(a: string, b: string): number {
-  if (a === b) return 0
-  const aa = [...a]
-  const bb = [...b]
-  if (!aa.length) return bb.length
-  if (!bb.length) return aa.length
-
-  let prev = new Array<number>(bb.length + 1)
-  let curr = new Array<number>(bb.length + 1)
-  for (let j = 0; j <= bb.length; j++) prev[j] = j
-
-  for (let i = 1; i <= aa.length; i++) {
-    curr[0] = i
-    for (let j = 1; j <= bb.length; j++) {
-      const cost = aa[i - 1] === bb[j - 1] ? 0 : 1
-      curr[j] = Math.min(
-        prev[j] + 1,        // ลบตัวอักษรของ a (deletion)
-        curr[j - 1] + 1,    // เพิ่มตัวอักษรของ b (insertion)
-        prev[j - 1] + cost, // แทนที่ (substitution)
-      )
-    }
-    ;[prev, curr] = [curr, prev] // สลับบทบาทแถวเก่า/ใหม่ (หลีก realloc)
-  }
-  return prev[bb.length]
-}
-
-// ความคล้ายกันเป็นสัดส่วน 0–1 — 1 = เหมือนกันทุกตัว; ทั้งคู่ว่าง → 1
-export function similarity(a: string, b: string): number {
-  const max = Math.max(a.length, b.length)
-  if (max === 0) return 1
-  return 1 - levenshtein(a, b) / max
-}
 
 // token ของ diff ระดับคำ — 'ok' = ตรง, 'miss' = คำเป้าหมายที่พูดไม่ถึง/พูดผิด, 'extra' = คำที่พูดเกินมา
 export type DiffToken = { value: string; type: "ok" | "miss" | "extra" }

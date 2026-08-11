@@ -3,7 +3,7 @@
 // component "การ์ดประโยค" — แสดงประโยค 1 ประโยคพร้อมคำแปล/โน้ต/แท็ก + ปุ่ม ดาว/อ่านเสียง/พูดตาม/แก้/ลบ
 // (บทเรียน: รับค่าผ่าน props + เรียก callback กลับไปยัง parent แทนการจัดการ state เอง)
 
-import { Volume2, Pencil, Trash2, MoreVertical, Star } from 'lucide-react'
+import { Volume2, Pencil, Trash2, MoreVertical, Star, Bookmark } from 'lucide-react'
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@/components/ui/menu"
@@ -20,17 +20,22 @@ type SentenceCardProps = {
   onDelete: (id: string) => void
   onPickCategory: (category: string) => void
   onToggleFavorite: (id: string) => void
+  onToggleToReview: (id: string) => void
   onTagClick?: (tag: string) => void
 }
 
-export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit, onDelete, onPickCategory, onToggleFavorite, onTagClick }: SentenceCardProps) {
+export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit, onDelete, onPickCategory, onToggleFavorite, onToggleToReview, onTagClick }: SentenceCardProps) {
   const favorite = item.favorite ?? false
+  const toReview = item.toReview ?? false
   const tags = item.tags ?? []
   const handleFav = () => onToggleFavorite(item.id)
+  const handleReview = () => onToggleToReview(item.id)
   return (
     <Card className="relative rounded-md border border-border/70 bg-card transition-colors hover:border-foreground/25 h-full">
-      <CardContent className="p-5 flex flex-col gap-3.5">
-        <div className="flex justify-between items-start gap-3">
+      <CardContent className="p-3 flex flex-col gap-2.5">
+        {/* จอแคบ: เนื้อหาอยู่บน ปุ่มทั้งหมดอยู่ล่าง (stack) — กันปุ่ม icon 5 ตัวบีบประโยคจนแคบ
+            desktop (md+): คง layout เดิม — เนื้อหาซ้าย ปุ่มขวาบน */}
+        <div className="flex flex-col gap-2.5 md:flex-row md:justify-between md:items-start md:gap-3">
           <div className="flex flex-col gap-1.5 min-w-0">
             <p className="font-display text-lg md:text-2xl font-semibold tracking-tight text-foreground wrap-break-word leading-snug">
               {item.sentence}
@@ -62,7 +67,18 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
               </div>
             )}
           </div>
-          <div className="flex items-start gap-1 shrink-0">
+          <div className="flex items-center gap-1 justify-end flex-wrap md:items-start md:flex-nowrap shrink-0">
+            {/* คั่นหน้าเพื่อทบทวน */}
+            <Button
+              size="icon"
+              variant="ghost"
+              className="relative h-8 w-8 rounded-full shrink-0"
+              aria-label={toReview ? "เอาออกจากคำที่จะทบทวน" : "ส่งไปคำที่จะทบทวน"}
+              aria-pressed={toReview}
+              onClick={handleReview}
+            >
+              <Bookmark className={cn("h-4 w-4", toReview ? "fill-(--lang-accent) text-(--lang-accent)" : "text-muted-foreground")} />
+            </Button>
             {/* ดาวโปรด */}
             <Button
               size="icon"
@@ -72,7 +88,7 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
               aria-pressed={favorite}
               onClick={handleFav}
             >
-              <Star className={cn("h-4 w-4", favorite ? "fill-amber-400 text-amber-400" : "text-muted-foreground")} />
+              <Star className={cn("h-4 w-4", favorite ? "fill-(--lang-accent) text-(--lang-accent)" : "text-muted-foreground")} />
             </Button>
             <Button
               size="icon"
@@ -117,12 +133,12 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
 
         {/* คำแปลไทย */}
         <div className="mt-auto">
-          <div className="bg-muted/50 p-3 rounded-xl border border-border/30">
+          <div className="bg-muted/50 p-2.5 rounded-xl border border-border/30">
             <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80 mb-0.5">แปล</p>
             <p className="text-sm md:text-base font-semibold text-foreground">{item.thai}</p>
           </div>
           {item.note && (
-            <div className="mt-2 p-2.5 rounded-lg bg-background/40 border border-border/20">
+            <div className="mt-1.5 p-2 rounded-lg bg-background/40 border border-border/20">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80 mb-0.5">โน้ต</p>
               <p className="text-xs text-foreground/80 leading-relaxed">{item.note}</p>
             </div>

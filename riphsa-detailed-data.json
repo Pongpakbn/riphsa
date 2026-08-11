@@ -2516,6 +2516,84 @@
           ],
           "favorite": false,
           "createdAt": "2026-08-06T12:00:00.000Z"
+        },
+        {
+          "id": "mq-1",
+          "sentence": "May the Force be with you.",
+          "reading": "",
+          "thai": "ขอพลังจงสถิตกับท่าน",
+          "note": "Star Wars (1977)",
+          "category": "intro",
+          "tags": [
+            "movie-quote"
+          ],
+          "favorite": false,
+          "createdAt": "2026-08-07T09:00:00.000Z"
+        },
+        {
+          "id": "mq-2",
+          "sentence": "Life is like a box of chocolates.",
+          "reading": "",
+          "thai": "ชีวิตก็เหมือนกล่องช็อกโกแลต",
+          "note": "Forrest Gump (1994)",
+          "category": "intro",
+          "tags": [
+            "movie-quote"
+          ],
+          "favorite": false,
+          "createdAt": "2026-08-07T09:00:00.000Z"
+        },
+        {
+          "id": "mq-3",
+          "sentence": "Here's looking at you, kid.",
+          "reading": "",
+          "thai": "ขอดื่มเพื่อเธอนะ",
+          "note": "Casablanca (1942)",
+          "category": "intro",
+          "tags": [
+            "movie-quote"
+          ],
+          "favorite": false,
+          "createdAt": "2026-08-07T09:00:00.000Z"
+        },
+        {
+          "id": "mq-4",
+          "sentence": "I'll be back.",
+          "reading": "",
+          "thai": "ผมจะกลับมา",
+          "note": "The Terminator (1984)",
+          "category": "intro",
+          "tags": [
+            "movie-quote"
+          ],
+          "favorite": false,
+          "createdAt": "2026-08-07T09:00:00.000Z"
+        },
+        {
+          "id": "mq-5",
+          "sentence": "To infinity and beyond!",
+          "reading": "",
+          "thai": "สู่อนันต์และไกลโพ้น!",
+          "note": "Toy Story (1995)",
+          "category": "intro",
+          "tags": [
+            "movie-quote"
+          ],
+          "favorite": false,
+          "createdAt": "2026-08-07T09:00:00.000Z"
+        },
+        {
+          "id": "mq-6",
+          "sentence": "Why so serious?",
+          "reading": "",
+          "thai": "ทำไมต้องเครียดด้วย?",
+          "note": "The Dark Knight (2008)",
+          "category": "intro",
+          "tags": [
+            "movie-quote"
+          ],
+          "favorite": false,
+          "createdAt": "2026-08-07T09:00:00.000Z"
         }
       ],
       "vocab": [

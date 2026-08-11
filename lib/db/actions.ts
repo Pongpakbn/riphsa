@@ -70,6 +70,7 @@ function sanitizeSentence(s: Sentence): Sentence {
     category: cleanStr(s.category, LIMIT.category).trim() || 'daily',
     tags: cleanTags(s.tags),
     favorite: Boolean(s.favorite),
+    toReview: Boolean(s.toReview),
     createdAt: s.createdAt,
   }
 }
@@ -85,6 +86,7 @@ function sanitizeVocab(v: Vocab): Vocab {
     example: cleanStr(v.example, LIMIT.example).trim(),
     tags: cleanTags(v.tags),
     favorite: Boolean(v.favorite),
+    toReview: Boolean(v.toReview),
     createdAt: v.createdAt,
   }
 }
@@ -102,6 +104,7 @@ function sentenceToRow(lang: string, s: Sentence) {
     category: s.category,
     tags: s.tags ?? [],
     favorite: s.favorite ?? false,
+    toReview: s.toReview ?? false,
     createdAt: safeToDate(s.createdAt),
   }
 }
@@ -117,6 +120,7 @@ function vocabToRow(lang: string, v: Vocab) {
     example: v.example,
     tags: v.tags ?? [],
     favorite: v.favorite ?? false,
+    toReview: v.toReview ?? false,
     createdAt: safeToDate(v.createdAt),
   }
 }
@@ -208,5 +212,34 @@ export async function toggleVocabFavorite(lang: string, id: string) {
     .limit(1)
   if (!row) return
   await db.update(vocab).set({ favorite: !row.favorite }).where(and(eq(vocab.lang, lang), eq(vocab.id, id)))
+  revalidatePath('/')
+}
+
+// ---- to-review toggle ----
+export async function toggleSentenceToReview(lang: string, id: string) {
+  assertKey('lang', cleanStr(lang, LIMIT.lang))
+  assertKey('id', cleanStr(id, LIMIT.id))
+  const db = getDb()
+  const [row] = await db
+    .select({ toReview: sentences.toReview })
+    .from(sentences)
+    .where(and(eq(sentences.lang, lang), eq(sentences.id, id)))
+    .limit(1)
+  if (!row) return
+  await db.update(sentences).set({ toReview: !row.toReview }).where(and(eq(sentences.lang, lang), eq(sentences.id, id)))
+  revalidatePath('/')
+}
+
+export async function toggleVocabToReview(lang: string, id: string) {
+  assertKey('lang', cleanStr(lang, LIMIT.lang))
+  assertKey('id', cleanStr(id, LIMIT.id))
+  const db = getDb()
+  const [row] = await db
+    .select({ toReview: vocab.toReview })
+    .from(vocab)
+    .where(and(eq(vocab.lang, lang), eq(vocab.id, id)))
+    .limit(1)
+  if (!row) return
+  await db.update(vocab).set({ toReview: !row.toReview }).where(and(eq(vocab.lang, lang), eq(vocab.id, id)))
   revalidatePath('/')
 }

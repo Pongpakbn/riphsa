@@ -117,7 +117,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
 
             <label className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/40 p-3 cursor-pointer">
               <span className="flex items-center gap-2 text-sm font-medium">
-                <Star className="h-4 w-4 text-amber-400" /> เฉพาะรายการโปรด
+                <Star className="h-4 w-4 text-(--lang-accent)" /> เฉพาะรายการโปรด
               </span>
               <Switch checked={favoritesOnly} onCheckedChange={setFavoritesOnly} />
             </label>
@@ -150,7 +150,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
             <div className="flex items-center gap-3">
               <span className="text-xs font-semibold tabular-nums text-muted-foreground shrink-0">{index + 1}/{deck.length}</span>
               <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden">
-                <div className="h-full rounded-full bg-amber-400 transition-all" style={{ width: `${progress}%` }} />
+                <div className="h-full rounded-full bg-(--lang-accent) transition-all" style={{ width: `${progress}%` }} />
               </div>
             </div>
 
@@ -203,8 +203,8 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
 
         {phase === "done" && (
           <div className="flex flex-col items-center gap-4 text-center py-4">
-            <div className="h-14 w-14 rounded-full bg-amber-400/15 flex items-center justify-center">
-              <GraduationCap className="h-7 w-7 text-amber-500 dark:text-amber-400" />
+            <div className="h-14 w-14 rounded-full bg-(--lang-accent)/15 flex items-center justify-center">
+              <GraduationCap className="h-7 w-7 text-(--lang-accent)" />
             </div>
             <div>
               <h2 className="text-lg font-bold">ทบทวนครบแล้ว!</h2>

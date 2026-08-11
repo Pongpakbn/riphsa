@@ -23,6 +23,7 @@ export function normalizeSentence(s: Sentence): Sentence {
     reading: s.reading ?? '',
     tags: s.tags ?? [],
     favorite: s.favorite ?? false,
+    toReview: s.toReview ?? false,
     createdAt: s.createdAt ?? epochISO,
   }
 }
@@ -33,6 +34,7 @@ export function normalizeVocab(v: Vocab): Vocab {
     reading: v.reading ?? '',
     tags: v.tags ?? [],
     favorite: v.favorite ?? false,
+    toReview: v.toReview ?? false,
     createdAt: v.createdAt ?? epochISO,
   }
 }

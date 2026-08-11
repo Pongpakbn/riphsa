@@ -2,7 +2,7 @@
 
 // component "การ์ดคำศัพท์" — แสดงคำศัพท์ 1 คำพร้อม ประเภท/คำแปล/ตัวอย่าง/แท็ก + ปุ่ม ดาว/อ่านเสียง/พูดตาม/แก้/ลบ
 
-import { Volume2, Pencil, Trash2, MoreVertical, Star } from 'lucide-react'
+import { Volume2, Pencil, Trash2, MoreVertical, Star, Bookmark } from 'lucide-react'
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@/components/ui/menu"
@@ -17,17 +17,22 @@ type VocabCardProps = {
   onEdit: (item: Vocab) => void
   onDelete: (id: string) => void
   onToggleFavorite: (id: string) => void
+  onToggleToReview: (id: string) => void
   onTagClick?: (tag: string) => void
 }
 
-export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onToggleFavorite, onTagClick }: VocabCardProps) {
+export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onToggleFavorite, onToggleToReview, onTagClick }: VocabCardProps) {
   const favorite = item.favorite ?? false
+  const toReview = item.toReview ?? false
   const tags = item.tags ?? []
   const handleFav = () => onToggleFavorite(item.id)
+  const handleReview = () => onToggleToReview(item.id)
   return (
     <Card className="relative rounded-md border border-border/70 bg-card transition-colors hover:border-foreground/25 h-full">
-      <CardContent className="p-5 flex flex-col gap-3">
-        <div className="flex justify-between items-center">
+      <CardContent className="p-3 flex flex-col gap-2.5">
+        {/* จอแคบ: word+reading อยู่บน ปุ่มทั้งหมดอยู่ล่าง (stack) — กันปุ่ม icon 5 ตัวบีบคำจนแคบ
+            desktop (md+): คง layout เดิม — คำซ้าย ปุ่มขวา */}
+        <div className="flex flex-col gap-2.5 md:flex-row md:justify-between md:items-start md:gap-3">
           <div className="flex flex-col gap-0.5 min-w-0">
             <div className="flex items-baseline gap-2 min-w-0">
               <h3 className="font-display text-xl md:text-2xl font-semibold tracking-tight text-foreground wrap-break-word leading-snug">{item.word}</h3>
@@ -37,7 +42,18 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
               <span className="font-display text-xs text-muted-foreground/80 italic">{item.reading}</span>
             )}
           </div>
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1 justify-end flex-wrap md:flex-nowrap md:items-start shrink-0">
+            {/* คั่นหน้าเพื่อทบทวน */}
+            <Button
+              size="icon"
+              variant="ghost"
+              className="relative h-8 w-8 rounded-full"
+              aria-label={toReview ? "เอาออกจากคำที่จะทบทวน" : "ส่งไปคำที่จะทบทวน"}
+              aria-pressed={toReview}
+              onClick={handleReview}
+            >
+              <Bookmark className={cn("h-4 w-4", toReview ? "fill-(--lang-accent) text-(--lang-accent)" : "text-muted-foreground")} />
+            </Button>
             {/* ดาวโปรด */}
             <Button
               size="icon"
@@ -47,7 +63,7 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
               aria-pressed={favorite}
               onClick={handleFav}
             >
-              <Star className={cn("h-4 w-4", favorite ? "fill-amber-400 text-amber-400" : "text-muted-foreground")} />
+              <Star className={cn("h-4 w-4", favorite ? "fill-(--lang-accent) text-(--lang-accent)" : "text-muted-foreground")} />
             </Button>
             <Button
               size="icon"
@@ -105,12 +121,12 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
         )}
 
         <div className="mt-auto">
-          <div className="p-3 rounded-xl bg-muted/50 border border-border/30">
+          <div className="p-2.5 rounded-xl bg-muted/50 border border-border/30">
             <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80 mb-0.5">แปล</p>
             <p className="text-sm md:text-base font-semibold text-foreground">{item.thai}</p>
           </div>
           {item.example && (
-            <div className="mt-2.5 p-3 rounded-xl bg-background/50 border border-border/20">
+            <div className="mt-1.5 p-2 rounded-xl bg-background/50 border border-border/20">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80 mb-0.5">ตัวอย่าง</p>
               <p className="text-xs md:text-sm text-foreground/85 italic">{item.example}</p>
             </div>

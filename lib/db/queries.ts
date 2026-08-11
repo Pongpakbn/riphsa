@@ -19,6 +19,7 @@ function rowToSentence(r: typeof sentences.$inferSelect): Sentence {
     category: r.category,
     tags: r.tags,
     favorite: r.favorite,
+    toReview: r.toReview,
     createdAt: r.createdAt.toISOString(),
   }
 }
@@ -33,6 +34,7 @@ function rowToVocab(r: typeof vocab.$inferSelect): Vocab {
     example: r.example,
     tags: r.tags,
     favorite: r.favorite,
+    toReview: r.toReview,
     createdAt: r.createdAt.toISOString(),
   }
 }
