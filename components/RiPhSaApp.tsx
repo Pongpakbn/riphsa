@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState, useTransition, useOptimistic, useEffect } from 'react'
+import { useCallback, useState, useTransition, useOptimistic, useEffect, useMemo, useRef } from 'react'
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -28,6 +28,7 @@ import {
   upsertVocab, deleteVocab as deleteVocabAction,
   toggleSentenceFavorite, toggleVocabFavorite,
   toggleSentenceToReview, toggleVocabToReview,
+  loadLangCorpus,
 } from "@/lib/db/actions"
 import { logout } from "@/app/login/actions"
 
@@ -138,77 +139,88 @@ const SCRATCHPAD_KEY = 'riphsa:scratchpad'
 
 // operation ที่ apply ลง optimistic state ทันที (ก่อน server ตอบ) — แต่ละชนิด map กับ Server Action ตัวหนึ่ง
 type OptimisticOp =
-  | { kind: "upsert-sentence"; lang: string; item: Sentence }
-  | { kind: "upsert-vocab"; lang: string; item: Vocab }
-  | { kind: "delete-sentence"; lang: string; id: string }
-  | { kind: "delete-vocab"; lang: string; id: string }
-  | { kind: "fav-sentence"; lang: string; id: string }
-  | { kind: "fav-vocab"; lang: string; id: string }
-  | { kind: "review-sentence"; lang: string; id: string }
-  | { kind: "review-vocab"; lang: string; id: string }
+  | { kind: "upsert-sentence"; item: Sentence }
+  | { kind: "upsert-vocab"; item: Vocab }
+  | { kind: "delete-sentence"; id: string }
+  | { kind: "delete-vocab"; id: string }
+  | { kind: "fav-sentence"; id: string }
+  | { kind: "fav-vocab"; id: string }
+  | { kind: "review-sentence"; id: string }
+  | { kind: "review-vocab"; id: string }
 
-// reducer สำหรับ useOptimistic — ปรับเฉพาะภาษาที่เปลี่ยน (เหลือภาษาอื่น reference เดิม), ไม่แก้ state เดิม
-function applyOptimistic(state: Record<string, LangData>, op: OptimisticOp): Record<string, LangData> {
-  const next = { ...state }
-  const ensure = (l: string): LangData => (next[l] ??= { sentences: [], vocab: [] })
+// reducer สำหรับ useOptimistic — ปรับ LangData ของภาษาที่กำลังดูอยู่ (single lang) ไม่แก้ state เดิม
+function applyOptimistic(state: LangData, op: OptimisticOp): LangData {
   switch (op.kind) {
     case "upsert-sentence": {
-      const d = ensure(op.lang)
-      const exists = d.sentences.some((s) => s.id === op.item.id)
-      next[op.lang] = { ...d, sentences: exists ? d.sentences.map((s) => (s.id === op.item.id ? op.item : s)) : [op.item, ...d.sentences] }
-      return next
+      const exists = state.sentences.some((s) => s.id === op.item.id)
+      return { ...state, sentences: exists ? state.sentences.map((s) => (s.id === op.item.id ? op.item : s)) : [op.item, ...state.sentences] }
     }
     case "upsert-vocab": {
-      const d = ensure(op.lang)
-      const exists = d.vocab.some((v) => v.id === op.item.id)
-      next[op.lang] = { ...d, vocab: exists ? d.vocab.map((v) => (v.id === op.item.id ? op.item : v)) : [op.item, ...d.vocab] }
-      return next
+      const exists = state.vocab.some((v) => v.id === op.item.id)
+      return { ...state, vocab: exists ? state.vocab.map((v) => (v.id === op.item.id ? op.item : v)) : [op.item, ...state.vocab] }
     }
-    case "delete-sentence": {
-      const d = next[op.lang]; if (!d) return next
-      next[op.lang] = { ...d, sentences: d.sentences.filter((s) => s.id !== op.id) }
-      return next
-    }
-    case "delete-vocab": {
-      const d = next[op.lang]; if (!d) return next
-      next[op.lang] = { ...d, vocab: d.vocab.filter((v) => v.id !== op.id) }
-      return next
-    }
-    case "fav-sentence": {
-      const d = next[op.lang]; if (!d) return next
-      next[op.lang] = { ...d, sentences: d.sentences.map((s) => (s.id === op.id ? { ...s, favorite: !(s.favorite ?? false) } : s)) }
-      return next
-    }
-    case "fav-vocab": {
-      const d = next[op.lang]; if (!d) return next
-      next[op.lang] = { ...d, vocab: d.vocab.map((v) => (v.id === op.id ? { ...v, favorite: !(v.favorite ?? false) } : v)) }
-      return next
-    }
-    case "review-sentence": {
-      const d = next[op.lang]; if (!d) return next
-      next[op.lang] = { ...d, sentences: d.sentences.map((s) => (s.id === op.id ? { ...s, toReview: !(s.toReview ?? false) } : s)) }
-      return next
-    }
-    case "review-vocab": {
-      const d = next[op.lang]; if (!d) return next
-      next[op.lang] = { ...d, vocab: d.vocab.map((v) => (v.id === op.id ? { ...v, toReview: !(v.toReview ?? false) } : v)) }
-      return next
-    }
+    case "delete-sentence":
+      return { ...state, sentences: state.sentences.filter((s) => s.id !== op.id) }
+    case "delete-vocab":
+      return { ...state, vocab: state.vocab.filter((v) => v.id !== op.id) }
+    case "fav-sentence":
+      return { ...state, sentences: state.sentences.map((s) => (s.id === op.id ? { ...s, favorite: !(s.favorite ?? false) } : s)) }
+    case "fav-vocab":
+      return { ...state, vocab: state.vocab.map((v) => (v.id === op.id ? { ...v, favorite: !(v.favorite ?? false) } : v)) }
+    case "review-sentence":
+      return { ...state, sentences: state.sentences.map((s) => (s.id === op.id ? { ...s, toReview: !(s.toReview ?? false) } : s)) }
+    case "review-vocab":
+      return { ...state, vocab: state.vocab.map((v) => (v.id === op.id ? { ...v, toReview: !(v.toReview ?? false) } : v)) }
   }
 }
 
-export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) {
+// debounce: คืนค่าที่ delay หน่วงไว้ — ใช้กับช่องค้นหา กัน filter รันทุก keystroke บนคลังใหญ่ (O(n) ต่อรอบ)
+function useDebounced<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), delayMs)
+    return () => clearTimeout(t)
+  }, [value, delayMs])
+  return debounced
+}
+
+export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defaultLang: string }) {
   // state ค้นหา + ภาษาปัจจุบัน
   const [searchQuery, setSearchQuery] = useState('')
-  const [activeCode, setActiveCode] = useState('en')
+  const [activeCode, setActiveCode] = useState(defaultLang)
 
   // useTransition สำหรับ Server Actions (เขียน DB) — pending = กำลังรอ server ตอบ
   const [pending, startTransition] = useTransition()
 
-  // optimistic layer: แสดงผลจากตัวนี้แทน seed ตรงๆ → เขียนแล้ว UI อัปเดตทันทีก่อน server ตอบ
+  // คลังที่โหลดแล้วต่อภาษา — key = lang code, value = LangData
+  // เริ่มจากภาษา default (preload ฝั่ง server) ภาษาอื่นโหลด on-demand เมื่อสลับ
+  const [loaded, setLoaded] = useState<Record<string, LangData>>({ [defaultLang]: seed })
+  // track ภาษาที่กำลัง fetch อยู่ (ref — กัน double-fetch, ไม่ trigger render)
+  const inflight = useRef<string | null>(null)
+
+  // โหลดคลังภาษาที่สลับไป (ถ้ายังไม่มี) — ฝั่ง server ผ่าน loadLangCorpus
+  // track request ล่าสุดกัน race (สลับเร็วๆ หลายครั้ง → เอาผลของคำขอล่าสุด)
+  const loadReqId = useRef(0)
+  useEffect(() => {
+    if (loaded[activeCode] || inflight.current === activeCode) return
+    const reqId = ++loadReqId.current
+    inflight.current = activeCode
+    startTransition(async () => {
+      const data = await loadLangCorpus(activeCode)
+      // ถ้าสลับไปภาษาอื่นระหว่างรอ → ทิ้งผลเก่า ไม่ update state
+      if (reqId !== loadReqId.current) return
+      setLoaded((prev) => ({ ...prev, [activeCode]: data }))
+      if (inflight.current === activeCode) inflight.current = null
+    })
+  }, [activeCode, loaded])
+
+  // optimistic layer: แสดงผลจากตัวนี้แทนคลังจริง → เขียนแล้ว UI อัปเดตทันทีก่อน server ตอบ
   // เมื่อ server revalidate ส่ง seed ใหม่มา useOptimistic จะ reconcile กลับอัตโนมัติ (ไม่กระพริบ)
-  const [optimisticData, addOptimistic] = useOptimistic<Record<string, LangData>, OptimisticOp>(seed, applyOptimistic)
-  const dataByLang = optimisticData
+  // base = คลังของภาษาที่กำลังดู (fallback empty ถ้ายังไม่โหลด)
+  const base: LangData = loaded[activeCode] ?? { sentences: [], vocab: [] }
+  const [optimisticData, addOptimistic] = useOptimistic<LangData, OptimisticOp>(base, applyOptimistic)
+  // loading = transition กำลังรัน และภาษานี้ยังไม่มีข้อมูล (write actions ก็ใช้ transition แต่ตอนนั้น loaded มีอยู่แล้ว → ไม่ติด)
+  const isLoadingThisLang = pending && !loaded[activeCode]
 
   // Dialog ฟอร์ม (เพิ่ม/แก้) — เปิดด้วย "intent" ที่บอกว่าจะเพิ่ม/แก้อะไร
   // openNonce เปลี่ยนทุกครั้งที่เปิด → ส่งเป็น key ให้ EntryFormDialog remount แล้ว lazy-init ฟอร์มใหม่จาก intent
@@ -250,7 +262,8 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
   const [scratchpad, setScratchpad] = useLocalStorage<string>(SCRATCHPAD_KEY, '')
 
   // ข้อมูลของภาษาที่กำลังดู — normalize เติม field ใหม่ (favorite/tags/createdAt) ให้ครบ
-  const current: LangData = normalizeLangData(dataByLang[activeCode])
+  // มาจาก optimistic layer (single lang) แล้ว normalize ทีเดียว
+  const current: LangData = useMemo(() => normalizeLangData(optimisticData), [optimisticData])
   const activeLang = LANG_BY_CODE[activeCode]
 
   // ---- เปิด Dialog ฟอร์ม: ตั้ง intent + เพิ่ม nonce (remount) + เปิด ----
@@ -302,13 +315,13 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
   // ---- บันทึก (Dialog ประกอบ item สมบูรณ์ส่งมา) → optimistic + Server Action ----
   const saveSentence = (item: Sentence) => {
     startTransition(async () => {
-      addOptimistic({ kind: "upsert-sentence", lang: activeCode, item })
+      addOptimistic({ kind: "upsert-sentence", item })
       await upsertSentence(activeCode, item)
     })
   }
   const saveVocab = (item: Vocab) => {
     startTransition(async () => {
-      addOptimistic({ kind: "upsert-vocab", lang: activeCode, item })
+      addOptimistic({ kind: "upsert-vocab", item })
       await upsertVocab(activeCode, item)
     })
   }
@@ -321,7 +334,7 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
     if (!confirmDel) return
     const { kind, id } = confirmDel
     startTransition(async () => {
-      addOptimistic(kind === "delete-sentence" ? { kind: "delete-sentence", lang: activeCode, id } : { kind: "delete-vocab", lang: activeCode, id })
+      addOptimistic(kind === "delete-sentence" ? { kind: "delete-sentence", id } : { kind: "delete-vocab", id })
       if (kind === "delete-sentence") await deleteSentenceAction(activeCode, id)
       else await deleteVocabAction(activeCode, id)
     })
@@ -329,18 +342,18 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
 
   // ---- สลับรายการโปรด ----
   const toggleSentenceFav = (id: string) => {
-    startTransition(async () => { addOptimistic({ kind: "fav-sentence", lang: activeCode, id }); await toggleSentenceFavorite(activeCode, id) })
+    startTransition(async () => { addOptimistic({ kind: "fav-sentence", id }); await toggleSentenceFavorite(activeCode, id) })
   }
   const toggleVocabFav = (id: string) => {
-    startTransition(async () => { addOptimistic({ kind: "fav-vocab", lang: activeCode, id }); await toggleVocabFavorite(activeCode, id) })
+    startTransition(async () => { addOptimistic({ kind: "fav-vocab", id }); await toggleVocabFavorite(activeCode, id) })
   }
 
   // ---- สลับ "คั่นหน้าเพื่อทบทวน" (toReview) ----
   const toggleSentenceReview = (id: string) => {
-    startTransition(async () => { addOptimistic({ kind: "review-sentence", lang: activeCode, id }); await toggleSentenceToReview(activeCode, id) })
+    startTransition(async () => { addOptimistic({ kind: "review-sentence", id }); await toggleSentenceToReview(activeCode, id) })
   }
   const toggleVocabReview = (id: string) => {
-    startTransition(async () => { addOptimistic({ kind: "review-vocab", lang: activeCode, id }); await toggleVocabToReview(activeCode, id) })
+    startTransition(async () => { addOptimistic({ kind: "review-vocab", id }); await toggleVocabToReview(activeCode, id) })
   }
 
   // เจาะเข้า list view ตามคอลเลกชัน — reset ตัวกรองแล้วตั้งค่าให้ตรงชั้นนั้น
@@ -404,15 +417,17 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
 
   // กรอง + เรียงลำดับ — ใช้ร่วมกับ search/category/โปรด/แท็ก และ sortMode
   // q = คำค้นที่ normalize แล้ว (ลบวรรคตอน/สระมีอักขระ) เพื่อให้ค้นด้วยเสียงตรงแม้ speech ไม่ส่งเครื่องหมาย
-  const q = searchNorm(searchQuery)
+  // debounce คำค้น 250ms ก่อน filter (คลังใหญ่ขึ้น → O(n) scan ต่อ keystroke หนัก) แล้ว normalize ครั้งเดียวต่อ query
+  const debouncedQuery = useDebounced(searchQuery, 250)
+  const q = useMemo(() => searchNorm(debouncedQuery), [debouncedQuery])
 
   // ข้อมูลสำหรับมุมมอง shelves — กรองเฉพาะคำค้นเท่านั้น (ไม่เอา filter อื่นของ card เพราะ shelves มีหมวดเป็นของตัวเอง)
   // ทำให้ shelves สอดคล้องกับช่อง search — ช่องว่าง = ภาพรวมทั้งหมด (เหมือนเดิม), พิมพ์ค้น = เห็นการกระจายของผลค้นข้ามหมวด
-  const shelvesData: LangData = q ? {
+  const shelvesData: LangData = useMemo(() => q ? {
     sentences: current.sentences.filter((s) => searchNorm(s.sentence).includes(q) || searchNorm(s.thai).includes(q)),
     vocab: current.vocab.filter((v) => searchNorm(v.word).includes(q) || searchNorm(v.thai).includes(q)),
-  } : current
-  const passesFilters = (opts: {
+  } : current, [q, current])
+  const passesFilters = useCallback((opts: {
     text: string
     thai: string
     fav: boolean
@@ -426,9 +441,9 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
     if (activeTag && !opts.tags.includes(activeTag)) return false
     if (opts.category !== undefined && activeCategory !== 'all' && opts.category !== activeCategory) return false
     return true
-  }
+  }, [q, onlyFavorite, onlyToReview, activeTag, activeCategory])
 
-  const filteredSentences = (() => {
+  const filteredSentences = useMemo(() => {
     const filtered = current.sentences.filter((s) =>
       passesFilters({
         text: s.sentence,
@@ -443,9 +458,9 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
     if (sortMode === 'oldest') return sortStr(filtered, (s) => s.createdAt ?? '', 'asc')
     if (sortMode === 'thai') return sortStr(filtered, (s) => s.thai, 'asc')
     return sortStr(filtered, (s) => s.sentence, 'asc')
-  })()
+  }, [current, passesFilters, sortMode])
 
-  const filteredVocab = (() => {
+  const filteredVocab = useMemo(() => {
     const filtered = current.vocab.filter((v) =>
       passesFilters({
         text: v.word,
@@ -459,7 +474,7 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
     if (sortMode === 'oldest') return sortStr(filtered, (v) => v.createdAt ?? '', 'asc')
     if (sortMode === 'thai') return sortStr(filtered, (v) => v.thai, 'asc')
     return sortStr(filtered, (v) => v.word, 'asc')
-  })()
+  }, [current, passesFilters, sortMode])
 
   // แบ่งหน้าจากรายการที่กรองแล้ว — clamp เลขหน้าไว้ในขอบเขตจริง กัน edge case ตอนกรองแบบ real-time
   const pageOf = <T,>(items: T[]) => {
@@ -472,13 +487,13 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
   const activePaged = activeList === 'sentences' ? pagedSentences : pagedVocab
 
   // แท็กทั้งหมดที่มีในภาษาปัจจุบัน (รวมประโยค+คำศัพท์) → เป็นตัวเลือกใน Select กรองตามแท็ก
-  // คำนวณตรงๆ (ไม่ useMemo) เพราะ current ถูกสร้างใหม่ทุก render → ใช้เป็น dep ไม่เหมาะ (lint) และขนาดน้อยอยู่แล้ว
-  const availableTags = (() => {
+  // memoize บน current (ที่ถูก memo แล้ว) → ไม่คำนวณซ้ำทุก render
+  const availableTags = useMemo(() => {
     const set = new Set<string>()
     current.sentences.forEach((s) => (s.tags ?? []).forEach((t) => set.add(t)))
     current.vocab.forEach((v) => (v.tags ?? []).forEach((t) => set.add(t)))
     return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
-  })()
+  }, [current])
 
   return (
     <div className="relative min-h-screen bg-background text-foreground overflow-x-hidden">
@@ -787,7 +802,11 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
             {/* คลังประโยค */}
             {activeList === 'sentences' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 items-start content-start gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
-              {current.sentences.length === 0 ? (
+              {isLoadingThisLang ? (
+                <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
+                  <p className="text-sm text-muted-foreground animate-pulse">กำลังโหลดประโยค{activeLang?.label}...</p>
+                </div>
+              ) : current.sentences.length === 0 ? (
                 <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
                   <p className="text-sm text-muted-foreground">
                     ยังไม่มีประโยคภาษา {activeLang && <Flag cc={activeLang.cc} className="mx-0.5" />} {activeLang?.label}
@@ -843,7 +862,11 @@ export default function RiPhSaApp({ seed }: { seed: Record<string, LangData> }) 
             {/* คลังคำศัพท์ */}
             {activeList === 'vocab' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 items-start content-start gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
-              {current.vocab.length === 0 ? (
+              {isLoadingThisLang ? (
+                <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
+                  <p className="text-sm text-muted-foreground animate-pulse">กำลังโหลดคำศัพท์{activeLang?.label}...</p>
+                </div>
+              ) : current.vocab.length === 0 ? (
                 <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
                   <p className="text-sm text-muted-foreground">
                     ยังไม่มีคำศัพท์ภาษา {activeLang && <Flag cc={activeLang.cc} className="mx-0.5" />} {activeLang?.label}

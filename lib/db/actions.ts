@@ -11,7 +11,8 @@ import { revalidatePath } from 'next/cache'
 import { and, eq } from 'drizzle-orm'
 import { getDb } from './index'
 import { sentences, vocab } from './schema'
-import type { Sentence, Vocab } from '@/lib/types'
+import { getLangCorpus } from './queries'
+import type { LangData, Sentence, Vocab } from '@/lib/types'
 
 // ---- validation helpers ----
 // ขนาดสูงสุดของแต่ละ field — กัน payload ผิดปกติ / บวม DB
@@ -242,4 +243,12 @@ export async function toggleVocabToReview(lang: string, id: string) {
   if (!row) return
   await db.update(vocab).set({ toReview: !row.toReview }).where(and(eq(vocab.lang, lang), eq(vocab.id, id)))
   revalidatePath('/')
+}
+
+// ---- โหลดคลังเฉพาะภาษา (read) ----
+// ใช้ตอนผู้ใช้สลับภาษา — คืน LangData เดียว ไม่ใช่ Record (กัน payload บวม)
+// validation เหมือน write: lang ต้องผ่าน assertKey
+export async function loadLangCorpus(lang: string): Promise<LangData> {
+  assertKey('lang', cleanStr(lang, LIMIT.lang))
+  return getLangCorpus(lang)
 }

@@ -4,6 +4,7 @@
 // try/catch คืน {} เวลา DB ล่ม → app แสดง empty state (graceful degrade)
 
 import 'server-only'
+import { eq } from 'drizzle-orm'
 import { getDb } from './index'
 import { sentences, vocab } from './schema'
 import type { LangData, Sentence, Vocab } from '@/lib/types'
@@ -70,5 +71,28 @@ export async function getAllCorpus(): Promise<Record<string, LangData>> {
     // DB ล่ม/ยังไม่ได้ seed → คืนคลังว่าง ปล่อยให้ client แสดง empty state
     console.error('[riphsa] getAllCorpus ล้มเหลว:', err)
     return {}
+  }
+}
+
+// อ่านคลังเฉพาะ 1 ภาษา — เพื่อไม่ให้ payload/memory บวมตามจำนวนภาษา (ที่ 10k+/ภาษา การโหลดทุกภาษาทุก request ไม่ไหว)
+// คืน LangData เดียว (ไม่ใช่ Record) — เรียกตอนเลือกภาษา ไม่ใช่ตอนโหลดหน้าแรกทั้งหมด
+// DB ล่ม/ยังไม่ได้ตั้ง DATABASE_URL → คืน LangData ว่าง (graceful degrade เหมือน getAllCorpus)
+export async function getLangCorpus(lang: string): Promise<LangData> {
+  if (!process.env.DATABASE_URL) {
+    return { sentences: [], vocab: [] }
+  }
+  try {
+    const db = getDb()
+    const [sRows, vRows] = await Promise.all([
+      db.select().from(sentences).where(eq(sentences.lang, lang)),
+      db.select().from(vocab).where(eq(vocab.lang, lang)),
+    ])
+    return {
+      sentences: sRows.map(rowToSentence),
+      vocab: vRows.map(rowToVocab),
+    }
+  } catch (err) {
+    console.error('[riphsa] getLangCorpus ล้มเหลว:', err)
+    return { sentences: [], vocab: [] }
   }
 }
