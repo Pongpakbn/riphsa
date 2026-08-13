@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { useSpeechRecognition } from "@/lib/use-speech-recognition"
 import { scoreSpeech, type DiffToken } from "@/lib/levenshtein"
 import { cn } from "@/lib/utils"
+import { toast } from "@/lib/toast"
 
 // ผลฝึกพูดที่ส่งขึ้นไปแสดงใน column ขวา — target = ข้อความที่ฝึก, score/diff = ผลการเทียบ
 export type SpeakResult = {
@@ -78,8 +79,22 @@ export default function SpeakButton({ target, lang, className }: SpeakButtonProp
     publish(r ? { target, score: r.score, diff: r.diff } : null)
   }, [publish, finalTranscript, target])
 
-  // browser ไม่รองรับ (เช่น Firefox) → ซ่อนปุ่มเลย (หลังเรียก hook ทั้งหมด ตาม Rules of Hooks)
-  if (!supported) return null
+  // browser ไม่รองรับ (เช่น Firefox) → โชว์ปุ่มโปร่งแสงแจ้งแทน จะได้ไม่หายไปโดยไม่รู้สาเหตุ
+  if (!supported) {
+    return (
+      <Button
+        type="button"
+        size="icon"
+        variant="ghost"
+        title="เบราว์เซอร์นี้ไม่รองรับการพูดตาม (แนะนำ Chrome/Edge)"
+        aria-label="เบราว์เซอร์นี้ไม่รองรับการพูดตาม"
+        className={cn("h-8 w-8 rounded-full shrink-0 opacity-40 cursor-not-allowed", className)}
+        onClick={() => toast("เบราว์เซอร์นี้ไม่รองรับการพูดตาม ลองใช้ Chrome หรือ Edge", { tone: "error" })}
+      >
+        <Mic className="h-4 w-4 text-muted-foreground" />
+      </Button>
+    )
+  }
 
   const passed = result !== null && result.score >= 80
 

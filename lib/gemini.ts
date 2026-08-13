@@ -240,3 +240,155 @@ export async function lookupOnline(
 
   return coerceResult(parsed, q)
 }
+
+// ============================================================================
+// "พูดอีกแบบ" (rephrase) — รับประโยคในภาษาเป้าหมาย + ความหมายไทย → เสนอแบบอื่นที่เป็นธรรมชาติ
+// ตอบโจทย์ "สื่อได้ถูกต้อง/เป็นธรรมชาติ" ของ reference tool (รวมทั้ง naturalize + alternatives)
+// read-only ไม่แตะ DB — ตอนบันทึกวนกลับไปใช้ upsertSentence เดิม (ดู components/RephraseDialog.tsx)
+// ============================================================================
+
+export type RephraseAlt = {
+  text: string // ประโยคแบบอื่นในภาษาเป้าหมาย
+  reading: string // pinyin/kana+romaji/Revised Romanization; "" สำหรับละติน
+  thai: string // คำแปลไทยของแบบนี้ (อาจต่างจากต้นฉบับเล็กน้อยตามน้ำเสียง)
+  tone: string // ป้ายสั้น: natural | polite | casual | concise | formal
+  note: string // โน้ตสั้นภาษาไทย อธิบายน้ำเสียง/เมื่อไรใช้; "" ได้
+}
+
+export type RephraseResult = { query: string; alts: RephraseAlt[] }
+
+const REPHRASE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    alts: {
+      type: 'ARRAY',
+      minItems: 2,
+      maxItems: 4,
+      items: {
+        type: 'OBJECT',
+        properties: {
+          text: { type: 'STRING', description: 'An alternative way to say the same thing in the target language. Everyday spoken register.' },
+          reading: {
+            type: 'STRING',
+            description:
+              'Pronunciation guide. Chinese: Hanyu Pinyin with tone marks. Japanese: kana + romaji. Korean: Revised Romanization. Empty string for Latin-script languages.',
+          },
+          thai: { type: 'STRING', description: 'Accurate Thai translation of THIS alternative (may differ slightly from the original to reflect nuance).' },
+          tone: { type: 'STRING', description: 'One short label describing this version: natural | polite | casual | concise | formal.' },
+          note: { type: 'STRING', description: 'Short Thai note explaining the nuance or when to use this version. Empty string if obvious.' },
+        },
+        required: ['text', 'reading', 'thai', 'tone', 'note'],
+      },
+    },
+  },
+  required: ['alts'],
+} as const
+
+const REPHRASE_SYSTEM_PROMPT = `You are the phrasing engine for "RiPhSa", a phrasebook app for Thai speakers learning foreign languages. The user has a target-language sentence (with its Thai meaning) and wants OTHER natural ways to say the same thing.
+
+Rules:
+- Return 2–4 alternatives that mean the same thing, varying by naturalness/tone — e.g. a natural spoken version, a more polite version, a casual version, or a more concise version. Do NOT merely repeat the original.
+- "text": the alternative sentence in the target language, everyday spoken register (not textbook-stiff).
+- "thai": accurate Thai translation of THAT alternative.
+- "tone": one short label — natural | polite | casual | concise | formal.
+- "note": a short Thai note on the nuance or when to use it. Empty string if obvious.
+- "reading": Hanyu Pinyin WITH tone marks (zh); kana + romaji (ja); Revised Romanization (ko); empty string for all Latin-script languages.
+- No markdown, no commentary. Output must match the JSON schema exactly.`
+
+function rephraseUserPrompt(label: string, code: string, text: string, thai: string): string {
+  return `Target language: ${label} (${code})\nOriginal sentence: "${text}"\nIts Thai meaning: "${thai}"\nGive 2–4 natural alternative ways to say the same thing.`
+}
+
+function coerceRephrase(raw: unknown, queryOrigin: string): RephraseResult {
+  const o = (raw ?? {}) as Record<string, unknown>
+  const rawAlts = Array.isArray(o.alts) ? (o.alts as unknown[]) : []
+  const alts: RephraseAlt[] = rawAlts
+    .map((a) => {
+      const x = (a ?? {}) as Record<string, unknown>
+      return {
+        text: clamp(x.text, LIMIT.exampleText).trim(),
+        reading: clamp(x.reading, LIMIT.reading).trim(),
+        thai: clamp(x.thai, LIMIT.thai).trim(),
+        tone: clamp(x.tone, 30).trim(),
+        note: clamp(x.note, LIMIT.contextNote).trim(),
+      }
+    })
+    .filter((a) => a.text.length > 0)
+    .slice(0, 4)
+  return { query: queryOrigin, alts }
+}
+
+export async function rephrase(
+  text: string,
+  thai: string,
+  langCode: string,
+): Promise<RephraseResult | { error: string }> {
+  const t = String(text ?? '').trim().slice(0, LIMIT.exampleText)
+  if (!t) return { error: 'ไม่มีประโยคให้ปรับ' }
+  const code = String(langCode ?? '')
+  if (!ALLOWED_LANGS.has(code)) return { error: 'ภาษาไม่ถูกต้อง' }
+
+  const key = process.env.GEMINI_API_KEY
+  if (!key) return { error: 'ยังไม่ได้ตั้งค่าคีย์ Gemini (GEMINI_API_KEY) — ดูใน .env.example' }
+
+  const lang = LANG_BY_CODE[code]
+  const body = {
+    systemInstruction: { parts: [{ text: REPHRASE_SYSTEM_PROMPT }] },
+    contents: [{ role: 'user', parts: [{ text: rephraseUserPrompt(lang.label, code, t, String(thai ?? '')) }] }],
+    generationConfig: {
+      temperature: 0.5,
+      maxOutputTokens: 1024,
+      responseMimeType: 'application/json',
+      responseSchema: REPHRASE_SCHEMA,
+    },
+  }
+
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
+  let res: Response
+  try {
+    res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    })
+  } catch {
+    return { error: 'การเชื่อมต่อ Gemini ไม่สำเร็จ (เน็ต/หมดเวลา) — ลองอีกครั้ง' }
+  } finally {
+    clearTimeout(timer)
+  }
+
+  if (res.status === 429) return { error: 'เกินโควต้า Gemini ช้าๆ หน่อยแล้วลองใหม่ (รอสักครู่)' }
+  if (res.status === 401 || res.status === 403) return { error: 'คีย์ Gemini ไม่ถูกต้อง — ตรวจ GEMINI_API_KEY' }
+  if (!res.ok) return { error: `เซิร์ฟเวอร์ Gemini ตอบ HTTP ${res.status}` }
+
+  let json: unknown
+  try {
+    json = await res.json()
+  } catch {
+    return { error: 'รูปแบบผลลัพธ์จาก Gemini ไม่ถูกต้อง — ลองใหม่' }
+  }
+
+  const data = json as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>
+    promptFeedback?: { blockReason?: string }
+  }
+  if (data.promptFeedback?.blockReason) return { error: 'ประโยคนี้ไม่สามารถปรับได้ — ลองเปลี่ยนถ้อยคำ' }
+  const finishReason = data.candidates?.[0]?.finishReason
+  if (finishReason === 'SAFETY' || finishReason === 'RECITATION' || finishReason === 'PROHIBITED_CONTENT') {
+    return { error: 'ประโยคนี้ไม่สามารถปรับได้ — ลองเปลี่ยนถ้อยคำ' }
+  }
+  const out = data.candidates?.[0]?.content?.parts?.[0]?.text
+  if (!out) return { error: 'Gemini ไม่คืนผลลัพธ์ — ลองใหม่อีกครั้ง' }
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(out)
+  } catch {
+    return { error: 'รูปแบบผลลัพธ์ไม่ถูกต้อง — ลองใหม่อีกครั้ง' }
+
+  }
+
+  return coerceRephrase(parsed, t)
+}

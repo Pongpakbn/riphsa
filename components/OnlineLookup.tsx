@@ -12,6 +12,7 @@ import { lookupOnline, type LookupResult } from "@/lib/gemini"
 import { uid, nowISO } from "@/lib/data"
 import { canAutoRead, generateReading } from "@/lib/reading"
 import { useLocalStorage } from "@/lib/use-local-storage"
+import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
 import { LANG_BY_CODE } from "@/lib/languages"
 import Flag from "@/components/Flag"
 import type { Sentence, Vocab } from "@/lib/types"
@@ -30,13 +31,14 @@ type OnlineLookupProps = {
   langCode: string
   langLabel: string
   mode: "word" | "sentence"
+  autoFetch?: boolean // true = ค้นทันทีที่ query/mode เปลี่ยน (ใช้ใน LookupDialog) ไม่ต้องกดปุ่ม
   onSpeak: (text: string, opts?: { rate?: number }) => void
   onSaveVocab: (item: Vocab) => void
   onSaveSentence: (item: Sentence) => void
   onPickRecent?: (q: string, langCode: string) => void
 }
 
-export default function OnlineLookup({ query, langCode, langLabel, mode, onSpeak, onSaveVocab, onSaveSentence, onPickRecent }: OnlineLookupProps) {
+export default function OnlineLookup({ query, langCode, langLabel, mode, autoFetch, onSpeak, onSaveVocab, onSaveSentence, onPickRecent }: OnlineLookupProps) {
   const [status, setStatus] = useState<Status>("idle")
   const [result, setResult] = useState<LookupResult | null>(null)
   const [fromCache, setFromCache] = useState(false)
@@ -82,7 +84,15 @@ export default function OnlineLookup({ query, langCode, langLabel, mode, onSpeak
       pushRecent(query, langCode, mode)
       return
     }
+    // budget guard — กันเผาโควต้า Gemini (cache hit ไม่นับ)
+    const budget = checkAiBudget()
+    if (!budget.ok) {
+      setErrorMsg(budget.message)
+      setStatus("error")
+      return
+    }
     setStatus("loading")
+    recordAiCall()
     const out = await lookupOnline(query, langCode, mode)
     if (!mounted.current) return
     if ("error" in out) {
@@ -96,6 +106,15 @@ export default function OnlineLookup({ query, langCode, langLabel, mode, onSpeak
     writeCache(cacheKey, out)
     pushRecent(query, langCode, mode)
   }
+
+  // autoFetch (เช่นใน LookupDialog) → ค้นทันทีที่ query/mode เปลี่ยน โดยไม่ต้องกดปุ่ม
+  useEffect(() => {
+    if (!autoFetch || !query) return
+    // data-fetch ตอน prop เปลี่ยน — setState ที่เกิดขึ้นเป็นผลพวงของการ fetch (cache-hit / หลัง await) คือเหตุผลที่มี effect นี้
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    handleLookup()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoFetch, query, mode])
 
   // เติม reading ถ้า Gemini ไม่ให้ (zh/ja/ko) — best-effort
   const resolveReading = async (text: string, reading: string): Promise<string> => {

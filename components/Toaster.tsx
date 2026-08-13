@@ -1,0 +1,62 @@
+"use client"
+
+// Toaster — แสดง toast จาก lib/toast ที่มุมล่างขวา (จัดกลางล่างบนจอแคบ)
+// ดีไซน์ตาม "Language Atelier": ผิวกระดาษ + หมึก + แถบ accent (amber ของภาษา / แดงสำหรับ error)
+// aria-live="polite" → screen reader อ่านเมื่อ toast โผล่โดยไม่ตัดสิทธิ์การใช้งาน
+
+import { useSyncExternalStore } from "react"
+import { Check, AlertTriangle, X } from "lucide-react"
+import { subscribe, getSnapshot, dismiss, type ToastItem } from "@/lib/toast"
+import { cn } from "@/lib/utils"
+
+export default function Toaster() {
+  const items = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+  return (
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[100] flex flex-col items-center gap-2 p-4 sm:items-end"
+    >
+      {items.map((t) => (
+        <ToastRow key={t.id} item={t} />
+      ))}
+    </div>
+  )
+}
+
+function ToastRow({ item }: { item: ToastItem }) {
+  const isError = item.tone === "error"
+  return (
+    <div
+      role="status"
+      className="animate-rise pointer-events-auto flex w-full max-w-sm items-center gap-2.5 overflow-hidden rounded-xl border border-border bg-card px-3 py-2.5 shadow-md"
+    >
+      {/* แถบ accent ซ้าย — เหมือนสีสันปก/ที่คั่นหน้า */}
+      <span
+        aria-hidden
+        className="h-8 w-1 shrink-0 rounded-full"
+        style={{ background: isError ? "var(--destructive)" : "var(--lang-accent)" }}
+      />
+      <span
+        aria-hidden
+        className={cn(
+          "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full",
+          isError ? "text-destructive" : "text-foreground"
+        )}
+        style={
+          isError ? undefined : { background: "color-mix(in oklch, var(--lang-accent) 22%, transparent)" }
+        }
+      >
+        {isError ? <AlertTriangle className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
+      </span>
+      <p className="min-w-0 flex-1 text-sm leading-snug text-foreground/90">{item.message}</p>
+      <button
+        type="button"
+        aria-label="ปิดข้อความ"
+        onClick={() => dismiss(item.id)}
+        className="shrink-0 rounded-md p-1 text-muted-foreground/70 transition-colors hover:bg-foreground/10 hover:text-foreground"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  )
+}

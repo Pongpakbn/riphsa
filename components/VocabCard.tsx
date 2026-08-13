@@ -2,18 +2,20 @@
 
 // component "การ์ดคำศัพท์" — แสดงคำศัพท์ 1 คำพร้อม ประเภท/คำแปล/ตัวอย่าง/แท็ก + ปุ่ม ดาว/อ่านเสียง/พูดตาม/แก้/ลบ
 
-import { Volume2, Pencil, Trash2, MoreVertical, Star, Bookmark } from 'lucide-react'
+import { Volume2, Pencil, Trash2, MoreVertical, Star, Bookmark, Copy } from 'lucide-react'
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@/components/ui/menu"
 import SpeakButton from "@/components/SpeakButton"
 import type { Vocab } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { toast } from "@/lib/toast"
+import { useLongPress } from "@/lib/use-long-press"
 
 type VocabCardProps = {
   item: Vocab
   tts: string // รหัส BCP-47 สำหรับปุ่มอ่าน/พูดตาม
-  onSpeak: (text: string) => void
+  onSpeak: (text: string, opts?: { rate?: number }) => void
   onEdit: (item: Vocab) => void
   onDelete: (id: string) => void
   onToggleFavorite: (id: string) => void
@@ -27,6 +29,19 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
   const tags = item.tags ?? []
   const handleFav = () => onToggleFavorite(item.id)
   const handleReview = () => onToggleToReview(item.id)
+
+  // อ่านออกเสียง: กดปกติ = เสียงปกติ, กดค้าง = ช้า 0.7×
+  const lp = useLongPress(() => onSpeak(item.word, { rate: 0.7 }))
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(item.word)
+      toast("คัดลอกคำศัพท์แล้ว")
+    } catch {
+      toast("คัดลอกไม่สำเร็จ", { tone: "error" })
+    }
+  }
+
   return (
     <Card className="relative rounded-md border border-border/70 bg-card transition-colors hover:border-foreground/25 h-full">
       <CardContent className="p-3 flex flex-col gap-2.5">
@@ -69,14 +84,17 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
               size="icon"
               variant="ghost"
               className="h-8 w-8 rounded-full"
-              title="อ่านออกเสียง"
+              title="อ่านออกเสียง (กดค้าง = ช้า 0.7×)"
               aria-label={`อ่านออกเสียง: ${item.word}`}
-              onClick={() => onSpeak(item.word)}
+              onClick={() => { if (!lp.didLongPress()) onSpeak(item.word) }}
+              onPointerDown={lp.onPointerDown}
+              onPointerUp={lp.onPointerUp}
+              onPointerLeave={lp.onPointerLeave}
             >
               <Volume2 className="h-4 w-4 text-muted-foreground" />
             </Button>
             <SpeakButton target={item.word} lang={tts} />
-            {/* เมนู ⋯ ซ่อน "แก้ไข/ลบ" เพื่อให้การ์ดสะอาด + กันกดลบผิด */}
+            {/* เมนู ⋯ ซ่อน "คัดลอก/แก้ไข/ลบ" เพื่อให้การ์ดสะอาด + กันกดลบผิด */}
             <Menu>
               <MenuTrigger
                 render={
@@ -91,6 +109,9 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
                 <MoreVertical className="h-4 w-4 text-muted-foreground" />
               </MenuTrigger>
               <MenuContent>
+                <MenuItem onClick={copy} className="text-muted-foreground">
+                  <Copy className="h-4 w-4" /> คัดลอก
+                </MenuItem>
                 <MenuItem onClick={() => onEdit(item)} className="text-muted-foreground">
                   <Pencil className="h-4 w-4" /> แก้ไข
                 </MenuItem>

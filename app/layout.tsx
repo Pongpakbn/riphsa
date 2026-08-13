@@ -1,10 +1,23 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import Toaster from "@/components/Toaster";
 
 // ไม่โหลด custom font — ใช้ default ของระบบ (system font stack) ตามที่ผู้ใช้ต้องการ
 export const metadata: Metadata = {
   title: "riphsa",
   description: "คลังประโยคและคำศัพท์หลายภาษาสำหรับจดจำ ทบทวน และฝึกออกเสียง",
+  applicationName: "riphsa",
+  appleWebApp: { capable: true, title: "riphsa", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+};
+
+// themeColor/viewport ผ่าน viewport export (Next 16) — สีแถบสถานะ/Title bar ตอนเปิดเป็น PWA
+// viewportFit cover ให้เนื้อหาขยายเต็มจอถึงขอบ/ร่องบนมือถือ standalone
+export const viewport: Viewport = {
+  themeColor: "#18181b",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -24,6 +37,8 @@ export default function RootLayout({
           }}
         />
         {children}
+        {/* Toast container — mount ครั้งเดียวที่ root (store เป็น singleton ฝั่ง client) */}
+        <Toaster />
       </body>
     </html>
   );

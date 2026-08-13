@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Plus, Search, Star, LogOut, GraduationCap, ChevronDown, Tags, Bookmark } from 'lucide-react'
+import { Plus, Search, Star, LogOut, GraduationCap, ChevronDown, Tags, Bookmark, Sparkles, Database } from 'lucide-react'
 import SentenceCard from "@/components/SentenceCard"
 import VocabCard from "@/components/VocabCard"
 import ThemeToggle from "@/components/ThemeToggle"
@@ -13,6 +13,9 @@ import Flag from "@/components/Flag"
 import EntryFormDialog, { type EntryFormIntent } from "@/components/EntryFormDialog"
 import ConfirmDialog from "@/components/ConfirmDialog"
 import ReviewDialog from "@/components/ReviewDialog"
+import LookupDialog from "@/components/LookupDialog"
+import RephraseDialog from "@/components/RephraseDialog"
+import ManageDataDialog from "@/components/ManageDataDialog"
 import OnlineLookup from "@/components/OnlineLookup"
 import CollectionShelves from "@/components/CollectionShelves"
 import { type CollectionId, type ShelfItem } from "@/lib/collections"
@@ -20,6 +23,7 @@ import { SpeakResultContext, speakScoreMeta, SpeakDiff, type SpeakResult } from 
 import { VoiceInput } from "@/components/VoiceInput"
 import { cn, searchNorm } from "@/lib/utils"
 import { useLocalStorage } from "@/lib/use-local-storage"
+import { toast } from "@/lib/toast"
 import type { Sentence, Vocab, LangData } from "@/lib/types"
 import { LANGUAGES, LANG_BY_CODE, SCENARIOS, SCENARIO_BY_ID } from "@/lib/languages"
 import { normalizeLangData } from "@/lib/data"
@@ -49,6 +53,12 @@ const LANG_GROUPS = [
   { label: 'ยุโรป', codes: ['en', 'de', 'fr', 'es', 'it', 'pt', 'ru'] },
 ]
 
+// กลุ่มภาษาที่ "เปิดใช้" เท่านั้นที่จะโผล่ใน dropdown (enabled ที่ lib/languages.ts)
+// ซ่อน stub ที่ยังไม่มีเนื้อหาจริงออกจาก dropdown กันรก — ข้ามกลุ่มที่ว่างไปด้วย
+const VISIBLE_LANG_GROUPS = LANG_GROUPS
+  .map((g) => ({ ...g, codes: g.codes.filter((c) => LANG_BY_CODE[c]?.enabled) }))
+  .filter((g) => g.codes.length > 0)
+
 // เรียง array ตาม key สตริง + ทิศทาง (locale-aware, numeric) — คืน array ใหม่ ไม่แก้ของเดิม
 function sortStr<T>(items: T[], key: (t: T) => string, dir: 'asc' | 'desc'): T[] {
   const arr = [...items]
@@ -61,6 +71,11 @@ function sortStr<T>(items: T[], key: (t: T) => string, dir: 'asc' | 'desc'): T[]
 
 // จำนวนรายการต่อหน้า (pagination) — กันรายการยาวจนเลื่อนไม่จบ
 const PAGE_SIZE = 8
+
+// รายการ "ล่าสุด" บนหน้าหลัก — ข้อความที่เพิ่งกดฟัง ไว้กดซ้ำทันทีตอนคุยจริง (dedup + cap 12)
+type RecentPlayed = { text: string; langCode: string; ts: number }
+const RECENT_PLAYED_KEY = 'riphsa:recent-played'
+const EMPTY_RECENT: RecentPlayed[] = []
 
 // หน้าที่จะแสดงใน pager: รวมหน้าแรก/หน้าสุดท้าย และ current ± span — ใส่ … ตรงช่องว่างระหว่างหน้าที่ตัดออก
 function pageWindow(current: number, total: number, span = 2): (number | '…')[] {
@@ -215,9 +230,11 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
   }, [activeCode, loaded])
 
   // optimistic layer: แสดงผลจากตัวนี้แทนคลังจริง → เขียนแล้ว UI อัปเดตทันทีก่อน server ตอบ
-  // เมื่อ server revalidate ส่ง seed ใหม่มา useOptimistic จะ reconcile กลับอัตโนมัติ (ไม่กระพริบ)
   // base = คลังของภาษาที่กำลังดู (fallback empty ถ้ายังไม่โหลด)
-  const base: LangData = loaded[activeCode] ?? { sentences: [], vocab: [] }
+  // สำคัญ: ภาษา default อ้าง seed ตรงๆ เพราะ revalidatePath ส่ง seed ใหม่มาทุกครั้งที่เขียน DB
+  // → useOptimistic reconcile กลับได้ถูกต้อง (ลบ/แก้ แล้วไม่โผล่กลับ)
+  // ห้ามใช้ loaded[defaultLang] ตรงนี้ — loaded init จาก seed ครั้งเดียวตอน mount แล้วไม่ sync อีก
+  const base: LangData = activeCode === defaultLang ? seed : (loaded[activeCode] ?? { sentences: [], vocab: [] })
   const [optimisticData, addOptimistic] = useOptimistic<LangData, OptimisticOp>(base, applyOptimistic)
   // loading = transition กำลังรัน และภาษานี้ยังไม่มีข้อมูล (write actions ก็ใช้ transition แต่ตอนนั้น loaded มีอยู่แล้ว → ไม่ติด)
   const isLoadingThisLang = pending && !loaded[activeCode]
@@ -243,6 +260,9 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
   // Scratchpad ย่อได้ (ปิดเริ่มต้น — ไม่ให้กินพื้นที่เหนือเนื้อหาหลัก) + เปิด/ปิดโหมดทบทวน
   const [scratchpadOpen, setScratchpadOpen] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
+  const [lookupOpen, setLookupOpen] = useState(false) // dialog "แปลออนไลน์" (การกระทำหลัก)
+  const [rephraseTarget, setRephraseTarget] = useState<Sentence | null>(null) // dialog "พูดอีกแบบ"
+  const [manageDataOpen, setManageDataOpen] = useState(false) // dialog "จัดการข้อมูล" (import/export)
 
   // ผลฝึกพูดล่าสุด — SpeakButton ส่งขึ้นผ่าน SpeakResultContext → แสดงใน column ขวา (aside)
   const [speakResult, setSpeakResult] = useState<SpeakResult | null>(null)
@@ -260,6 +280,9 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
 
   // โน้ตด่วน (scratchpad) — เก็บถาวรใน localStorage แยกจากคลังข้อมูลหลัก
   const [scratchpad, setScratchpad] = useLocalStorage<string>(SCRATCHPAD_KEY, '')
+
+  // รายการ "ล่าสุด" — ข้อความที่เพิ่งกดฟัง (บันทึกใน handleSpeak) ไว้กดซ้ำได้ทันที
+  const [recentPlayed, setRecentPlayed] = useLocalStorage<RecentPlayed[]>(RECENT_PLAYED_KEY, EMPTY_RECENT)
 
   // ข้อมูลของภาษาที่กำลังดู — normalize เติม field ใหม่ (favorite/tags/createdAt) ให้ครบ
   // มาจาก optimistic layer (single lang) แล้ว normalize ทีเดียว
@@ -312,17 +335,38 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
     if (accent) document.documentElement.style.setProperty('--lang-accent', accent)
   }, [activeCode])
 
+  // หลังเขียน DB: ภาษา default reconcile ผ่าน seed อัตโนมัติ (revalidatePath)
+  // ภาษาอื่นที่โหลด on-demand ต้อง refresh loaded[activeCode] เอง ไม่งั้น useOptimistic
+  // จะคืนค่าเก่าตอน transition จบ → ลบ/แก้/สลับโปรด แล้วโผล่กลับเหมือนไม่ได้ทำ
+  const refreshAfterWrite = async () => {
+    if (activeCode === defaultLang) return
+    const data = await loadLangCorpus(activeCode)
+    setLoaded((prev) => ({ ...prev, [activeCode]: data }))
+  }
+
   // ---- บันทึก (Dialog ประกอบ item สมบูรณ์ส่งมา) → optimistic + Server Action ----
   const saveSentence = (item: Sentence) => {
     startTransition(async () => {
-      addOptimistic({ kind: "upsert-sentence", item })
-      await upsertSentence(activeCode, item)
+      try {
+        addOptimistic({ kind: "upsert-sentence", item })
+        await upsertSentence(activeCode, item)
+        await refreshAfterWrite()
+        toast("บันทึกประโยคแล้ว")
+      } catch {
+        toast("บันทึกประโยคไม่สำเร็จ", { tone: "error" })
+      }
     })
   }
   const saveVocab = (item: Vocab) => {
     startTransition(async () => {
-      addOptimistic({ kind: "upsert-vocab", item })
-      await upsertVocab(activeCode, item)
+      try {
+        addOptimistic({ kind: "upsert-vocab", item })
+        await upsertVocab(activeCode, item)
+        await refreshAfterWrite()
+        toast("บันทึกคำศัพท์แล้ว")
+      } catch {
+        toast("บันทึกคำศัพท์ไม่สำเร็จ", { tone: "error" })
+      }
     })
   }
 
@@ -334,26 +378,32 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
     if (!confirmDel) return
     const { kind, id } = confirmDel
     startTransition(async () => {
-      addOptimistic(kind === "delete-sentence" ? { kind: "delete-sentence", id } : { kind: "delete-vocab", id })
-      if (kind === "delete-sentence") await deleteSentenceAction(activeCode, id)
-      else await deleteVocabAction(activeCode, id)
+      try {
+        addOptimistic(kind === "delete-sentence" ? { kind: "delete-sentence", id } : { kind: "delete-vocab", id })
+        if (kind === "delete-sentence") await deleteSentenceAction(activeCode, id)
+        else await deleteVocabAction(activeCode, id)
+        await refreshAfterWrite()
+        toast(kind === "delete-sentence" ? "ลบประโยคแล้ว" : "ลบคำศัพท์แล้ว")
+      } catch {
+        toast("ลบไม่สำเร็จ", { tone: "error" })
+      }
     })
   }
 
   // ---- สลับรายการโปรด ----
   const toggleSentenceFav = (id: string) => {
-    startTransition(async () => { addOptimistic({ kind: "fav-sentence", id }); await toggleSentenceFavorite(activeCode, id) })
+    startTransition(async () => { addOptimistic({ kind: "fav-sentence", id }); await toggleSentenceFavorite(activeCode, id); await refreshAfterWrite() })
   }
   const toggleVocabFav = (id: string) => {
-    startTransition(async () => { addOptimistic({ kind: "fav-vocab", id }); await toggleVocabFavorite(activeCode, id) })
+    startTransition(async () => { addOptimistic({ kind: "fav-vocab", id }); await toggleVocabFavorite(activeCode, id); await refreshAfterWrite() })
   }
 
   // ---- สลับ "คั่นหน้าเพื่อทบทวน" (toReview) ----
   const toggleSentenceReview = (id: string) => {
-    startTransition(async () => { addOptimistic({ kind: "review-sentence", id }); await toggleSentenceToReview(activeCode, id) })
+    startTransition(async () => { addOptimistic({ kind: "review-sentence", id }); await toggleSentenceToReview(activeCode, id); await refreshAfterWrite() })
   }
   const toggleVocabReview = (id: string) => {
-    startTransition(async () => { addOptimistic({ kind: "review-vocab", id }); await toggleVocabToReview(activeCode, id) })
+    startTransition(async () => { addOptimistic({ kind: "review-vocab", id }); await toggleVocabToReview(activeCode, id); await refreshAfterWrite() })
   }
 
   // เจาะเข้า list view ตามคอลเลกชัน — reset ตัวกรองแล้วตั้งค่าให้ตรงชั้นนั้น
@@ -396,13 +446,14 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
   }, [])
 
   // ฟังก์ชันระบบอ่านออกเสียง (TTS) — cancel เสียงเดิมก่อนเริ่มใหม่ + เลือก voice ตามภาษาที่เลือก
-  const handleSpeak = useCallback((text: string, opts?: { rate?: number }) => {
+  const handleSpeak = useCallback((text: string, opts?: { rate?: number; lang?: string }) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return
     const synth = window.speechSynthesis
     synth.cancel() // ตัดเสียงที่กำลังเล่น/ต่อคิวเดิม กันซ้อนกันเวลากดรัวๆ
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.rate = Math.max(0.5, Math.min(2, opts?.rate ?? 1))
-    const tts = activeLang?.tts
+    // เลือกเสียงตามภาษา — ถ้าระบุ opts.lang (เช่น chip "ล่าสุด" ของภาษาอื่น) ใช้ของภาษานั้น ไม่ใช่ activeLang
+    const tts = opts?.lang ? LANG_BY_CODE[opts.lang]?.tts : activeLang?.tts
     if (tts) {
       utterance.lang = tts
       // เลือก voice ที่ตรีภาษา ถ้ามี — ไม่งั้น browser ใช้ default ซึ่งอาจผิดภาษา
@@ -413,7 +464,16 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
       if (match) utterance.voice = match
     }
     synth.speak(utterance)
-  }, [activeLang?.tts])
+    // บันทึก "ล่าสุด" — ข้อความที่เพิ่งเล่น ไว้กดซ้ำได้ทันทีตอนคุยจริง (dedup + cap 12)
+    const code = opts?.lang ?? activeCode
+    const trimmed = text.trim()
+    if (trimmed) {
+      setRecentPlayed((prev) => {
+        const filtered = prev.filter((r) => !(r.text === trimmed && r.langCode === code))
+        return [{ text: trimmed.slice(0, 120), langCode: code, ts: Date.now() }, ...filtered].slice(0, 12)
+      })
+    }
+  }, [activeLang?.tts, activeCode, setRecentPlayed])
 
   // กรอง + เรียงลำดับ — ใช้ร่วมกับ search/category/โปรด/แท็ก และ sortMode
   // q = คำค้นที่ normalize แล้ว (ลบวรรคตอน/สระมีอักขระ) เพื่อให้ค้นด้วยเสียงตรงแม้ speech ไม่ส่งเครื่องหมาย
@@ -521,6 +581,17 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
               className="w-full h-9 rounded-md bg-white/10 border-white/15 text-zinc-100 placeholder:text-zinc-400 focus-visible:border-white/30 focus-visible:ring-white/20"
             />
           </div>
+          {/* แปลออนไลน์ (AI) — การกระทำหลักของ reference tool: เปิดได้ตลอด ไม่ต้องรอค้นคลังไม่เจอ */}
+          <button
+            type="button"
+            onClick={() => setLookupOpen(true)}
+            title="แปล/หาประโยคใหม่ด้วย AI (Gemini)"
+            aria-label="แปลออนไลน์"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white/10 border border-white/15 px-2.5 sm:px-3 text-zinc-200 hover:bg-white/15 hover:text-white transition-colors shrink-0"
+          >
+            <Sparkles className="h-4 w-4" />
+            <span className="hidden sm:inline text-xs font-medium">แปลออนไลน์</span>
+          </button>
           {/* spacer ดันกลุ่มขวา (lang/toggle/logout) ชิดขวาบน desktop — ซ่อนมือถือ */}
           <div className="hidden sm:block sm:flex-1" />
           {/* เลือกภาษา */}
@@ -538,7 +609,7 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
                 <SelectValue placeholder="เลือกภาษา" />
               </SelectTrigger>
               <SelectContent align="end" alignItemWithTrigger={false}>
-                {LANG_GROUPS.map((g) => (
+                {VISIBLE_LANG_GROUPS.map((g) => (
                   <SelectGroup key={g.label}>
                     <SelectLabel>{g.label}</SelectLabel>
                     {g.codes.map((code) => {
@@ -556,6 +627,15 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
             </Select>
           </div>
           <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setManageDataOpen(true)}
+            aria-label="จัดการข้อมูล (นำเข้า/ส่งออก)"
+            title="จัดการข้อมูล (นำเข้า/ส่งออก)"
+            className="h-9 w-9 inline-flex items-center justify-center rounded-md text-zinc-300 hover:bg-white/10 hover:text-white transition-colors"
+          >
+            <Database className="h-4 w-4" />
+          </button>
           <button
             type="button"
             onClick={() => logout()}
@@ -597,6 +677,36 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
             ))}
           </div>
         </div>
+
+        {/* แถบ "ล่าสุด" — ข้อความที่เพิ่งกดฟัง กดซ้ำได้ทันที ตอบ core loop "ใช้ตอนคุยจริง" */}
+        {viewMode === 'list' && recentPlayed.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scroll-faded">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 shrink-0">ล่าสุด</span>
+            {recentPlayed.map((r, i) => {
+              const l = LANG_BY_CODE[r.langCode]
+              return (
+                <button
+                  key={`${r.langCode}-${r.text}-${i}`}
+                  type="button"
+                  onClick={() => handleSpeak(r.text, { lang: r.langCode })}
+                  title={r.text}
+                  className="inline-flex items-center gap-1.5 shrink-0 text-xs font-medium px-2.5 py-1.5 rounded-full border border-border/60 bg-background hover:bg-muted text-foreground transition-colors"
+                >
+                  {l && <Flag cc={l.cc} className="h-3 w-3" />}
+                  <span className="truncate max-w-28">{r.text}</span>
+                </button>
+              )
+            })}
+            <button
+              type="button"
+              onClick={() => setRecentPlayed(EMPTY_RECENT)}
+              aria-label="ล้างรายการล่าสุด"
+              className="shrink-0 text-[10px] font-medium text-muted-foreground/60 hover:text-red-600 px-1.5"
+            >
+              ล้าง
+            </button>
+          </div>
+        )}
 
         {/* desktop: การ์ดซ้าย / ตัวเลือก+ปุ่มขวา (sticky) — มือถือ 1 คอลัมน์ (controls อยู่บน การ์ดล่าง) */}
         <SpeakResultContext.Provider value={setSpeakResult}>
@@ -787,6 +897,7 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
               <span className={cn('inline-block mt-2 text-xs font-semibold px-2 py-0.5 rounded-md', speakMeta.className)}>
                 {speakMeta.text} ({speakResult.score}%)
               </span>
+              <p className="mt-1.5 text-[10px] text-muted-foreground/60">วัดความถูกต้องของคำที่พูด ไม่ใช่คุณภาพการออกเสียง</p>
               {/* diff ระดับ unit: เขียว=ตรง, แดงขีด=พูดผิด/หาย, อำพัน=พูดเกิน */}
               {speakResult.score < 100 && (
                 <p className="text-xs mt-2 leading-relaxed">
@@ -852,6 +963,7 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
                       onToggleFavorite={toggleSentenceFav}
                       onToggleToReview={toggleSentenceReview}
                       onTagClick={(t) => setActiveTag(t)}
+                      onRephrase={setRephraseTarget}
                     />
                   </div>
                 ))
@@ -970,6 +1082,33 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
         vocab={current.vocab}
         onSpeak={handleSpeak}
       />
+
+      {/* แปลออนไลน์ (AI) — เปิดได้ตลอดจากปุ่มใน header; prefill ด้วยคำค้นปัจจุบัน */}
+      <LookupDialog
+        open={lookupOpen}
+        onOpenChange={setLookupOpen}
+        langCode={activeCode}
+        langLabel={activeLang?.label ?? ''}
+        initialQuery={searchQuery}
+        onSpeak={handleSpeak}
+        onSaveVocab={saveVocab}
+        onSaveSentence={saveSentence}
+      />
+
+      {/* พูดอีกแบบ (Gemini) — เปิดจากเมนูการ์ดประโยค; เสนอแบบอื่นที่เป็นธรรมชาติกว่า */}
+      <RephraseDialog
+        open={!!rephraseTarget}
+        onOpenChange={(o) => { if (!o) setRephraseTarget(null) }}
+        text={rephraseTarget?.sentence ?? ''}
+        thai={rephraseTarget?.thai ?? ''}
+        langCode={activeCode}
+        langLabel={activeLang?.label ?? ''}
+        onSpeak={handleSpeak}
+        onSaveSentence={saveSentence}
+      />
+
+      {/* จัดการข้อมูล — ส่งออก/นำเข้าคลังเป็น JSON (สำรอง/ย้าย/เพิ่มเนื้อหา) */}
+      <ManageDataDialog open={manageDataOpen} onOpenChange={setManageDataOpen} />
 
       {/* Dialog ยืนยันการลบ (แทน window.confirm) */}
       <ConfirmDialog

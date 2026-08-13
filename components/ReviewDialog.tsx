@@ -1,15 +1,16 @@
 "use client"
 
 // โหมด "ทบทวน" — สร้างรอบ flashcard จากประโยค + คำศัพท์ของภาษาที่เลือก
-// ระยะ: setup (เลือก ทั้งหมด/เฉพาะโปรด) → session (พลิกการ์ด + ฝึกออกเสียง) → done (สรุป)
+// ระยะ: setup (เลือกขอบเขต ทั้งหมด/โปรด/คั่นหน้า) → session (พลิกการ์ด + ฝึกออกเสียง) → done (สรุป)
 // นำคลังที่มีอยู่กลับมา "ใช้งาน" แทนที่จะอ่านผ่านๆ — เติมวงจร "ทบทวน/ฝึก" ที่เป็นเป้าหมายของแอป
+// ขอบเขต "คั่นหน้า" เชื่อมกับ flag toReview ของการ์ด → ทบทวนได้ตามที่คั่นไว้จริง
 
 import { useState } from "react"
-import { Volume2, ChevronLeft, ChevronRight, Eye, RotateCcw, GraduationCap, Star } from "lucide-react"
+import { Volume2, ChevronLeft, ChevronRight, Eye, RotateCcw, GraduationCap, Star, Bookmark } from "lucide-react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { Switch } from "@/components/ui/switch"
 import SpeakButton from "@/components/SpeakButton"
+import { cn } from "@/lib/utils"
 import type { Sentence, Vocab } from "@/lib/types"
 
 // การ์ดทบทวน 1 ใบ — รวมประโยค/คำศัพท์เป็นรูปแบบเดียวกัน
@@ -23,6 +24,7 @@ type ReviewCard = {
 }
 
 type Phase = "setup" | "session" | "done"
+type Scope = "all" | "favorites" | "review"
 
 type ReviewDialogProps = {
   open: boolean
@@ -31,18 +33,20 @@ type ReviewDialogProps = {
   tts: string
   sentences: Sentence[]
   vocab: Vocab[]
-  onSpeak: (text: string) => void
+  onSpeak: (text: string, opts?: { rate?: number }) => void
 }
 
-// สร้างสำรับจากคลัง — แมปประโยค/คำศัพท์เป็น ReviewCard แล้วสลับลำดับ (Fisher–Yates)
-function buildDeck(sentences: Sentence[], vocab: Vocab[], favoritesOnly: boolean): ReviewCard[] {
+// สร้างสำรับจากคลังตามขอบเขตที่เลือก (all / favorites / review=toReview) แล้วสลับลำดับ (Fisher–Yates)
+function buildDeck(sentences: Sentence[], vocab: Vocab[], scope: Scope): ReviewCard[] {
+  const keep = (fav: boolean, rev: boolean) =>
+    scope === "favorites" ? fav : scope === "review" ? rev : true
   const cards: ReviewCard[] = []
   for (const s of sentences) {
-    if (favoritesOnly && !(s.favorite ?? false)) continue
+    if (!keep(s.favorite ?? false, s.toReview ?? false)) continue
     cards.push({ id: `s-${s.id}`, type: "sentence", cue: s.thai, target: s.sentence, reading: s.reading })
   }
   for (const v of vocab) {
-    if (favoritesOnly && !(v.favorite ?? false)) continue
+    if (!keep(v.favorite ?? false, v.toReview ?? false)) continue
     cards.push({ id: `v-${v.id}`, type: "vocab", cue: v.thai, target: v.word, reading: v.reading, hint: v.pos || undefined })
   }
   for (let i = cards.length - 1; i > 0; i--) {
@@ -54,17 +58,24 @@ function buildDeck(sentences: Sentence[], vocab: Vocab[], favoritesOnly: boolean
 
 export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sentences, vocab, onSpeak }: ReviewDialogProps) {
   const [phase, setPhase] = useState<Phase>("setup")
-  const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const [scope, setScope] = useState<Scope>("all")
   const [deck, setDeck] = useState<ReviewCard[]>([])
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
 
   const totalAll = sentences.length + vocab.length
   const totalFav = sentences.filter((s) => s.favorite ?? false).length + vocab.filter((v) => v.favorite ?? false).length
-  const available = favoritesOnly ? totalFav : totalAll
+  const totalReview = sentences.filter((s) => s.toReview ?? false).length + vocab.filter((v) => v.toReview ?? false).length
+  const available = scope === "favorites" ? totalFav : scope === "review" ? totalReview : totalAll
+
+  const scopeOptions: { id: Scope; label: string; icon: typeof Star; count: number; emptyHint: string }[] = [
+    { id: "all", label: "ทั้งหมด", icon: GraduationCap, count: totalAll, emptyHint: "ยังไม่มีข้อมูลในคลังภาษานี้" },
+    { id: "favorites", label: "โปรด", icon: Star, count: totalFav, emptyHint: "ยังไม่มีรายการโปรด" },
+    { id: "review", label: "คั่นหน้า", icon: Bookmark, count: totalReview, emptyHint: "ยังไม่มีรายการที่คั่นหน้าไว้" },
+  ]
 
   const start = () => {
-    const d = buildDeck(sentences, vocab, favoritesOnly)
+    const d = buildDeck(sentences, vocab, scope)
     setDeck(d)
     setIndex(0)
     setRevealed(false)
@@ -112,15 +123,32 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
               <h2 className="text-lg font-bold">ทบทวน{langLabel ? ` ${langLabel}` : ""}</h2>
             </div>
             <p className="text-sm text-muted-foreground -mt-2">
-              พลิกการ์ดจากคำแปล → ทายในใจ → เฉลยแล้วฝึกออกเสียง รวมประโยคและคำศัพท์ในคลัง
+              พลิกการ์ดจากคำแปล → ทายในใจ → เฉลยแล้วฝึกออกเสียง เลือกขอบเขตที่จะทบทวนได้
             </p>
 
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/40 p-3 cursor-pointer">
-              <span className="flex items-center gap-2 text-sm font-medium">
-                <Star className="h-4 w-4 text-(--lang-accent)" /> เฉพาะรายการโปรด
-              </span>
-              <Switch checked={favoritesOnly} onCheckedChange={setFavoritesOnly} />
-            </label>
+            {/* ขอบเขต: ทั้งหมด / โปรด / คั่นหน้า (toReview) */}
+            <div className="grid grid-cols-3 gap-2">
+              {scopeOptions.map((opt) => {
+                const Icon = opt.icon
+                const active = scope === opt.id
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setScope(opt.id)}
+                    aria-pressed={active}
+                    className={cn(
+                      "flex flex-col items-center gap-1 rounded-xl border p-3 transition-colors",
+                      active ? "border-(--lang-accent)/60 bg-(--lang-accent)/10" : "border-border/60 bg-muted/30 hover:bg-muted/60",
+                    )}
+                  >
+                    <Icon className={cn("h-4 w-4", active ? "text-(--lang-accent)" : "text-muted-foreground")} />
+                    <span className={cn("text-xs font-semibold", active ? "text-foreground" : "text-muted-foreground")}>{opt.label}</span>
+                    <span className="text-[10px] tabular-nums text-muted-foreground">{opt.count}</span>
+                  </button>
+                )
+              })}
+            </div>
 
             <div className="grid grid-cols-2 gap-2 text-center">
               <div className="rounded-xl border border-border/60 p-3">
@@ -134,11 +162,11 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
             </div>
 
             <Button className="w-full rounded-xl" onClick={start} disabled={available === 0}>
-              เริ่มทบทวน{favoritesOnly ? ` (${totalFav})` : ` (${totalAll})`}
+              เริ่มทบทวน ({available})
             </Button>
             {available === 0 && (
               <p className="text-xs text-center text-muted-foreground -mt-2">
-                {favoritesOnly ? "ยังไม่มีรายการโปรด ลองเลือกเป็นทั้งหมด" : "ยังไม่มีข้อมูลในคลังภาษานี้"}
+                {scopeOptions.find((o) => o.id === scope)?.emptyHint ?? "ยังไม่มีข้อมูลในคลังภาษานี้"}
               </p>
             )}
           </div>

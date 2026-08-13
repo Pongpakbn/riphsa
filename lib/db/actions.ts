@@ -11,7 +11,7 @@ import { revalidatePath } from 'next/cache'
 import { and, eq } from 'drizzle-orm'
 import { getDb } from './index'
 import { sentences, vocab } from './schema'
-import { getLangCorpus } from './queries'
+import { getLangCorpus, getAllCorpus } from './queries'
 import type { LangData, Sentence, Vocab } from '@/lib/types'
 
 // ---- validation helpers ----
@@ -127,9 +127,8 @@ function vocabToRow(lang: string, v: Vocab) {
 }
 
 // ---- sentence CRUD ----
-// upsert: มี id อยู่ → update, ไม่มี → insert (เช็คด้วย composite key lang+id)
-export async function upsertSentence(lang: string, s: Sentence) {
-  assertKey('lang', cleanStr(lang, LIMIT.lang))
+// internal: upsert ไม่ revalidate (ใช้ใน importCorpus ที่เขียนหลายรายการ → revalidate ครั้งเดียวตอนท้าย)
+async function _upsertSentence(lang: string, s: Sentence) {
   const clean = sanitizeSentence(s)
   const db = getDb()
   const [existing] = await db
@@ -146,6 +145,12 @@ export async function upsertSentence(lang: string, s: Sentence) {
   } else {
     await db.insert(sentences).values(sentenceToRow(lang, clean))
   }
+}
+
+// upsert: มี id อยู่ → update, ไม่มี → insert (เช็คด้วย composite key lang+id)
+export async function upsertSentence(lang: string, s: Sentence) {
+  assertKey('lang', cleanStr(lang, LIMIT.lang))
+  await _upsertSentence(lang, s)
   revalidatePath('/')
 }
 
@@ -158,8 +163,7 @@ export async function deleteSentence(lang: string, id: string) {
 }
 
 // ---- vocab CRUD ----
-export async function upsertVocab(lang: string, v: Vocab) {
-  assertKey('lang', cleanStr(lang, LIMIT.lang))
+async function _upsertVocab(lang: string, v: Vocab) {
   const clean = sanitizeVocab(v)
   const db = getDb()
   const [existing] = await db
@@ -176,6 +180,11 @@ export async function upsertVocab(lang: string, v: Vocab) {
   } else {
     await db.insert(vocab).values(vocabToRow(lang, clean))
   }
+}
+
+export async function upsertVocab(lang: string, v: Vocab) {
+  assertKey('lang', cleanStr(lang, LIMIT.lang))
+  await _upsertVocab(lang, v)
   revalidatePath('/')
 }
 
@@ -251,4 +260,56 @@ export async function toggleVocabToReview(lang: string, id: string) {
 export async function loadLangCorpus(lang: string): Promise<LangData> {
   assertKey('lang', cleanStr(lang, LIMIT.lang))
   return getLangCorpus(lang)
+}
+
+// ---- ส่งออก/นำเข้าคลังทั้งหมด (Export/Import JSON) ----
+// exportAllCorpus: อ่านคลังทุกภาษา → ใช้ตอนดาวน์โหลดสำรองข้อมูล
+export async function exportAllCorpus(): Promise<Record<string, LangData>> {
+  return getAllCorpus()
+}
+
+const IMPORT_MAX_ITEMS = 5000 // กัน payload ขนาดเกินจริต
+
+// importCorpus: นำเข้าแบบ merge — upsert รายการที่ตรง (lang+id) + เพิ่มของใหม่ (ไม่ลบของเดิม)
+// เขียนหลายรายการ → จำกัด concurrency และ revalidatePath ครั้งเดียวตอนท้าย
+export async function importCorpus(input: unknown): Promise<{ langs: number; sentences: number; vocab: number }> {
+  if (!input || typeof input !== 'object') throw new Error('รูปแบบไฟล์ไม่ถูกต้อง')
+  const data = input as Record<string, unknown>
+  const sItems: { lang: string; s: Sentence }[] = []
+  const vItems: { lang: string; v: Vocab }[] = []
+  let langs = 0
+
+  for (const [lang, langData] of Object.entries(data)) {
+    const lc = cleanStr(lang, LIMIT.lang)
+    try {
+      assertKey('lang', lc)
+    } catch {
+      continue // ข้าม key ที่ไม่ใช่รหัสภาษาที่ถูกต้อง
+    }
+    langs++
+    const ld = (langData ?? {}) as { sentences?: unknown[]; vocab?: unknown[] }
+    if (Array.isArray(ld.sentences)) for (const s of ld.sentences) sItems.push({ lang: lc, s: s as Sentence })
+    if (Array.isArray(ld.vocab)) for (const v of ld.vocab) vItems.push({ lang: lc, v: v as Vocab })
+  }
+
+  if (sItems.length + vItems.length > IMPORT_MAX_ITEMS) {
+    throw new Error(`จำนวนรายการเกิน ${IMPORT_MAX_ITEMS} — แบ่งไฟล์ให้เล็กลง`)
+  }
+
+  // วิ่งทีละ chunk (concurrency จำกัด) กันยิง Neon พร้อมกันเยอะเกิน — นับเฉพาะที่สำเร็จ
+  const CONCURRENCY = 12
+  const runChunked = async <T,>(items: T[], fn: (x: T) => Promise<void>): Promise<number> => {
+    let ok = 0
+    for (let i = 0; i < items.length; i += CONCURRENCY) {
+      const settled = await Promise.allSettled(items.slice(i, i + CONCURRENCY).map((x) => fn(x)))
+      ok += settled.filter((r) => r.status === 'fulfilled').length
+    }
+    return ok
+  }
+
+  const sOk = await runChunked(sItems, (x) => _upsertSentence(x.lang, x.s))
+  const vOk = await runChunked(vItems, (x) => _upsertVocab(x.lang, x.v))
+
+  revalidatePath('/')
+  return { langs, sentences: sOk, vocab: vOk }
 }
