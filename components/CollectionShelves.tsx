@@ -59,7 +59,7 @@ export default function CollectionShelves({ data, accent, onDrillIn, onSpineClic
                 {EMPTY_MESSAGE[c.id] ?? "ยังไม่มีรายการในชั้นนี้"}
               </div>
             ) : (
-              <div className="flex gap-2 overflow-x-auto scroll-faded pb-2">
+              <div className="flex gap-2 overflow-x-auto scrollbar-none pb-1">
                 {shown.map((it, i) => (
                   <BookSpine
                     key={`${it.kind}-${it.id}`}

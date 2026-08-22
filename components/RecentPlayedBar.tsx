@@ -13,7 +13,7 @@ export default function RecentPlayedBar({ items, onSpeak, onClear }: {
   onClear: () => void
 }) {
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-1 scroll-faded">
+    <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
       <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 shrink-0">ล่าสุด</span>
       {items.map((r, i) => {
         const l = LANG_BY_CODE[r.langCode]

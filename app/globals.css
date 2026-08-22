@@ -149,6 +149,16 @@
   background: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
 }
 
+/* utility: ซ่อน scrollbar แต่ยังเลื่อนได้ (จิ้ม-ลาก/trackpad/ล้อเมาส์) — ใช้กับแถวแนวนอน
+   เช่น แถวกระเบื้องชั้นหนังสือ/แถบ "ล่าสุด" ที่ scrollbar ยื่นลงมาใต้ไม้ชั้นแล้วรกสายตา */
+.scrollbar-none {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* Edge เก่า */
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
+}
+
 /* ====== พื้นผิวกระดาษ: noise texture บางมาก — เพิ่มมิติโดยไม่รบกวน ======
    ใช้เป็น absolute overlay ใน shell (เหนือ glow ใต้ content) */
 .paper-grain {
