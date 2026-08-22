@@ -12,7 +12,7 @@ import { revalidatePath } from 'next/cache'
 import { and, eq, sql } from 'drizzle-orm'
 import { getDb } from './index'
 import { sentences, vocab } from './schema'
-import { getLangCorpusStrict, getAllCorpus } from './queries'
+import { getLangCorpusStrict, getAllCorpusStrict } from './queries'
 import { assertAuthed } from '@/lib/auth-guard'
 import { LIMIT, cleanStr, assertKey, safeToDate, sanitizeSentence, sanitizeVocab } from './validate'
 import type { LangData, Sentence, Vocab } from '@/lib/types'
@@ -191,7 +191,9 @@ export async function loadLangCorpus(lang: string): Promise<LangData> {
 // exportAllCorpus: อ่านคลังทุกภาษา → ใช้ตอนดาวน์โหลดสำรองข้อมูล
 export async function exportAllCorpus(): Promise<Record<string, LangData>> {
   await assertAuthed()
-  return getAllCorpus()
+  // ใช้แบบ strict — DB ล่มตอนกดส่งออก ต้องโยน error ให้ toast "ส่งออกไม่สำเร็จ"
+  // (แทนที่จะกลืนแล้วดาวน์โหลดไฟล์เปล่าทั้งที่คิดว่าสำเร็จ)
+  return getAllCorpusStrict()
 }
 
 const IMPORT_MAX_ITEMS = 5000 // กัน payload ขนาดเกินจริต

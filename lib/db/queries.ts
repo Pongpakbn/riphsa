@@ -43,6 +43,24 @@ function rowToVocab(r: typeof vocab.$inferSelect): Vocab {
 // กัน spam: warn ครั้งเดียวต่อ session ถ้ายังไม่ได้ตั้ง DB (เพราะ getAllCorpus ถูกเรียกทุก request)
 let warnedNoDb = false
 
+// แกนร่วม: SELECT จริงทั้งสองตาราง — โยน error ตรงๆ (ให้ตัวห่อด้านล่างตัดสินใจว่าจะกลืนหรือไม่)
+async function queryAllCorpus(): Promise<Record<string, LangData>> {
+  const db = getDb()
+  const [sRows, vRows] = await Promise.all([
+    db.select().from(sentences),
+    db.select().from(vocab),
+  ])
+
+  const out: Record<string, LangData> = {}
+  for (const r of sRows) {
+    ;(out[r.lang] ??= { sentences: [], vocab: [] }).sentences.push(rowToSentence(r))
+  }
+  for (const r of vRows) {
+    ;(out[r.lang] ??= { sentences: [], vocab: [] }).vocab.push(rowToVocab(r))
+  }
+  return out
+}
+
 export async function getAllCorpus(): Promise<Record<string, LangData>> {
   // ยังไม่ได้ตั้ง DATABASE_URL → คืนคลังว่างเงียบๆ (config issue ไม่ใช่ runtime error)
   if (!process.env.DATABASE_URL) {
@@ -53,25 +71,20 @@ export async function getAllCorpus(): Promise<Record<string, LangData>> {
     return {}
   }
   try {
-    const db = getDb()
-    const [sRows, vRows] = await Promise.all([
-      db.select().from(sentences),
-      db.select().from(vocab),
-    ])
-
-    const out: Record<string, LangData> = {}
-    for (const r of sRows) {
-      ;(out[r.lang] ??= { sentences: [], vocab: [] }).sentences.push(rowToSentence(r))
-    }
-    for (const r of vRows) {
-      ;(out[r.lang] ??= { sentences: [], vocab: [] }).vocab.push(rowToVocab(r))
-    }
-    return out
+    return await queryAllCorpus()
   } catch (err) {
     // DB ล่ม/ยังไม่ได้ seed → คืนคลังว่าง ปล่อยให้ client แสดง empty state
     console.error('[riphsa] getAllCorpus ล้มเหลว:', err)
     return {}
   }
+}
+
+// แบบเข้ม: ไม่กลืน error — ใช้กับ exportAllCorpus เพื่อกัน "DB ล่มแต่ได้ไฟล์เปล่า + toast บอกสำเร็จ"
+export async function getAllCorpusStrict(): Promise<Record<string, LangData>> {
+  if (!process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL ยังไม่ได้ตั้ง — ดู .env.example')
+  }
+  return queryAllCorpus()
 }
 
 // อ่านคลังเฉพาะ 1 ภาษา — เพื่อไม่ให้ payload/memory บวมตามจำนวนภาษา (ที่ 10k+/ภาษา การโหลดทุกภาษาทุก request ไม่ไหว)
