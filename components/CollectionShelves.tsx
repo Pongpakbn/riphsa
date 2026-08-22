@@ -2,7 +2,10 @@
 
 // มุมมอง "ชั้นหนังสือ" — เรนเดอร์คอลเลกชันทั้งห้าเป็นแถบชั้นแนวนอน
 // แตะหัวชั้น → onDrillIn (เจาะเข้า list view พร้อมตัวกรอง); แตะกระเบื้อง → onSpineClick
+// แถวกระเบื้อง cap ที่ MAX_TILES ชิ้น + กระเบื้อง "ดูทั้งหมด" ปิดท้าย —
+// กันแถวยาวเฟือ (ชั้น 194 ชิ้นเลื่อนไม่จบ) และบอกชัดว่าหัวชั้นกดเข้าไปดูทั้งหมดได้
 
+import { ChevronRight } from "lucide-react"
 import { COLLECTIONS, type CollectionId, type ShelfItem } from "@/lib/collections"
 import type { LangData } from "@/lib/types"
 import BookSpine from "@/components/BookSpine"
@@ -15,6 +18,9 @@ type CollectionShelvesProps = {
   onSpineRemove?: (item: ShelfItem) => void
 }
 
+// จำนวนกระเบื้องสูงสุดต่อชั้น — เกินจากนี้ให้กด "ดูทั้งหมด" เข้า list view แทน
+const MAX_TILES = 16
+
 // ข้อความว่างเฉพาะชั้น (ที่อาจว่างในช่วงแรก)
 const EMPTY_MESSAGE: Partial<Record<CollectionId, string>> = {
   "to-review": "ยังไม่มีคำที่จะทบทวน — กดไอคอนคั่นหน้าบนการ์ดเพื่อส่งคำมาชั้นนี้",
@@ -26,21 +32,26 @@ export default function CollectionShelves({ data, accent, onDrillIn, onSpineClic
     <section className="flex flex-col gap-6 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
       {COLLECTIONS.map((c) => {
         const items = c.select(data)
+        const shown = items.slice(0, MAX_TILES)
         return (
           <div key={c.id}>
             <button
               type="button"
               onClick={() => onDrillIn(c.id)}
-              className="group flex w-full items-center gap-2 mb-2"
+              className="group flex w-full items-center gap-2 mb-3"
             >
               <span className="font-display text-lg font-semibold tracking-tight text-foreground">{c.label}</span>
               {c.subtitle && <span className="hidden sm:inline text-xs text-muted-foreground/70">{c.subtitle}</span>}
-              <span className="text-[10px] tabular-nums text-muted-foreground/60">{items.length}</span>
+              <span className="text-xs font-medium tabular-nums text-muted-foreground">{items.length}</span>
               <span
                 aria-hidden
                 className="h-px flex-1 rounded-full transition-colors group-hover:bg-foreground/25"
                 style={{ background: `color-mix(in oklch, ${accent ?? "var(--lang-accent)"} 40%, transparent)` }}
               />
+              {/* ป้ายบอกว่าหัวชั้นกดได้ — กดแล้วเจาะเข้า list view ดูทั้งหมดของชั้นนี้ */}
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-muted-foreground/70 transition-colors group-hover:text-foreground">
+                ดูทั้งหมด <ChevronRight aria-hidden className="h-3.5 w-3.5" />
+              </span>
             </button>
 
             {items.length === 0 ? (
@@ -49,7 +60,7 @@ export default function CollectionShelves({ data, accent, onDrillIn, onSpineClic
               </div>
             ) : (
               <div className="flex gap-2 overflow-x-auto scroll-faded pb-2">
-                {items.map((it, i) => (
+                {shown.map((it, i) => (
                   <BookSpine
                     key={`${it.kind}-${it.id}`}
                     item={it}
@@ -59,6 +70,19 @@ export default function CollectionShelves({ data, accent, onDrillIn, onSpineClic
                     onRemove={c.id === "to-review" && onSpineRemove ? () => onSpineRemove(it) : undefined}
                   />
                 ))}
+                {items.length > shown.length && (
+                  <button
+                    type="button"
+                    onClick={() => onDrillIn(c.id)}
+                    aria-label={`ดู${c.label}ทั้งหมด ${items.length} รายการ`}
+                    className="group/more flex h-44 sm:h-48 w-32 sm:w-36 shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border/60 bg-background/50 cursor-pointer transition-colors hover:border-foreground/30 hover:bg-muted/50"
+                  >
+                    <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-muted-foreground transition-colors group-hover/more:text-foreground">
+                      ดูทั้งหมด <ChevronRight aria-hidden className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="text-[10px] tabular-nums text-muted-foreground/70">{items.length} รายการ</span>
+                  </button>
+                )}
               </div>
             )}
 

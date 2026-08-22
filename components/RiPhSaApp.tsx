@@ -4,7 +4,7 @@ import { useCallback, useState, useTransition, useOptimistic, useEffect, useMemo
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Plus, Search, Star, LogOut, GraduationCap, Tags, Bookmark, Sparkles, Database } from 'lucide-react'
+import { Plus, Search, Star, LogOut, GraduationCap, Tags, Bookmark, Sparkles, Database, X } from 'lucide-react'
 import SentenceCard from "@/components/SentenceCard"
 import VocabCard from "@/components/VocabCard"
 import ThemeToggle from "@/components/ThemeToggle"
@@ -552,6 +552,24 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
   }, [current])
 
+  // ---- chip ตัวกรองที่กำลังใช้ (แสดงเหนือกริดการ์ด) ----
+  // เดิม feedback ของตัวกรองอยู่แค่ปุ่ม/ดรอปดาวน์ใน sidebar ซึ่งจางเกิน จนกด "ดูทั้งหมด" จากชั้นหนังสือ
+  // แล้วเหมือนมาหน้าแรกเฉยๆ — แถวนี้ทำให้เห็นชัดว่ากำลังกรองอะไรอยู่ และปิดทีละตัวได้ในคลิกเดียว
+  const filterChips: { key: string; label: string; icon?: typeof Star; clear: () => void }[] = []
+  if (activeTag) filterChips.push({ key: 'tag', label: `#${activeTag}`, icon: Tags, clear: () => setActiveTag(null) })
+  if (activeCategory !== 'all') {
+    filterChips.push({ key: 'category', label: `หมวด: ${SCENARIO_BY_ID[activeCategory]?.label ?? activeCategory}`, clear: () => setActiveCategory('all') })
+  }
+  if (onlyFavorite) filterChips.push({ key: 'fav', label: 'รายการโปรด', icon: Star, clear: () => setOnlyFavorite(false) })
+  if (onlyToReview) filterChips.push({ key: 'review', label: 'คั่นหน้าทบทวน', icon: Bookmark, clear: () => setOnlyToReview(false) })
+
+  const clearAllFilters = () => {
+    setActiveTag(null)
+    setActiveCategory('all')
+    setOnlyFavorite(false)
+    setOnlyToReview(false)
+  }
+
   // seed หน้าแรกโหลดไม่สำเร็จ (DB ล่มตอน render) — โชว์การ์ดเต็มหน้าแทน empty state หลอน ๆ
   // (วางหลัง hooks ทั้งหมด — ลำดับ hook ไม่เปลี่ยน / seedFailed มาจาก server คงที่ตลอดชีวิต component)
   if (seedFailed) {
@@ -843,6 +861,41 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
 
           {/* การ์ดทางซ้าย */}
           <section className="flex flex-col gap-4 min-w-0 min-h-0 order-1 lg:order-0 lg:col-start-1 lg:row-start-1">
+            {/* chip ตัวกรองที่กำลังใช้ — กด chip = ปิดตัวกรองนั้นทันที (พร้อมจำนวนผลลัพธ์) */}
+            {filterChips.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {filterChips.map((c) => {
+                  const Icon = c.icon
+                  return (
+                    <button
+                      key={c.key}
+                      type="button"
+                      onClick={c.clear}
+                      title={`ปิดตัวกรอง: ${c.label}`}
+                      aria-label={`ปิดตัวกรอง: ${c.label}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-border/60 bg-muted/50 text-foreground/80 hover:border-foreground/30 hover:text-foreground transition-colors"
+                    >
+                      {Icon && <Icon aria-hidden className="h-3 w-3 opacity-70" />}
+                      {c.label}
+                      <X aria-hidden className="h-3 w-3 opacity-70" />
+                    </button>
+                  )
+                })}
+                <span className="text-xs text-muted-foreground/80 tabular-nums">
+                  พบ {activeList === 'sentences' ? filteredSentences.length : filteredVocab.length} รายการ
+                </span>
+                {filterChips.length >= 2 && (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="text-[11px] font-medium text-muted-foreground hover:text-red-600 transition-colors px-1"
+                  >
+                    ล้างทั้งหมด
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* คลังประโยค */}
             {activeList === 'sentences' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 items-start content-start gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">

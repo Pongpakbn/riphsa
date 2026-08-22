@@ -2,9 +2,12 @@
 
 // กระเบื้อง "หน้าปก" แนวตั้งสำหรับชั้นหนังสือ — ตัวอย่างย่อของ 1 รายการ (vocab/sentence)
 // ออกแบบให้อ่านได้: ข้อความต่างประเทศแนวนอน + คำแปลไทยด้านล่าง + แถบ accent ซ้าย (เหมือนสีสันปก)
+// ความกว้างตามชนิด: ประโยคกว้างกว่า (w-48/56) กันข้อความยาวโดน clamp หนัก — คำใช้ w-32/36 เท่าเดิม
+// (ผลพลอยได้: ในชั้นที่ปนคำ+ประโยค เช่น to-review ขนาดต่างกันช่วยแยกชนิดให้เห็นด้วยตา)
 // คลิก = อ่านออกเสียง (ส่งขึ้น parent); ปุ่ม × (ถ้ามี) = เอาออกจากชั้น (เฉพาะ to-review)
 
-import { X } from "lucide-react"
+import { X, Quote, Languages } from "lucide-react"
+import { cn } from "@/lib/utils"
 import type { ShelfItem } from "@/lib/collections"
 
 type BookSpineProps = {
@@ -15,12 +18,20 @@ type BookSpineProps = {
   onRemove?: () => void
 }
 
+// metadata ตามชนิด — ไอคอนเล็กๆ หน้าคำแปล ช่วยให้สายตาแยก "คำ" กับ "ประโยค" ได้เร็วขึ้น
+const KIND_META = {
+  vocab: { icon: Languages, label: "คำ" },
+  sentence: { icon: Quote, label: "ประโยค" },
+} as const
+
 export default function BookSpine({ item, accent, index, onClick, onRemove }: BookSpineProps) {
+  const kind = KIND_META[item.kind]
+  const KindIcon = kind.icon
   return (
     <div
       role="button"
       tabIndex={0}
-      aria-label={`${item.primary} — ${item.thai}`}
+      aria-label={`${kind.label}: ${item.primary} — ${item.thai}`}
       onClick={onClick}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -29,7 +40,10 @@ export default function BookSpine({ item, accent, index, onClick, onRemove }: Bo
         }
       }}
       style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
-      className="group relative flex w-32 sm:w-36 h-44 sm:h-48 shrink-0 rounded-md overflow-hidden cursor-pointer transition-transform hover:-translate-y-1 hover:shadow-md border border-border/60 bg-card animate-rise"
+      className={cn(
+        "group relative flex h-44 sm:h-48 shrink-0 rounded-md overflow-hidden cursor-pointer transition-transform hover:-translate-y-1 hover:shadow-md border border-border/60 bg-card animate-rise",
+        item.kind === "sentence" ? "w-48 sm:w-56" : "w-32 sm:w-36",
+      )}
     >
       {/* แถบ accent ด้านซ้าย (สีสันปก) */}
       <div aria-hidden className="w-1.5 shrink-0" style={{ background: accent ?? "var(--lang-accent)" }} />
@@ -40,9 +54,12 @@ export default function BookSpine({ item, accent, index, onClick, onRemove }: Bo
         <p className="font-display text-sm sm:text-base font-semibold tracking-tight leading-snug text-foreground/90 line-clamp-4 wrap-break-word">
           {item.primary}
         </p>
-        <p className="mt-auto text-[11px] sm:text-xs leading-snug text-muted-foreground/80 line-clamp-2 wrap-break-word">
-          {item.thai}
-        </p>
+        <div className="mt-auto flex items-start gap-1 min-w-0">
+          <KindIcon aria-hidden className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground/50" />
+          <p className="text-xs sm:text-sm leading-snug text-foreground/70 line-clamp-2 wrap-break-word">
+            {item.thai}
+          </p>
+        </div>
       </div>
       {/* ปุ่มเอาออก (เฉพาะชั้น to-review) */}
       {onRemove && (
