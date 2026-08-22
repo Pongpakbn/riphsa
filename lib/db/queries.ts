@@ -76,23 +76,38 @@ export async function getAllCorpus(): Promise<Record<string, LangData>> {
 
 // อ่านคลังเฉพาะ 1 ภาษา — เพื่อไม่ให้ payload/memory บวมตามจำนวนภาษา (ที่ 10k+/ภาษา การโหลดทุกภาษาทุก request ไม่ไหว)
 // คืน LangData เดียว (ไม่ใช่ Record) — เรียกตอนเลือกภาษา ไม่ใช่ตอนโหลดหน้าแรกทั้งหมด
-// DB ล่ม/ยังไม่ได้ตั้ง DATABASE_URL → คืน LangData ว่าง (graceful degrade เหมือน getAllCorpus)
+
+// แกนร่วม: SELECT จริง — โยน error ตรงๆ (ให้ตัวห่อด้านล่างตัดสินใจว่าจะกลืนหรือไม่)
+async function queryLangCorpus(lang: string): Promise<LangData> {
+  const db = getDb()
+  const [sRows, vRows] = await Promise.all([
+    db.select().from(sentences).where(eq(sentences.lang, lang)),
+    db.select().from(vocab).where(eq(vocab.lang, lang)),
+  ])
+  return {
+    sentences: sRows.map(rowToSentence),
+    vocab: vRows.map(rowToVocab),
+  }
+}
+
+// แบบกลืน error (เดิม): DB ล่ม/ยังไม่ได้ตั้ง DATABASE_URL → คืน LangData ว่าง (graceful degrade เหมือน getAllCorpus)
 export async function getLangCorpus(lang: string): Promise<LangData> {
   if (!process.env.DATABASE_URL) {
     return { sentences: [], vocab: [] }
   }
   try {
-    const db = getDb()
-    const [sRows, vRows] = await Promise.all([
-      db.select().from(sentences).where(eq(sentences.lang, lang)),
-      db.select().from(vocab).where(eq(vocab.lang, lang)),
-    ])
-    return {
-      sentences: sRows.map(rowToSentence),
-      vocab: vRows.map(rowToVocab),
-    }
+    return await queryLangCorpus(lang)
   } catch (err) {
     console.error('[riphsa] getLangCorpus ล้มเหลว:', err)
     return { sentences: [], vocab: [] }
   }
+}
+
+// แบบเข้ม: ไม่กลืน error — ให้ผู้เรียกแยก "คลังว่าง" ออกจาก "โหลดไม่สำเร็จ"
+// (ใช้กับ loadLangCorpus action และ seed หน้าแรก เพื่อโชว์ปุ่ม "ลองใหม่" แทน empty state หลอน ๆ)
+export async function getLangCorpusStrict(lang: string): Promise<LangData> {
+  if (!process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL ยังไม่ได้ตั้ง — ดู .env.example')
+  }
+  return queryLangCorpus(lang)
 }

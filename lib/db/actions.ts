@@ -2,98 +2,23 @@
 // 'use server' → ทุก export เป็น async function ที่รันฝั่ง server เท่านั้น (client เรียกผ่าน RPC)
 // หลังเขียนเสร็จ revalidatePath('/') ให้ Next render หน้าใหม่ด้วยข้อมูลล่าสุด
 //
-// single-user / no-auth: ไม่มีการตรวจสิทธิ์ — ใครเปิดเว็บก็แก้ได้ (อย่า deploy สาธารณะโดยไม่มี auth)
+// สิทธิ์: ทุก export เรียก assertAuthed() ก่อน (เช็ค cookie ที่ proxy ใช้เดียวกัน) —
+// ไม่พึ่ง proxy อย่างเดียว เพราะ Server Action คือจุดเข้าที่ใคร POST มาได้
 // ถึงกระนั้น ทุก input จาก client ถือว่า "ไม่น่าเชื่อถือ" → ผ่าน sanitize/validate ก่อนเขียน DB เสมอ
-// (ตาม data-security.md: Server Action เป็นจุดเข้าที่ใคร POST มาได้ ต้องตรวจทุกตัว)
+// (validation helpers อยู่ที่ ./validate — แยกไว้ให้เทสต์ได้)
 
 'use server'
 import { revalidatePath } from 'next/cache'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { getDb } from './index'
 import { sentences, vocab } from './schema'
-import { getLangCorpus, getAllCorpus } from './queries'
+import { getLangCorpusStrict, getAllCorpus } from './queries'
+import { assertAuthed } from '@/lib/auth-guard'
+import { LIMIT, cleanStr, assertKey, safeToDate, sanitizeSentence, sanitizeVocab } from './validate'
 import type { LangData, Sentence, Vocab } from '@/lib/types'
 
-// ---- validation helpers ----
-// ขนาดสูงสุดของแต่ละ field — กัน payload ผิดปกติ / บวม DB
-const LIMIT = {
-  lang: 16,
-  id: 100,
-  sentence: 2000,
-  word: 200,
-  reading: 600,
-  pos: 50,
-  thai: 2000,
-  example: 2000,
-  note: 4000,
-  category: 40,
-  tag: 60,
-  maxTags: 50, // จำนวนแท็กสูงสุดต่อรายการ
-}
-
-// coerce เป็น string + clamp ความยาว (กันค่าผิด type / ยาวเกินจริง)
-function cleanStr(v: unknown, max: number): string {
-  return String(v ?? '').slice(0, max)
-}
-
-// ตรวจ key (lang/id) — ต้องไม่ว่าง และเป็น alnum/dash/underscore เท่านั้น (กันอักขระพิเศษ/path traversal)
-function assertKey(field: string, v: string): void {
-  if (!v) throw new Error(`ค่า "${field}" ว่าง`)
-  if (!/^[\w-]+$/.test(v)) throw new Error(`ค่า "${field}" มีรูปแบบไม่ถูกต้อง`)
-}
-
-// tags: เอาเฉพาะ string ที่ trim แล้วไม่ว่าง, จำกัดจำนวน
-function cleanTags(tags: unknown): string[] {
-  if (!Array.isArray(tags)) return []
-  return tags
-    .map((t) => cleanStr(t, LIMIT.tag).trim())
-    .filter(Boolean)
-    .slice(0, LIMIT.maxTags)
-}
-
-// แปลง ISO string → Date อย่างปลอดภัย (ค่าผิด/ว่าง → เวลาปัจจุบัน)
-function safeToDate(iso: string | undefined): Date {
-  if (!iso) return new Date()
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? new Date() : d
-}
-
-// sanitize Sentence ทั้ง object ก่อนเขียน (id เป็น key ต้องผ่าน assertKey; field อื่น clamp)
-// หมายเหตุ: id ยังมาจาก client โดย design (ต้องการสำหรับ optimistic upsert) — เป็นข้อแลกเปลี่ยนของ single-user app
-function sanitizeSentence(s: Sentence): Sentence {
-  assertKey('id', cleanStr(s.id, LIMIT.id))
-  return {
-    id: cleanStr(s.id, LIMIT.id),
-    sentence: cleanStr(s.sentence, LIMIT.sentence).trim(),
-    reading: cleanStr(s.reading, LIMIT.reading).trim(),
-    thai: cleanStr(s.thai, LIMIT.thai).trim(),
-    note: cleanStr(s.note, LIMIT.note).trim(),
-    category: cleanStr(s.category, LIMIT.category).trim() || 'daily',
-    tags: cleanTags(s.tags),
-    favorite: Boolean(s.favorite),
-    toReview: Boolean(s.toReview),
-    createdAt: s.createdAt,
-  }
-}
-
-function sanitizeVocab(v: Vocab): Vocab {
-  assertKey('id', cleanStr(v.id, LIMIT.id))
-  return {
-    id: cleanStr(v.id, LIMIT.id),
-    word: cleanStr(v.word, LIMIT.word).trim(),
-    reading: cleanStr(v.reading, LIMIT.reading).trim(),
-    pos: cleanStr(v.pos, LIMIT.pos).trim(),
-    thai: cleanStr(v.thai, LIMIT.thai).trim(),
-    example: cleanStr(v.example, LIMIT.example).trim(),
-    tags: cleanTags(v.tags),
-    favorite: Boolean(v.favorite),
-    toReview: Boolean(v.toReview),
-    createdAt: v.createdAt,
-  }
-}
-
 // ---- helper: type แอป → row DB (createdAt string → Date) ----
-// หมายเหตุ: upsert ใช้ UPDATE .set() ที่จงใจไม่รวม favorite/createdAt — เพื่อ preserve ค่าเดิมตอนแก้เนื้อหา
+// หมายเหตุ: upsert ใช้ UPDATE .set() ที่จงใจไม่รวม favorite/toReview/createdAt — เพื่อ preserve ค่าเดิมตอนแก้เนื้อหา
 function sentenceToRow(lang: string, s: Sentence) {
   return {
     lang,
@@ -149,12 +74,14 @@ async function _upsertSentence(lang: string, s: Sentence) {
 
 // upsert: มี id อยู่ → update, ไม่มี → insert (เช็คด้วย composite key lang+id)
 export async function upsertSentence(lang: string, s: Sentence) {
+  await assertAuthed()
   assertKey('lang', cleanStr(lang, LIMIT.lang))
   await _upsertSentence(lang, s)
   revalidatePath('/')
 }
 
 export async function deleteSentence(lang: string, id: string) {
+  await assertAuthed()
   assertKey('lang', cleanStr(lang, LIMIT.lang))
   assertKey('id', cleanStr(id, LIMIT.id))
   const db = getDb()
@@ -183,12 +110,14 @@ async function _upsertVocab(lang: string, v: Vocab) {
 }
 
 export async function upsertVocab(lang: string, v: Vocab) {
+  await assertAuthed()
   assertKey('lang', cleanStr(lang, LIMIT.lang))
   await _upsertVocab(lang, v)
   revalidatePath('/')
 }
 
 export async function deleteVocab(lang: string, id: string) {
+  await assertAuthed()
   assertKey('lang', cleanStr(lang, LIMIT.lang))
   assertKey('id', cleanStr(id, LIMIT.id))
   const db = getDb()
@@ -197,82 +126,84 @@ export async function deleteVocab(lang: string, id: string) {
 }
 
 // ---- favorite toggle ----
+// UPDATE เดียวพลิกค่าใน SQL เลย — 1 query ไม่มี read-then-write race ตอนกดรัวๆ
+// (แถวไม่มีอยู่ = update 0 แถว = no-op ให้ผลเหมือนเดิม)
 export async function toggleSentenceFavorite(lang: string, id: string) {
+  await assertAuthed()
   assertKey('lang', cleanStr(lang, LIMIT.lang))
   assertKey('id', cleanStr(id, LIMIT.id))
   const db = getDb()
-  const [row] = await db
-    .select({ favorite: sentences.favorite })
-    .from(sentences)
+  await db
+    .update(sentences)
+    .set({ favorite: sql`not ${sentences.favorite}` })
     .where(and(eq(sentences.lang, lang), eq(sentences.id, id)))
-    .limit(1)
-  if (!row) return
-  await db.update(sentences).set({ favorite: !row.favorite }).where(and(eq(sentences.lang, lang), eq(sentences.id, id)))
   revalidatePath('/')
 }
 
 export async function toggleVocabFavorite(lang: string, id: string) {
+  await assertAuthed()
   assertKey('lang', cleanStr(lang, LIMIT.lang))
   assertKey('id', cleanStr(id, LIMIT.id))
   const db = getDb()
-  const [row] = await db
-    .select({ favorite: vocab.favorite })
-    .from(vocab)
+  await db
+    .update(vocab)
+    .set({ favorite: sql`not ${vocab.favorite}` })
     .where(and(eq(vocab.lang, lang), eq(vocab.id, id)))
-    .limit(1)
-  if (!row) return
-  await db.update(vocab).set({ favorite: !row.favorite }).where(and(eq(vocab.lang, lang), eq(vocab.id, id)))
   revalidatePath('/')
 }
 
 // ---- to-review toggle ----
 export async function toggleSentenceToReview(lang: string, id: string) {
+  await assertAuthed()
   assertKey('lang', cleanStr(lang, LIMIT.lang))
   assertKey('id', cleanStr(id, LIMIT.id))
   const db = getDb()
-  const [row] = await db
-    .select({ toReview: sentences.toReview })
-    .from(sentences)
+  await db
+    .update(sentences)
+    .set({ toReview: sql`not ${sentences.toReview}` })
     .where(and(eq(sentences.lang, lang), eq(sentences.id, id)))
-    .limit(1)
-  if (!row) return
-  await db.update(sentences).set({ toReview: !row.toReview }).where(and(eq(sentences.lang, lang), eq(sentences.id, id)))
   revalidatePath('/')
 }
 
 export async function toggleVocabToReview(lang: string, id: string) {
+  await assertAuthed()
   assertKey('lang', cleanStr(lang, LIMIT.lang))
   assertKey('id', cleanStr(id, LIMIT.id))
   const db = getDb()
-  const [row] = await db
-    .select({ toReview: vocab.toReview })
-    .from(vocab)
+  await db
+    .update(vocab)
+    .set({ toReview: sql`not ${vocab.toReview}` })
     .where(and(eq(vocab.lang, lang), eq(vocab.id, id)))
-    .limit(1)
-  if (!row) return
-  await db.update(vocab).set({ toReview: !row.toReview }).where(and(eq(vocab.lang, lang), eq(vocab.id, id)))
   revalidatePath('/')
 }
 
 // ---- โหลดคลังเฉพาะภาษา (read) ----
 // ใช้ตอนผู้ใช้สลับภาษา — คืน LangData เดียว ไม่ใช่ Record (กัน payload บวม)
 // validation เหมือน write: lang ต้องผ่าน assertKey
+// ใช้แบบ strict (ไม่กลืน error) — ให้ client แยก "คลังว่าง" ออกจาก "โหลดไม่สำเร็จ" แล้วโชว์ปุ่มลองใหม่
 export async function loadLangCorpus(lang: string): Promise<LangData> {
+  await assertAuthed()
   assertKey('lang', cleanStr(lang, LIMIT.lang))
-  return getLangCorpus(lang)
+  return getLangCorpusStrict(lang)
 }
 
 // ---- ส่งออก/นำเข้าคลังทั้งหมด (Export/Import JSON) ----
 // exportAllCorpus: อ่านคลังทุกภาษา → ใช้ตอนดาวน์โหลดสำรองข้อมูล
 export async function exportAllCorpus(): Promise<Record<string, LangData>> {
+  await assertAuthed()
   return getAllCorpus()
 }
 
 const IMPORT_MAX_ITEMS = 5000 // กัน payload ขนาดเกินจริต
 
+// แถวต่อ statement เดียว — ตารางมี 11 คอลัมน์ × 200 ≈ 2,200 bind params ต่ำกว่าขอบ 65,535 ของ Postgres มาก
+const IMPORT_CHUNK = 200
+
 // importCorpus: นำเข้าแบบ merge — upsert รายการที่ตรง (lang+id) + เพิ่มของใหม่ (ไม่ลบของเดิม)
-// เขียนหลายรายการ → จำกัด concurrency และ revalidatePath ครั้งเดียวตอนท้าย
+// ใช้ INSERT ... ON CONFLICT DO UPDATE เป็นชุดใหญ่ (แทน SELECT+INSERT/UPDATE ทีละแถว = 2 queries/แถว)
+// chunk ไหนล้ม → เล่นทีละแถวเฉพาะ chunk นั้นเพื่อแยกแถวเสียออก แล้วนับเฉพาะที่สำเร็จ
 export async function importCorpus(input: unknown): Promise<{ langs: number; sentences: number; vocab: number }> {
+  await assertAuthed()
   if (!input || typeof input !== 'object') throw new Error('รูปแบบไฟล์ไม่ถูกต้อง')
   const data = input as Record<string, unknown>
   const sItems: { lang: string; s: Sentence }[] = []
@@ -296,9 +227,38 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
     throw new Error(`จำนวนรายการเกิน ${IMPORT_MAX_ITEMS} — แบ่งไฟล์ให้เล็กลง`)
   }
 
-  // วิ่งทีละ chunk (concurrency จำกัด) กันยิง Neon พร้อมกันเยอะเกิน — นับเฉพาะที่สำเร็จ
-  const CONCURRENCY = 12
+  // sanitize ก่อนครั้งเดียวต่อแถว — แถวที่ validate ไม่ผ่าน (เช่น id พัง) ตัดทิ้งเลย
+  // dedupe ตาม key (lang,id) เอาตัวท้ายสุด (last-write-wins เหมือน upsert) —
+  // เพราะ Postgres ห้าม "ON CONFLICT DO UPDATE cannot affect row a second time" ใน statement เดียว
+  const sClean: { lang: string; s: Sentence }[] = []
+  const sDedup = new Map<string, { lang: string; s: Sentence }>()
+  for (const it of sItems) {
+    try {
+      const clean = sanitizeSentence(it.s)
+      sDedup.set(`${it.lang}|${clean.id}`, { lang: it.lang, s: clean })
+    } catch {
+      /* แถวเสีย → ข้าม */
+    }
+  }
+  sClean.push(...sDedup.values())
+  const vClean: { lang: string; v: Vocab }[] = []
+  const vDedup = new Map<string, { lang: string; v: Vocab }>()
+  for (const it of vItems) {
+    try {
+      const clean = sanitizeVocab(it.v)
+      vDedup.set(`${it.lang}|${clean.id}`, { lang: it.lang, v: clean })
+    } catch {
+      /* แถวเสีย → ข้าม */
+    }
+  }
+  vClean.push(...vDedup.values())
+
+  // แทรกทีละ chunk ด้วย ON CONFLICT (lang,id) DO UPDATE — เจอของเดิมแก้เฉพาะเนื้อหา ไม่แตะ favorite/toReview/createdAt
+  // chunk ล้ม (เช่น มีแถวหนึ่งพังในระดับ DB) → ถอยไปเล่น per-item ด้วย _upsert* เพื่อให้แถวที่ดีผ่านได้
+  // (fallback วิ่งทีละกลุ่มเล็ก concurrency 12 กันยิง Neon พร้อมกันเยอะเกิน — กลับมาเหมือนพฤติกรรมเดิม)
+  const db = getDb()
   const runChunked = async <T,>(items: T[], fn: (x: T) => Promise<void>): Promise<number> => {
+    const CONCURRENCY = 12
     let ok = 0
     for (let i = 0; i < items.length; i += CONCURRENCY) {
       const settled = await Promise.allSettled(items.slice(i, i + CONCURRENCY).map((x) => fn(x)))
@@ -307,8 +267,50 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
     return ok
   }
 
-  const sOk = await runChunked(sItems, (x) => _upsertSentence(x.lang, x.s))
-  const vOk = await runChunked(vItems, (x) => _upsertVocab(x.lang, x.v))
+  let sOk = 0
+  for (let i = 0; i < sClean.length; i += IMPORT_CHUNK) {
+    const slice = sClean.slice(i, i + IMPORT_CHUNK)
+    const rows = slice.map((x) => sentenceToRow(x.lang, x.s))
+    try {
+      await db.insert(sentences).values(rows).onConflictDoUpdate({
+        target: [sentences.lang, sentences.id],
+        set: {
+          sentence: sql`excluded.sentence`,
+          reading: sql`excluded.reading`,
+          thai: sql`excluded.thai`,
+          note: sql`excluded.note`,
+          category: sql`excluded.category`,
+          tags: sql`excluded.tags`,
+          // ไม่ set favorite/toReview/createdAt — preserve ของเดิม (ตามพฤติกรรม _upsertSentence เดิม)
+        },
+      })
+      sOk += rows.length
+    } catch {
+      sOk += await runChunked(slice, (x) => _upsertSentence(x.lang, x.s))
+    }
+  }
+
+  let vOk = 0
+  for (let i = 0; i < vClean.length; i += IMPORT_CHUNK) {
+    const slice = vClean.slice(i, i + IMPORT_CHUNK)
+    const rows = slice.map((x) => vocabToRow(x.lang, x.v))
+    try {
+      await db.insert(vocab).values(rows).onConflictDoUpdate({
+        target: [vocab.lang, vocab.id],
+        set: {
+          word: sql`excluded.word`,
+          reading: sql`excluded.reading`,
+          pos: sql`excluded.pos`,
+          thai: sql`excluded.thai`,
+          example: sql`excluded.example`,
+          tags: sql`excluded.tags`,
+        },
+      })
+      vOk += rows.length
+    } catch {
+      vOk += await runChunked(slice, (x) => _upsertVocab(x.lang, x.v))
+    }
+  }
 
   revalidatePath('/')
   return { langs, sentences: sOk, vocab: vOk }

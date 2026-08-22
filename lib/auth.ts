@@ -34,9 +34,25 @@ export async function makeToken(secret: string): Promise<string> {
   return hmac(PAYLOAD, secret)
 }
 
+// เทียบสตริงแบบ constant-time — hash ทั้งสองค่าด้วย SHA-256 ให้ยาวเท่ากันก่อน
+// แล้วเทียบ byte ทีละตัว (กัน timing attack จากการเทียบด้วย === ตรงๆ)
+// ใช้ได้ทั้ง edge (proxy) และ node เพราะใช้ crypto.subtle เท่านั้น
+export async function safeEqual(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder()
+  const [da, db] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ])
+  const xa = new Uint8Array(da)
+  const xb = new Uint8Array(db)
+  let diff = 0
+  for (let i = 0; i < xa.length; i++) diff |= xa[i] ^ xb[i]
+  return diff === 0
+}
+
 // ตรวจ token ใน cookie — คืน true ถ้าผู้ใช้ login แล้ว (รหัสถูก)
 export async function verifyToken(token: string | undefined, secret: string): Promise<boolean> {
-  if (!token) return false
+  if (!token) return false // ไม่มี token เลย = ไม่ใช่ความลับ ตัดได้เร็ว
   const expected = await hmac(PAYLOAD, secret)
-  return token === expected
+  return safeEqual(token, expected)
 }

@@ -47,9 +47,11 @@ export default async function LoginPage({
             />
           </div>
 
-          {error && (
+          {error === 'cooldown' ? (
+            <p className="text-xs text-destructive text-center">พยายามเข้าสู่ระบบผิดหลายครั้ง — รอสักครู่แล้วลองอีกครั้ง</p>
+          ) : error ? (
             <p className="text-xs text-destructive text-center">รหัสผ่านไม่ถูกต้อง</p>
-          )}
+          ) : null}
 
           <button
             type="submit"

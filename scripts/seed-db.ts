@@ -1,15 +1,21 @@
-// Seed script — โหลดคลังจาก riphsa-detailed-data.json ลง Postgres
+// Seed script — โหลดคลังจาก scripts/data/riphsa-detailed-data.json ลง Postgres
 // รัน: npm run db:seed  (ต้องมี DATABASE_URL ใน .env และ `npm run db:push` ก่อน)
 //
 // Idempotent: TRUNCATE ทั้งสองตารางก่อน insert ใหม่ → รันซ้ำได้โดยข้อมูลไม่ซ้ำ
 // แหล่งข้อมูลคือ JSON (264 รายการ) ไม่ใช่ lib/seed.ts (ที่มีแค่ 5+5 ต่อภาษา)
 
 import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
 import { neon } from '@neondatabase/serverless'
 import { drizzle } from 'drizzle-orm/neon-http'
 import { sql } from 'drizzle-orm'
 import { sentences, vocab } from '../lib/db/schema'
 import type { Sentence, Vocab } from '../lib/types'
+
+// path ของไฟล์ seed อิงตำแหน่งสคริปต์ (ไม่ใช่ cwd) — รันจากโฟลเดอร์ไหนก็เจอ
+const here = dirname(fileURLToPath(import.meta.url))
+const SEED_FILE = join(here, 'data', 'riphsa-detailed-data.json')
 
 function getDatabaseUrl(): string {
   const u = process.env.DATABASE_URL
@@ -26,7 +32,7 @@ const url = getDatabaseUrl()
 type SeedFile = { data: Record<string, { sentences: Sentence[]; vocab: Vocab[] }> }
 
 async function main() {
-  const raw = await readFile('./riphsa-detailed-data.json', 'utf8')
+  const raw = await readFile(SEED_FILE, 'utf8')
   const parsed = JSON.parse(raw) as SeedFile
   const langs = Object.keys(parsed.data)
   console.log(`พบ ${langs.length} ภาษาในไฟล์ seed`)
