@@ -72,20 +72,28 @@ async function _upsertSentence(lang: string, s: Sentence) {
   }
 }
 
+// clamp + validate key แล้วคืน "ค่าที่สะอาด" กลับไปใช้จริง
+// (ห้าม validate ของสำเนาแล้วไป query ด้วยของดิบ — ค่าที่ยาวเกิน limit จะหลุดการตรวจ)
+function keyOrThrow(field: string, v: string, max: number): string {
+  const clean = cleanStr(v, max)
+  assertKey(field, clean)
+  return clean
+}
+
 // upsert: มี id อยู่ → update, ไม่มี → insert (เช็คด้วย composite key lang+id)
 export async function upsertSentence(lang: string, s: Sentence) {
   await assertAuthed()
-  assertKey('lang', cleanStr(lang, LIMIT.lang))
-  await _upsertSentence(lang, s)
+  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  await _upsertSentence(lc, s)
   revalidatePath('/')
 }
 
 export async function deleteSentence(lang: string, id: string) {
   await assertAuthed()
-  assertKey('lang', cleanStr(lang, LIMIT.lang))
-  assertKey('id', cleanStr(id, LIMIT.id))
+  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const cid = keyOrThrow('id', id, LIMIT.id)
   const db = getDb()
-  await db.delete(sentences).where(and(eq(sentences.lang, lang), eq(sentences.id, id)))
+  await db.delete(sentences).where(and(eq(sentences.lang, lc), eq(sentences.id, cid)))
   revalidatePath('/')
 }
 
@@ -111,17 +119,17 @@ async function _upsertVocab(lang: string, v: Vocab) {
 
 export async function upsertVocab(lang: string, v: Vocab) {
   await assertAuthed()
-  assertKey('lang', cleanStr(lang, LIMIT.lang))
-  await _upsertVocab(lang, v)
+  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  await _upsertVocab(lc, v)
   revalidatePath('/')
 }
 
 export async function deleteVocab(lang: string, id: string) {
   await assertAuthed()
-  assertKey('lang', cleanStr(lang, LIMIT.lang))
-  assertKey('id', cleanStr(id, LIMIT.id))
+  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const cid = keyOrThrow('id', id, LIMIT.id)
   const db = getDb()
-  await db.delete(vocab).where(and(eq(vocab.lang, lang), eq(vocab.id, id)))
+  await db.delete(vocab).where(and(eq(vocab.lang, lc), eq(vocab.id, cid)))
   revalidatePath('/')
 }
 
@@ -130,50 +138,50 @@ export async function deleteVocab(lang: string, id: string) {
 // (แถวไม่มีอยู่ = update 0 แถว = no-op ให้ผลเหมือนเดิม)
 export async function toggleSentenceFavorite(lang: string, id: string) {
   await assertAuthed()
-  assertKey('lang', cleanStr(lang, LIMIT.lang))
-  assertKey('id', cleanStr(id, LIMIT.id))
+  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const cid = keyOrThrow('id', id, LIMIT.id)
   const db = getDb()
   await db
     .update(sentences)
     .set({ favorite: sql`not ${sentences.favorite}` })
-    .where(and(eq(sentences.lang, lang), eq(sentences.id, id)))
+    .where(and(eq(sentences.lang, lc), eq(sentences.id, cid)))
   revalidatePath('/')
 }
 
 export async function toggleVocabFavorite(lang: string, id: string) {
   await assertAuthed()
-  assertKey('lang', cleanStr(lang, LIMIT.lang))
-  assertKey('id', cleanStr(id, LIMIT.id))
+  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const cid = keyOrThrow('id', id, LIMIT.id)
   const db = getDb()
   await db
     .update(vocab)
     .set({ favorite: sql`not ${vocab.favorite}` })
-    .where(and(eq(vocab.lang, lang), eq(vocab.id, id)))
+    .where(and(eq(vocab.lang, lc), eq(vocab.id, cid)))
   revalidatePath('/')
 }
 
 // ---- to-review toggle ----
 export async function toggleSentenceToReview(lang: string, id: string) {
   await assertAuthed()
-  assertKey('lang', cleanStr(lang, LIMIT.lang))
-  assertKey('id', cleanStr(id, LIMIT.id))
+  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const cid = keyOrThrow('id', id, LIMIT.id)
   const db = getDb()
   await db
     .update(sentences)
     .set({ toReview: sql`not ${sentences.toReview}` })
-    .where(and(eq(sentences.lang, lang), eq(sentences.id, id)))
+    .where(and(eq(sentences.lang, lc), eq(sentences.id, cid)))
   revalidatePath('/')
 }
 
 export async function toggleVocabToReview(lang: string, id: string) {
   await assertAuthed()
-  assertKey('lang', cleanStr(lang, LIMIT.lang))
-  assertKey('id', cleanStr(id, LIMIT.id))
+  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const cid = keyOrThrow('id', id, LIMIT.id)
   const db = getDb()
   await db
     .update(vocab)
     .set({ toReview: sql`not ${vocab.toReview}` })
-    .where(and(eq(vocab.lang, lang), eq(vocab.id, id)))
+    .where(and(eq(vocab.lang, lc), eq(vocab.id, cid)))
   revalidatePath('/')
 }
 
@@ -183,8 +191,8 @@ export async function toggleVocabToReview(lang: string, id: string) {
 // ใช้แบบ strict (ไม่กลืน error) — ให้ client แยก "คลังว่าง" ออกจาก "โหลดไม่สำเร็จ" แล้วโชว์ปุ่มลองใหม่
 export async function loadLangCorpus(lang: string): Promise<LangData> {
   await assertAuthed()
-  assertKey('lang', cleanStr(lang, LIMIT.lang))
-  return getLangCorpusStrict(lang)
+  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  return getLangCorpusStrict(lc)
 }
 
 // ---- ส่งออก/นำเข้าคลังทั้งหมด (Export/Import JSON) ----
@@ -210,7 +218,6 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
   const data = input as Record<string, unknown>
   const sItems: { lang: string; s: Sentence }[] = []
   const vItems: { lang: string; v: Vocab }[] = []
-  let langs = 0
 
   for (const [lang, langData] of Object.entries(data)) {
     const lc = cleanStr(lang, LIMIT.lang)
@@ -219,7 +226,6 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
     } catch {
       continue // ข้าม key ที่ไม่ใช่รหัสภาษาที่ถูกต้อง
     }
-    langs++
     const ld = (langData ?? {}) as { sentences?: unknown[]; vocab?: unknown[] }
     if (Array.isArray(ld.sentences)) for (const s of ld.sentences) sItems.push({ lang: lc, s: s as Sentence })
     if (Array.isArray(ld.vocab)) for (const v of ld.vocab) vItems.push({ lang: lc, v: v as Vocab })
@@ -254,6 +260,11 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
     }
   }
   vClean.push(...vDedup.values())
+
+  // นับภาษาจากของที่ผ่าน sanitize จริงเท่านั้น (ไม่ใช่ key ที่ parse ได้ — ภาษาที่ item ตายหมดไม่นับ)
+  const langsSet = new Set<string>()
+  sClean.forEach((x) => langsSet.add(x.lang))
+  vClean.forEach((x) => langsSet.add(x.lang))
 
   // แทรกทีละ chunk ด้วย ON CONFLICT (lang,id) DO UPDATE — เจอของเดิมแก้เฉพาะเนื้อหา ไม่แตะ favorite/toReview/createdAt
   // chunk ล้ม (เช่น มีแถวหนึ่งพังในระดับ DB) → ถอยไปเล่น per-item ด้วย _upsert* เพื่อให้แถวที่ดีผ่านได้
@@ -315,5 +326,5 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
   }
 
   revalidatePath('/')
-  return { langs, sentences: sOk, vocab: vOk }
+  return { langs: langsSet.size, sentences: sOk, vocab: vOk }
 }

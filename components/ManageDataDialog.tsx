@@ -15,9 +15,11 @@ import type { ExportFile } from "@/lib/data"
 type ManageDataDialogProps = {
   open: boolean
   onOpenChange: (o: boolean) => void
+  // เรียกหลัง import สำเร็จ — ให้ parent refresh cache ของภาษา non-default (ไม่งั้นต้องสลับภาษาไป-กลับถึงจะเห็นของใหม่)
+  onImported?: () => void
 }
 
-export default function ManageDataDialog({ open, onOpenChange }: ManageDataDialogProps) {
+export default function ManageDataDialog({ open, onOpenChange, onImported }: ManageDataDialogProps) {
   const [busy, setBusy] = useState<'export' | 'import' | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -55,6 +57,7 @@ export default function ManageDataDialog({ open, onOpenChange }: ManageDataDialo
       }
       const res = await importCorpus(parsed.data)
       toast(`นำเข้าแล้ว: ${res.sentences} ประโยค, ${res.vocab} คำ (${res.langs} ภาษา)`)
+      onImported?.()
       onOpenChange(false)
     } catch {
       toast("ไฟล์ไม่ถูกต้อง หรือนำเข้าไม่สำเร็จ", { tone: "error" })

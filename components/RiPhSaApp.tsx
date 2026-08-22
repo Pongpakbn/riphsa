@@ -1108,7 +1108,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
       />
 
       {/* จัดการข้อมูล — ส่งออก/นำเข้าคลังเป็น JSON (สำรอง/ย้าย/เพิ่มเนื้อหา) */}
-      <ManageDataDialog open={manageDataOpen} onOpenChange={setManageDataOpen} />
+      <ManageDataDialog open={manageDataOpen} onOpenChange={setManageDataOpen} onImported={() => { void refreshAfterWrite() }} />
 
       {/* Dialog ยืนยันการลบ (แทน window.confirm) */}
       <ConfirmDialog
