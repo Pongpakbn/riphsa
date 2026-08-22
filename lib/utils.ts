@@ -35,6 +35,3 @@ export function searchNorm(input: string): string {
     .replace(/\s+/g, ' ')
     .trim()
 }
-
-// (เดิมมี stripDiacritics สำหรับตัด tone mark pinyin ตอนแสดงผล — นำออกแล้วเพราะ
-// ตัดโทนจีนทำให้ผู้เรียนไม่รู้ว่าจะออกเสียงอย่างไร; ดู lib/reading/zh.ts)

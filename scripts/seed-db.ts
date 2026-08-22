@@ -2,7 +2,7 @@
 // รัน: npm run db:seed  (ต้องมี DATABASE_URL ใน .env และ `npm run db:push` ก่อน)
 //
 // Idempotent: TRUNCATE ทั้งสองตารางก่อน insert ใหม่ → รันซ้ำได้โดยข้อมูลไม่ซ้ำ
-// แหล่งข้อมูลคือ JSON (264 รายการ) ไม่ใช่ lib/seed.ts (ที่มีแค่ 5+5 ต่อภาษา)
+// แหล่งข้อมูลคือ JSON (264 รายการ) ใน scripts/data/riphsa-detailed-data.json
 
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'

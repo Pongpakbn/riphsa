@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# riphsa
 
-## Getting Started
+แอปคลังประโยค/คำศัพท์สำหรับใช้ตอนคุยจริง — ค้นเจอแล้วกดฟังเสียงได้ทันที (TTS) พร้อมโหมดทบทวนแบบ flashcard และการฝึกออกเสียง
 
-First, run the development server:
+มุมมองหลัก: รายการ (ค้นหา/กรอง/แก้ไข) · ชั้นหนังสือ (ภาพรวมคอลเลกชัน) · แปลออนไลน์ผ่าน Gemini
+
+## Stack
+
+- [Next.js 16](https://nextjs.org) (App Router, Server Actions) + React 19 + Tailwind CSS 4
+- [Drizzle ORM](https://orm.drizzle.team) + [Neon](https://neon.tech) Postgres (serverless)
+- [Gemini API](https://ai.google.dev) สำหรับแปล/หาประโยคใหม่ · Vitest สำหรับเทสต์
+
+## เริ่มต้น
 
 ```bash
+npm install
+cp .env.example .env          # ใส่ DATABASE_URL (+ GEMINI_API_KEY, APP_PASSWORD ถ้าใช้)
+npm run db:push               # สร้างตารางตามสคีมา
+npm run db:seed               # โหลดคลังเริ่มต้นจาก scripts/data/
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+ไม่ตั้ง `APP_PASSWORD` = ไม่มีหน้าล็อกอิน (เหมาะตอน dev ในเครื่อง)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## คำสั่งที่ใช้บ่อย
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| คำสั่ง | ทำอะไร |
+|---|---|
+| `npm run dev` / `build` | รัน dev / build production |
+| `npm test` | เทสต์ (Vitest) |
+| `npm run lint` | ESLint |
+| `npm run db:push` / `db:seed` | sync สคีมา / โหลดข้อมูล seed |
+| `npm run csv:import` | แปลง CSV → JSON สำหรับ import (ดู `scripts/csv-to-json.ts`) |
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+สำรอง/ย้ายข้อมูล: ปุ่ม "จัดการข้อมูล" ในแอป (ส่งออก/นำเข้า JSON) — รูปแบบไฟล์ดู `scripts/data/riphsa-import-template.json`
