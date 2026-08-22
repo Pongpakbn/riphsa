@@ -85,9 +85,6 @@ export default function CollectionShelves({ data, accent, onDrillIn, onSpineClic
                 )}
               </div>
             )}
-
-            {/* ไม้ชั้น */}
-            <div aria-hidden className="mt-1 h-[3px] rounded-full bg-foreground/15" />
           </div>
         )
       })}
