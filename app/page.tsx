@@ -1,10 +1,12 @@
 // Server Component (ไม่มี "use client") — preload เฉพาะคลังของภาษาเริ่มต้น (en) ตอน render ฝั่ง server
 // ภาษาอื่นโหลดทีหลังผ่าน loadLangCorpus Server Action เมื่อผู้ใช้เลือก (กัน payload บวมตามจำนวนภาษา)
 // รูปร่าง LangData เดียว (ไม่ใช่ Record) ส่งเข้า client app เป็น prop `seed` → อยู่ใน RSC payload/SSR HTML
-// ดู getLangCorpus() ใน lib/db/queries.ts (try/catch คืน empty ถ้า DB ล่ม)
+// ใช้ getLangCorpusStrict (ไม่กลืน error) — DB ล่มตอนแรก → ส่ง seedFailed ให้ client โชว์ปุ่มลองใหม่
+// แทน empty state ที่หลอนว่า "ยังไม่มีประโยค" (ดู lib/db/queries.ts)
 
-import { getLangCorpus } from "@/lib/db/queries"
+import { getLangCorpusStrict } from "@/lib/db/queries"
 import RiPhSaApp from "@/components/RiPhSaApp"
+import type { LangData } from "@/lib/types"
 
 // ภาษาเริ่มต้นที่จะ preload ฝั่ง server (ตรงกับ default activeCode ใน RiPhSaApp)
 const DEFAULT_LANG = 'en'
@@ -15,6 +17,14 @@ export const dynamic = 'force-dynamic'
 
 export default async function Page() {
   // preload เฉพาะภาษาเริ่มต้น — ภาษาอื่นโหลด on-demand เมื่อผู้ใช้สลับ
-  const seed = await getLangCorpus(DEFAULT_LANG)
-  return <RiPhSaApp seed={seed} defaultLang={DEFAULT_LANG} />
+  let seed: LangData
+  let seedFailed = false
+  try {
+    seed = await getLangCorpusStrict(DEFAULT_LANG)
+  } catch (err) {
+    console.error('[riphsa] โหลด seed ล้มเหลว:', err)
+    seed = { sentences: [], vocab: [] }
+    seedFailed = true
+  }
+  return <RiPhSaApp seed={seed} defaultLang={DEFAULT_LANG} seedFailed={seedFailed} />
 }

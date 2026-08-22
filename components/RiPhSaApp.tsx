@@ -3,9 +3,8 @@
 import { useCallback, useState, useTransition, useOptimistic, useEffect, useMemo, useRef } from 'react'
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Plus, Search, Star, LogOut, GraduationCap, ChevronDown, Tags, Bookmark, Sparkles, Database } from 'lucide-react'
+import { Plus, Search, Star, LogOut, GraduationCap, Tags, Bookmark, Sparkles, Database } from 'lucide-react'
 import SentenceCard from "@/components/SentenceCard"
 import VocabCard from "@/components/VocabCard"
 import ThemeToggle from "@/components/ThemeToggle"
@@ -18,11 +17,16 @@ import RephraseDialog from "@/components/RephraseDialog"
 import ManageDataDialog from "@/components/ManageDataDialog"
 import OnlineLookup from "@/components/OnlineLookup"
 import CollectionShelves from "@/components/CollectionShelves"
+import Pagination from "@/components/Pagination"
+import RecentPlayedBar, { type RecentPlayed } from "@/components/RecentPlayedBar"
+import ScratchpadCard from "@/components/ScratchpadCard"
+import SpeakResultPanel from "@/components/SpeakResultPanel"
 import { type CollectionId, type ShelfItem } from "@/lib/collections"
-import { SpeakResultContext, speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/SpeakButton"
+import { SpeakResultContext, type SpeakResult } from "@/components/SpeakButton"
 import { VoiceInput } from "@/components/VoiceInput"
 import { cn, searchNorm } from "@/lib/utils"
 import { useLocalStorage } from "@/lib/use-local-storage"
+import { useDebounced } from "@/lib/use-debounced"
 import { toast } from "@/lib/toast"
 import type { Sentence, Vocab, LangData } from "@/lib/types"
 import { LANGUAGES, LANG_BY_CODE, SCENARIOS, SCENARIO_BY_ID } from "@/lib/languages"
@@ -73,77 +77,9 @@ function sortStr<T>(items: T[], key: (t: T) => string, dir: 'asc' | 'desc'): T[]
 const PAGE_SIZE = 8
 
 // รายการ "ล่าสุด" บนหน้าหลัก — ข้อความที่เพิ่งกดฟัง ไว้กดซ้ำทันทีตอนคุยจริง (dedup + cap 12)
-type RecentPlayed = { text: string; langCode: string; ts: number }
+// (type RecentPlayed อยู่ที่ components/RecentPlayedBar.tsx)
 const RECENT_PLAYED_KEY = 'riphsa:recent-played'
 const EMPTY_RECENT: RecentPlayed[] = []
-
-// หน้าที่จะแสดงใน pager: รวมหน้าแรก/หน้าสุดท้าย และ current ± span — ใส่ … ตรงช่องว่างระหว่างหน้าที่ตัดออก
-function pageWindow(current: number, total: number, span = 2): (number | '…')[] {
-  const set = new Set<number>([1, total])
-  for (let p = current - span; p <= current + span; p++) {
-    if (p >= 1 && p <= total) set.add(p)
-  }
-  const sorted = [...set].sort((a, b) => a - b)
-  const out: (number | '…')[] = []
-  for (let i = 0; i < sorted.length; i++) {
-    if (i > 0 && sorted[i] - sorted[i - 1] > 1) out.push('…')
-    out.push(sorted[i])
-  }
-  return out
-}
-
-// ตัวควบคุม pagination — ปุ่มเลขหน้าเรียงกัน โดยหน้าปัจจุบันเป็นช่องใส่เลข (พิมพ์แล้วกด Enter/blur เพื่อกระโดด)
-function Pagination({ current, pageCount, onPageChange }: {
-  current: number
-  pageCount: number
-  onPageChange: (p: number) => void
-}) {
-  const [draft, setDraft] = useState(String(current))
-  // sync เลขในช่องเมื่อหน้าเปลี่ยนจากข้างนอก (เช่น reset ตอนกรอง หรือ กดปุ่มเลขอื่น)
-  // ปรับตอน render (เทียบค่า current กับรอบก่อนหน้า) แทน effect — หลีก setState-in-effect/cascading render
-  const [lastCurrent, setLastCurrent] = useState(current)
-  if (current !== lastCurrent) {
-    setLastCurrent(current)
-    setDraft(String(current))
-  }
-
-  if (pageCount <= 1) return null
-
-  const go = (p: number) => onPageChange(Math.max(1, Math.min(pageCount, p)))
-  const commit = () => {
-    const n = parseInt(draft, 10)
-    if (Number.isFinite(n)) go(n)
-    else setDraft(String(current))
-  }
-
-  const numBtn = "h-8 min-w-8 px-1 inline-flex items-center justify-center rounded-md border border-border/60 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors tabular-nums"
-
-  return (
-    <div className="flex items-center justify-center sm:justify-end gap-1 mt-5 flex-wrap">
-      {pageWindow(current, pageCount).map((p, i) =>
-        p === '…' ? (
-          <span key={`gap-${i}`} className="px-0.5 text-xs text-muted-foreground">…</span>
-        ) : p === current ? (
-          <input
-            key="current"
-            type="text"
-            inputMode="numeric"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, ''))}
-            onBlur={commit}
-            onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-            aria-label="หน้าปัจจุบัน — พิมพ์เลขหน้าแล้วกด Enter เพื่อกระโดด"
-            className="h-8 w-9 text-center rounded-md border border-primary/60 bg-primary/5 text-xs font-semibold text-foreground tabular-nums focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-          />
-        ) : (
-          <button key={p} type="button" onClick={() => go(p)} className={numBtn}>
-            {p}
-          </button>
-        ),
-      )}
-    </div>
-  )
-}
 
 // คลังทั้งหมด (seed + ของที่ผู้ใช้เพิ่ม) อยู่ใน DB — Server Component (app/page.tsx) อ่านแล้วส่งเข้ามาเป็น prop `seed`
 // การเขียน (เพิ่ม/แก้/ลบ/โปรด/import) ผ่าน Server Actions (lib/db/actions.ts) → DB → revalidatePath ทำให้ seed refresh
@@ -189,17 +125,7 @@ function applyOptimistic(state: LangData, op: OptimisticOp): LangData {
   }
 }
 
-// debounce: คืนค่าที่ delay หน่วงไว้ — ใช้กับช่องค้นหา กัน filter รันทุก keystroke บนคลังใหญ่ (O(n) ต่อรอบ)
-function useDebounced<T>(value: T, delayMs: number): T {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), delayMs)
-    return () => clearTimeout(t)
-  }, [value, delayMs])
-  return debounced
-}
-
-export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defaultLang: string }) {
+export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: LangData; defaultLang: string; seedFailed?: boolean }) {
   // state ค้นหา + ภาษาปัจจุบัน
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCode, setActiveCode] = useState(defaultLang)
@@ -212,8 +138,12 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
   const [loaded, setLoaded] = useState<Record<string, LangData>>({ [defaultLang]: seed })
   // track ภาษาที่กำลัง fetch อยู่ (ref — กัน double-fetch, ไม่ trigger render)
   const inflight = useRef<string | null>(null)
+  // ภาษาที่โหลดไม่สำเร็จ (ไม่ cache เข้า loaded — กัน "ว่างเพราะ error" ปลอมเป็น "คลังว่าง") เก็บแยกไว้ให้กดลองใหม่ได้
+  const [langErrors, setLangErrors] = useState<Record<string, true>>({})
+  // บังคับให้ effect โหลดซ้ำตอนกด retry (loaded ไม่เปลี่ยน → ต้องมีตัวเปลี่ยน deps)
+  const [loadNonce, setLoadNonce] = useState(0)
 
-  // โหลดคลังภาษาที่สลับไป (ถ้ายังไม่มี) — ฝั่ง server ผ่าน loadLangCorpus
+  // โหลดคลังภาษาที่สลับไป (ถ้ายังไม่มี) — ฝั่ง server ผ่าน loadLangCorpus (แบบ strict: โยน error ตอน DB ล่ม)
   // track request ล่าสุดกัน race (สลับเร็วๆ หลายครั้ง → เอาผลของคำขอล่าสุด)
   const loadReqId = useRef(0)
   useEffect(() => {
@@ -221,13 +151,32 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
     const reqId = ++loadReqId.current
     inflight.current = activeCode
     startTransition(async () => {
-      const data = await loadLangCorpus(activeCode)
-      // ถ้าสลับไปภาษาอื่นระหว่างรอ → ทิ้งผลเก่า ไม่ update state
-      if (reqId !== loadReqId.current) return
-      setLoaded((prev) => ({ ...prev, [activeCode]: data }))
-      if (inflight.current === activeCode) inflight.current = null
+      try {
+        const data = await loadLangCorpus(activeCode)
+        // ถ้าสลับไปภาษาอื่นระหว่างรอ → ทิ้งผลเก่า ไม่ update state
+        if (reqId !== loadReqId.current) return
+        setLoaded((prev) => ({ ...prev, [activeCode]: data }))
+        setLangErrors((prev) => {
+          if (!(activeCode in prev)) return prev
+          const next = { ...prev }
+          delete next[activeCode]
+          return next
+        })
+      } catch {
+        // โหลดไม่สำเร็จ (DB ล่ม ฯลฯ) — จำไว้ให้โชว์ปุ่ม "ลองใหม่" แทน empty state หลอน ๆ
+        if (reqId !== loadReqId.current) return
+        setLangErrors((prev) => ({ ...prev, [activeCode]: true }))
+      } finally {
+        if (inflight.current === activeCode) inflight.current = null
+      }
     })
-  }, [activeCode, loaded])
+  }, [activeCode, loaded, loadNonce])
+
+  // กด "ลองใหม่" หลังโหลดภาษาล้มเหลว — bump nonce ให้ effect วิ่งใหม่
+  // (ไม่เคลียร์ error ตรงนี้ — คงการ์ด error ไว้จนกว่าจะโหลดสำเร็จ กัน flash empty-state ระหว่างรอ)
+  const retryLangLoad = useCallback(() => {
+    setLoadNonce((n) => n + 1)
+  }, [])
 
   // optimistic layer: แสดงผลจากตัวนี้แทนคลังจริง → เขียนแล้ว UI อัปเดตทันทีก่อน server ตอบ
   // base = คลังของภาษาที่กำลังดู (fallback empty ถ้ายังไม่โหลด)
@@ -236,8 +185,13 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
   // ห้ามใช้ loaded[defaultLang] ตรงนี้ — loaded init จาก seed ครั้งเดียวตอน mount แล้วไม่ sync อีก
   const base: LangData = activeCode === defaultLang ? seed : (loaded[activeCode] ?? { sentences: [], vocab: [] })
   const [optimisticData, addOptimistic] = useOptimistic<LangData, OptimisticOp>(base, applyOptimistic)
-  // loading = transition กำลังรัน และภาษานี้ยังไม่มีข้อมูล (write actions ก็ใช้ transition แต่ตอนนั้น loaded มีอยู่แล้ว → ไม่ติด)
-  const isLoadingThisLang = pending && !loaded[activeCode]
+  // ข้อมูลภาษานี้ "พร้อมแสดง" = ภาษา default (seed) หรือโหลดสำเร็จแล้ว
+  // ใช้เป็นเงื่อนไขหลักของ loading/empty state — กัน flash การ์ด "ยังไม่มี" ตอน retry หรือระหว่างโหลดซ้ำหลังเขียน
+  const corpusKnown = activeCode === defaultLang || loaded[activeCode] !== undefined
+  // โหลดภาษานี้ล้มเหลว (และไม่ได้กำลังรีทราย) → โชว์การ์ด error + ปุ่มลองใหม่ (สำคัญกว่า loading/empty state)
+  const langLoadFailed = !corpusKnown && !!langErrors[activeCode] && !pending
+  // ยังไม่รู้เนื้อหาของภาษานี้เลย (กำลังโหลดครั้งแรก / โหลดซ้ำ) → การ์ด loading
+  const isLoadingThisLang = !corpusKnown && !langLoadFailed
 
   // Dialog ฟอร์ม (เพิ่ม/แก้) — เปิดด้วย "intent" ที่บอกว่าจะเพิ่ม/แก้อะไร
   // openNonce เปลี่ยนทุกครั้งที่เปิด → ส่งเป็น key ให้ EntryFormDialog remount แล้ว lazy-init ฟอร์มใหม่จาก intent
@@ -266,7 +220,6 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
 
   // ผลฝึกพูดล่าสุด — SpeakButton ส่งขึ้นผ่าน SpeakResultContext → แสดงใน column ขวา (aside)
   const [speakResult, setSpeakResult] = useState<SpeakResult | null>(null)
-  const speakMeta = speakResult ? speakScoreMeta(speakResult.score) : null
 
   // หน้าปัจจุบัน (pagination) — reset กลับหน้า 1 ทุกครั้งที่ตัวกรอง/ภาษา/คลัง/คำค้นเปลี่ยน
   // ปรับตอน render (เทียบ filterKey กับรอบก่อนหน้า) แทน effect — หลีก setState-in-effect/cascading render
@@ -338,10 +291,20 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
   // หลังเขียน DB: ภาษา default reconcile ผ่าน seed อัตโนมัติ (revalidatePath)
   // ภาษาอื่นที่โหลด on-demand ต้อง refresh loaded[activeCode] เอง ไม่งั้น useOptimistic
   // จะคืนค่าเก่าตอน transition จบ → ลบ/แก้/สลับโปรด แล้วโผล่กลับเหมือนไม่ได้ทำ
+  // ถ้า write สำเร็จแต่รีเฟรชล้ม (เน็ตขาดช่วง) — ห้ามถือว่า "บันทึกไม่สำเร็จ"
+  // ทิ้ง cache เก่าของภาษานี้ → effect โหลดใหม่เอง (กัน UI ย้อนกลับค้างไปค่าก่อนเขียนทั้งที่ DB บันทึกแล้ว)
   const refreshAfterWrite = async () => {
     if (activeCode === defaultLang) return
-    const data = await loadLangCorpus(activeCode)
-    setLoaded((prev) => ({ ...prev, [activeCode]: data }))
+    try {
+      const data = await loadLangCorpus(activeCode)
+      setLoaded((prev) => ({ ...prev, [activeCode]: data }))
+    } catch {
+      setLoaded((prev) => {
+        const next = { ...prev }
+        delete next[activeCode]
+        return next
+      })
+    }
   }
 
   // ---- บันทึก (Dialog ประกอบ item สมบูรณ์ส่งมา) → optimistic + Server Action ----
@@ -391,19 +354,53 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
   }
 
   // ---- สลับรายการโปรด ----
+  // ต้อง catch ไว้ — async transition ที่ reject โดยไม่ถูกจับจะพุ่งไป error boundary แล้วทั้งหน้าขาด
+  // (ตอน transition error React revert optimistic state ให้เอง → ดาว/คั่นหน้าพลิกกลับเอง)
   const toggleSentenceFav = (id: string) => {
-    startTransition(async () => { addOptimistic({ kind: "fav-sentence", id }); await toggleSentenceFavorite(activeCode, id); await refreshAfterWrite() })
+    startTransition(async () => {
+      try {
+        addOptimistic({ kind: "fav-sentence", id })
+        await toggleSentenceFavorite(activeCode, id)
+        await refreshAfterWrite()
+      } catch {
+        toast("สลับรายการโปรดไม่สำเร็จ", { tone: "error" })
+      }
+    })
   }
   const toggleVocabFav = (id: string) => {
-    startTransition(async () => { addOptimistic({ kind: "fav-vocab", id }); await toggleVocabFavorite(activeCode, id); await refreshAfterWrite() })
+    startTransition(async () => {
+      try {
+        addOptimistic({ kind: "fav-vocab", id })
+        await toggleVocabFavorite(activeCode, id)
+        await refreshAfterWrite()
+      } catch {
+        toast("สลับรายการโปรดไม่สำเร็จ", { tone: "error" })
+      }
+    })
   }
 
   // ---- สลับ "คั่นหน้าเพื่อทบทวน" (toReview) ----
   const toggleSentenceReview = (id: string) => {
-    startTransition(async () => { addOptimistic({ kind: "review-sentence", id }); await toggleSentenceToReview(activeCode, id); await refreshAfterWrite() })
+    startTransition(async () => {
+      try {
+        addOptimistic({ kind: "review-sentence", id })
+        await toggleSentenceToReview(activeCode, id)
+        await refreshAfterWrite()
+      } catch {
+        toast("สลับคั่นหน้าทบทวนไม่สำเร็จ", { tone: "error" })
+      }
+    })
   }
   const toggleVocabReview = (id: string) => {
-    startTransition(async () => { addOptimistic({ kind: "review-vocab", id }); await toggleVocabToReview(activeCode, id); await refreshAfterWrite() })
+    startTransition(async () => {
+      try {
+        addOptimistic({ kind: "review-vocab", id })
+        await toggleVocabToReview(activeCode, id)
+        await refreshAfterWrite()
+      } catch {
+        toast("สลับคั่นหน้าทบทวนไม่สำเร็จ", { tone: "error" })
+      }
+    })
   }
 
   // เจาะเข้า list view ตามคอลเลกชัน — reset ตัวกรองแล้วตั้งค่าให้ตรงชั้นนั้น
@@ -555,6 +552,22 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
     return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
   }, [current])
 
+  // seed หน้าแรกโหลดไม่สำเร็จ (DB ล่มตอน render) — โชว์การ์ดเต็มหน้าแทน empty state หลอน ๆ
+  // (วางหลัง hooks ทั้งหมด — ลำดับ hook ไม่เปลี่ยน / seedFailed มาจาก server คงที่ตลอดชีวิต component)
+  if (seedFailed) {
+    return (
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4">
+        <div className="text-center max-w-sm rounded-2xl border border-dashed border-destructive/40 px-6 py-10">
+          <p className="text-sm font-semibold">โหลดคลังข้อมูลไม่สำเร็จ</p>
+          <p className="mt-1.5 text-xs text-muted-foreground">เชื่อมต่อฐานข้อมูลไม่ได้ในตอนนี้ ลองเข้าใหม่อีกครั้ง</p>
+          <button type="button" onClick={() => window.location.reload()} className="mt-4 text-sm font-medium text-primary hover:underline">
+            ลองใหม่
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="relative min-h-screen bg-background text-foreground overflow-x-hidden">
 
@@ -638,7 +651,7 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
           </button>
           <button
             type="button"
-            onClick={() => logout()}
+            onClick={() => logout().catch(() => toast("ออกจากระบบไม่สำเร็จ", { tone: "error" }))}
             aria-label="ออกจากระบบ"
             className="h-9 w-9 inline-flex items-center justify-center rounded-md text-zinc-300 hover:bg-white/10 hover:text-white transition-colors"
           >
@@ -680,32 +693,7 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
 
         {/* แถบ "ล่าสุด" — ข้อความที่เพิ่งกดฟัง กดซ้ำได้ทันที ตอบ core loop "ใช้ตอนคุยจริง" */}
         {viewMode === 'list' && recentPlayed.length > 0 && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scroll-faded">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 shrink-0">ล่าสุด</span>
-            {recentPlayed.map((r, i) => {
-              const l = LANG_BY_CODE[r.langCode]
-              return (
-                <button
-                  key={`${r.langCode}-${r.text}-${i}`}
-                  type="button"
-                  onClick={() => handleSpeak(r.text, { lang: r.langCode })}
-                  title={r.text}
-                  className="inline-flex items-center gap-1.5 shrink-0 text-xs font-medium px-2.5 py-1.5 rounded-full border border-border/60 bg-background hover:bg-muted text-foreground transition-colors"
-                >
-                  {l && <Flag cc={l.cc} className="h-3 w-3" />}
-                  <span className="truncate max-w-28">{r.text}</span>
-                </button>
-              )
-            })}
-            <button
-              type="button"
-              onClick={() => setRecentPlayed(EMPTY_RECENT)}
-              aria-label="ล้างรายการล่าสุด"
-              className="shrink-0 text-[10px] font-medium text-muted-foreground/60 hover:text-red-600 px-1.5"
-            >
-              ล้าง
-            </button>
-          </div>
+          <RecentPlayedBar items={recentPlayed} onSpeak={handleSpeak} onClear={() => setRecentPlayed(EMPTY_RECENT)} />
         )}
 
         {/* desktop: การ์ดซ้าย / ตัวเลือก+ปุ่มขวา (sticky) — มือถือ 1 คอลัมน์ (controls อยู่บน การ์ดล่าง) */}
@@ -747,51 +735,14 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
           </Card>
 
           {/* Quick Note / Scratchpad — ย่อได้ (ปิดเริ่มต้น) แปะโน้ตด่วนแล้วส่งไปเพิ่มเป็นประโยคได้ */}
-          <div className="bg-muted/30 p-3 sm:p-4 rounded-md border border-border/60">
-            <div className="flex items-center justify-between px-0.5">
-              <button
-                type="button"
-                onClick={() => setScratchpadOpen((o) => !o)}
-                aria-expanded={scratchpadOpen}
-                aria-controls="scratchpad-body"
-                className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground/90 uppercase tracking-wider hover:text-foreground transition-colors"
-              >
-                <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", !scratchpadOpen && "-rotate-90")} />
-                Quick Note
-                {scratchpad && !scratchpadOpen && (
-                  <span className="rounded-full bg-primary/15 text-primary px-1.5 py-0.5 text-[10px] font-semibold normal-case tracking-normal">มีโน้ต</span>
-                )}
-              </button>
-              {scratchpad && (
-                <button
-                  type="button"
-                  onClick={clearScratchpad}
-                  className="text-[10px] font-medium text-muted-foreground hover:text-red-600"
-                >
-                  ล้าง
-                </button>
-              )}
-            </div>
-            {scratchpadOpen && (
-              <div id="scratchpad-body" className="mt-2">
-                <Textarea
-                  placeholder="ก๊อปปี้ข้อความ หรือโน้ตแปะไว้ตรงนี้ด่วนๆ ก่อนได้เลย..."
-                  className="resize-none min-h-40 bg-background border-border/40 focus-visible:ring-1 text-sm rounded-xl p-3"
-                  value={scratchpad}
-                  onChange={(e) => setScratchpad(e.target.value)}
-                />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="w-full mt-2 rounded-xl h-9 text-sm gap-1.5"
-                  onClick={addFromScratchpad}
-                  disabled={!scratchpad.trim()}
-                >
-                  <Plus className="h-4 w-4" /> ส่งไปเพิ่มเป็นประโยค
-                </Button>
-              </div>
-            )}
-          </div>
+          <ScratchpadCard
+            open={scratchpadOpen}
+            onToggleOpen={() => setScratchpadOpen((o) => !o)}
+            value={scratchpad}
+            onChange={setScratchpad}
+            onSend={addFromScratchpad}
+            onClear={clearScratchpad}
+          />
 
           {/* toolbar: 2 แถว × 2 คอลัมน์ — sort|tag (บน), โปรด|ทบทวน (ล่าง) แบ่งซ้ายขวา */}
           <div className="flex flex-col gap-2">
@@ -886,26 +837,8 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
             </div>
           )}
 
-          {/* ผลฝึกพูดล่าสุด — โผล่ที่นี่แทน overlay ติดปุ่ม (กดปุ่มไมค์ในการ์ดแล้ผลจะมาแสดงตรงนี้) */}
-          {speakResult && speakMeta && (
-            <div className="rounded-md border border-border/60 bg-muted/30 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">ผลฝึกพูด</span>
-                <button type="button" onClick={() => setSpeakResult(null)} aria-label="ปิดผลฝึกพูด" className="text-muted-foreground hover:text-foreground leading-none">✕</button>
-              </div>
-              <p className="mt-1.5 text-sm text-foreground/85 leading-snug">{speakResult.target}</p>
-              <span className={cn('inline-block mt-2 text-xs font-semibold px-2 py-0.5 rounded-md', speakMeta.className)}>
-                {speakMeta.text} ({speakResult.score}%)
-              </span>
-              <p className="mt-1.5 text-[10px] text-muted-foreground/60">วัดความถูกต้องของคำที่พูด ไม่ใช่คุณภาพการออกเสียง</p>
-              {/* diff ระดับ unit: เขียว=ตรง, แดงขีด=พูดผิด/หาย, อำพัน=พูดเกิน */}
-              {speakResult.score < 100 && (
-                <p className="text-xs mt-2 leading-relaxed">
-                  <SpeakDiff diff={speakResult.diff} />
-                </p>
-              )}
-            </div>
-          )}
+          {/* ผลฝึกพูดล่าสุด — โผล่ที่นี่แทน overlay ติดปุ่ม (กดปุ่มไมค์ในการ์ดแล้วผลจะมาแสดงตรงนี้) */}
+          {speakResult && <SpeakResultPanel result={speakResult} onDismiss={() => setSpeakResult(null)} />}
           </aside>
 
           {/* การ์ดทางซ้าย */}
@@ -913,7 +846,14 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
             {/* คลังประโยค */}
             {activeList === 'sentences' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 items-start content-start gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
-              {isLoadingThisLang ? (
+              {langLoadFailed ? (
+                <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-destructive/40 col-span-full">
+                  <p className="text-sm text-muted-foreground">โหลดคลังประโยคภาษา {activeLang?.label} ไม่สำเร็จ</p>
+                  <button type="button" onClick={retryLangLoad} className="mt-2 text-sm font-medium text-primary hover:underline">
+                    ลองใหม่
+                  </button>
+                </div>
+              ) : isLoadingThisLang ? (
                 <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
                   <p className="text-sm text-muted-foreground animate-pulse">กำลังโหลดประโยค{activeLang?.label}...</p>
                 </div>
@@ -974,7 +914,14 @@ export default function RiPhSaApp({ seed, defaultLang }: { seed: LangData; defau
             {/* คลังคำศัพท์ */}
             {activeList === 'vocab' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 items-start content-start gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
-              {isLoadingThisLang ? (
+              {langLoadFailed ? (
+                <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-destructive/40 col-span-full">
+                  <p className="text-sm text-muted-foreground">โหลดคลังคำศัพท์ภาษา {activeLang?.label} ไม่สำเร็จ</p>
+                  <button type="button" onClick={retryLangLoad} className="mt-2 text-sm font-medium text-primary hover:underline">
+                    ลองใหม่
+                  </button>
+                </div>
+              ) : isLoadingThisLang ? (
                 <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
                   <p className="text-sm text-muted-foreground animate-pulse">กำลังโหลดคำศัพท์{activeLang?.label}...</p>
                 </div>
