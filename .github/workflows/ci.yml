@@ -1,0 +1,32 @@
+# CI — ตาข่ายก่อนขึ้น production (ทุก push ไป master = Vercel deploy ทันที)
+# เช็คสิ่งที่ build ผ่านไม่ได้การันตี: type รั่ว, lint พัง, เทสต์ fail
+# (ไม่รัน next build ซ้ำ — Vercel build ให้อยู่แล้ว และไม่ต้องการ env ใดๆ)
+
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
