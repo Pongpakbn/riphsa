@@ -13,6 +13,7 @@ import BookSpine from "@/components/BookSpine"
 type CollectionShelvesProps = {
   data: LangData
   accent?: string // oklch ของภาษาปัจจุบัน
+  searching?: boolean // true = มีคำค้นใต้มือ → ชั้นว่างคือ "ค้นไม่ตรง" ไม่ใช่ "ชั้นว่างตลอด"
   onDrillIn: (id: CollectionId) => void
   onSpineClick: (item: ShelfItem) => void
   onSpineRemove?: (item: ShelfItem) => void
@@ -27,7 +28,7 @@ const EMPTY_MESSAGE: Partial<Record<CollectionId, string>> = {
   "movie-quotes": "ยังไม่มีบทพูดจากหนัง — ติดแท็ก #movie-quote ที่รายการเพื่อส่งเข้าชั้นนี้",
 }
 
-export default function CollectionShelves({ data, accent, onDrillIn, onSpineClick, onSpineRemove }: CollectionShelvesProps) {
+export default function CollectionShelves({ data, accent, searching, onDrillIn, onSpineClick, onSpineRemove }: CollectionShelvesProps) {
   return (
     <section className="flex flex-col gap-6 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
       {COLLECTIONS.map((c) => {
@@ -56,7 +57,7 @@ export default function CollectionShelves({ data, accent, onDrillIn, onSpineClic
 
             {items.length === 0 ? (
               <div className="rounded-md border border-dashed border-foreground/15 px-4 py-6 text-xs text-muted-foreground">
-                {EMPTY_MESSAGE[c.id] ?? "ยังไม่มีรายการในชั้นนี้"}
+                {searching ? "ไม่มีรายการตรงกับคำค้นในชั้นนี้" : EMPTY_MESSAGE[c.id] ?? "ยังไม่มีรายการในชั้นนี้"}
               </div>
             ) : (
               <div className="flex gap-2 overflow-x-auto scrollbar-none pb-1">
@@ -64,7 +65,6 @@ export default function CollectionShelves({ data, accent, onDrillIn, onSpineClic
                   <BookSpine
                     key={`${it.kind}-${it.id}`}
                     item={it}
-                    accent={accent}
                     index={i}
                     onClick={() => onSpineClick(it)}
                     onRemove={c.id === "to-review" && onSpineRemove ? () => onSpineRemove(it) : undefined}

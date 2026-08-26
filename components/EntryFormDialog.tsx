@@ -221,7 +221,7 @@ export default function EntryFormDialog({
                 value={sentenceForm.category}
                 onValueChange={(v) => { if (typeof v === "string") setSentenceForm({ ...sentenceForm, category: v }) }}
               >
-                <SelectTrigger className="w-full h-9 text-sm">
+                <SelectTrigger className="w-full h-9 text-sm" aria-label="สถานการณ์">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>

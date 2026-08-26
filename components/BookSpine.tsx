@@ -1,7 +1,7 @@
 "use client"
 
 // กระเบื้อง "หน้าปก" แนวตั้งสำหรับชั้นหนังสือ — ตัวอย่างย่อของ 1 รายการ (vocab/sentence)
-// ออกแบบให้อ่านได้: ข้อความต่างประเทศแนวนอน + คำแปลไทยด้านล่าง + แถบ accent ซ้าย (เหมือนสีสันปก)
+// ออกแบบให้อ่านได้: ข้อความต่างประเทศแนวนอน + คำแปลไทยด้านล่าง
 // ความกว้างตามชนิด: ประโยคกว้างกว่า (w-48/56) กันข้อความยาวโดน clamp หนัก — คำใช้ w-32/36 เท่าเดิม
 // (ผลพลอยได้: ในชั้นที่ปนคำ+ประโยค เช่น to-review ขนาดต่างกันช่วยแยกชนิดให้เห็นด้วยตา)
 // คลิก = อ่านออกเสียง (ส่งขึ้น parent); ปุ่ม × (ถ้ามี) = เอาออกจากชั้น (เฉพาะ to-review)
@@ -12,7 +12,6 @@ import type { ShelfItem } from "@/lib/collections"
 
 type BookSpineProps = {
   item: ShelfItem
-  accent?: string // oklch; ไม่ส่ง → ใช้ var(--lang-accent)
   index: number
   onClick: () => void
   onRemove?: () => void
@@ -24,7 +23,7 @@ const KIND_META = {
   sentence: { icon: Quote, label: "ประโยค" },
 } as const
 
-export default function BookSpine({ item, accent, index, onClick, onRemove }: BookSpineProps) {
+export default function BookSpine({ item, index, onClick, onRemove }: BookSpineProps) {
   const kind = KIND_META[item.kind]
   const KindIcon = kind.icon
   return (
@@ -45,8 +44,6 @@ export default function BookSpine({ item, accent, index, onClick, onRemove }: Bo
         item.kind === "sentence" ? "w-48 sm:w-56" : "w-32 sm:w-36",
       )}
     >
-      {/* แถบ accent ด้านซ้าย (สีสันปก) */}
-      <div aria-hidden className="w-1.5 shrink-0" style={{ background: accent ?? "var(--lang-accent)" }} />
       {/* เนื้อกระดาษ */}
       <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-[0.05]" />
       {/* เนื้อหา */}
@@ -70,7 +67,7 @@ export default function BookSpine({ item, accent, index, onClick, onRemove }: Bo
             e.stopPropagation()
             onRemove()
           }}
-          className="absolute top-1 right-1 h-5 w-5 inline-flex items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground hover:bg-foreground/10 opacity-0 group-hover:opacity-100 transition-opacity"
+          className="absolute top-1 right-1 h-5 w-5 inline-flex items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground hover:bg-foreground/10 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:ring-2 focus-visible:ring-ring transition-opacity"
         >
           <X className="h-3 w-3" />
         </button>

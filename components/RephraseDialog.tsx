@@ -5,8 +5,8 @@
 // ตอบ "สื่อได้ถูกต้อง/เป็นธรรมชาติ" ของ reference tool — เห็นทางเลือกของวิธีพูดเดียวกัน
 
 import { useEffect, useRef, useState } from "react"
-import { Sparkles, Volume2, Plus, Check, Loader2, AlertCircle } from "lucide-react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Shuffle, Volume2, Plus, Check, Loader2, AlertCircle } from "lucide-react"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { rephrase, type RephraseAlt, type RephraseResult } from "@/lib/gemini"
 import { uid, nowISO } from "@/lib/data"
@@ -80,7 +80,8 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
     const budget = checkAiBudget()
     let run: Promise<RephraseResult | { error: string }>
     if (cached) {
-      run = Promise.resolve({ query: text, alts: cached })
+      // cache เสียรูป (valid JSON แต่ไม่ใช่ array) → ตัดทิ้งแทนที่จะปล่อยให้ render พัง
+      run = Promise.resolve({ query: text, alts: Array.isArray(cached) ? cached : [] })
     } else if (budget.ok) {
       recordAiCall()
       run = rephrase(text, thai, langCode)
@@ -122,8 +123,8 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
       <DialogContent className="sm:max-w-lg rounded-2xl max-w-[92vw]">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-(--lang-accent)" />
-            <h2 className="text-lg font-bold">พูดอีกแบบ</h2>
+            <Shuffle className="h-5 w-5 text-(--lang-accent)" />
+            <DialogTitle className="text-lg font-bold">พูดอีกแบบ</DialogTitle>
             <span className="text-xs text-muted-foreground">→ {langLabel}</span>
           </div>
           <p className="text-sm text-muted-foreground -mt-1">
@@ -151,7 +152,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
           )}
 
           {status === "done" && alts.map((alt, i) => (
-            <div key={i} className="rounded-xl border border-border/60 border-l-4 bg-muted/30 p-3" style={{ borderLeftColor: "var(--lang-accent)" }}>
+            <div key={i} className="rounded-xl border border-border/60 bg-muted/30 p-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   {alt.tone && (

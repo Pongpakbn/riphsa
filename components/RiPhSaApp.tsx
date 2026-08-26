@@ -15,7 +15,6 @@ import ReviewDialog from "@/components/ReviewDialog"
 import LookupDialog from "@/components/LookupDialog"
 import RephraseDialog from "@/components/RephraseDialog"
 import ManageDataDialog from "@/components/ManageDataDialog"
-import OnlineLookup from "@/components/OnlineLookup"
 import CollectionShelves from "@/components/CollectionShelves"
 import Pagination from "@/components/Pagination"
 import RecentPlayedBar, { type RecentPlayed } from "@/components/RecentPlayedBar"
@@ -214,7 +213,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   // Scratchpad ย่อได้ (ปิดเริ่มต้น — ไม่ให้กินพื้นที่เหนือเนื้อหาหลัก) + เปิด/ปิดโหมดทบทวน
   const [scratchpadOpen, setScratchpadOpen] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
-  const [lookupOpen, setLookupOpen] = useState(false) // dialog "แปลออนไลน์" (การกระทำหลัก)
+  const [lookupOpen, setLookupOpen] = useState(false) // dialog "หาคำแปล" (การกระทำหลัก)
   const [rephraseTarget, setRephraseTarget] = useState<Sentence | null>(null) // dialog "พูดอีกแบบ"
   const [manageDataOpen, setManageDataOpen] = useState(false) // dialog "จัดการข้อมูล" (import/export)
 
@@ -436,12 +435,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     setViewMode('list')
   }
 
-  // คำที่เคยค้น (chip "ล่าสุด") → ตั้งคำค้น + ภาษา ให้ตรง แล้ว OnlineLookup จะถูก remount + โหลด cache เอง
-  const pickRecent = useCallback((q: string, langCode: string) => {
-    setActiveCode(langCode)
-    setSearchQuery(q)
-  }, [])
-
   // ฟังก์ชันระบบอ่านออกเสียง (TTS) — cancel เสียงเดิมก่อนเริ่มใหม่ + เลือก voice ตามภาษาที่เลือก
   const handleSpeak = useCallback((text: string, opts?: { rate?: number; lang?: string }) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return
@@ -612,16 +605,16 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
               className="w-full h-9 rounded-md bg-white/10 border-white/15 text-zinc-100 placeholder:text-zinc-400 focus-visible:border-white/30 focus-visible:ring-white/20"
             />
           </div>
-          {/* แปลออนไลน์ (AI) — การกระทำหลักของ reference tool: เปิดได้ตลอด ไม่ต้องรอค้นคลังไม่เจอ */}
+          {/* หาคำแปล (AI) — การกระทำหลักของ reference tool: เปิดได้ตลอด ไม่ต้องรอค้นคลังไม่เจอ */}
           <button
             type="button"
             onClick={() => setLookupOpen(true)}
             title="แปล/หาประโยคใหม่ด้วย AI (Gemini)"
-            aria-label="แปลออนไลน์"
+            aria-label="หาคำแปล"
             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white/10 border border-white/15 px-2.5 sm:px-3 text-zinc-200 hover:bg-white/15 hover:text-white transition-colors shrink-0"
           >
             <Sparkles className="h-4 w-4" />
-            <span className="hidden sm:inline text-xs font-medium">แปลออนไลน์</span>
+            <span className="hidden sm:inline text-xs font-medium">หาคำแปล</span>
           </button>
           {/* spacer ดันกลุ่มขวา (lang/toggle/logout) ชิดขวาบน desktop — ซ่อนมือถือ */}
           <div className="hidden sm:block sm:flex-1" />
@@ -910,7 +903,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                 <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
                   <p className="text-sm text-muted-foreground animate-pulse">กำลังโหลดประโยค{activeLang?.label}...</p>
                 </div>
-              ) : current.sentences.length === 0 ? (
+              ) : !q && current.sentences.length === 0 ? (
                 <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
                   <p className="text-sm text-muted-foreground">
                     ยังไม่มีประโยคภาษา {activeLang && <Flag cc={activeLang.cc} className="mx-0.5" />} {activeLang?.label}
@@ -929,17 +922,16 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                     ไม่พบประโยคที่ตรงกับ “{searchQuery}”
                   </p>
                   {searchQuery.trim() && (
-                    <OnlineLookup
-                      key={`sentence-${activeCode}-${searchQuery.trim()}`}
-                      query={searchQuery.trim()}
-                      langCode={activeCode}
-                      langLabel={activeLang?.label ?? ''}
-                      mode="sentence"
-                      onSpeak={handleSpeak}
-                      onSaveVocab={saveVocab}
-                      onSaveSentence={saveSentence}
-                      onPickRecent={pickRecent}
-                    />
+                    <div className="flex justify-center">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="rounded-xl gap-1.5"
+                        onClick={() => setLookupOpen(true)}
+                      >
+                        <Sparkles className="h-4 w-4 text-(--lang-accent)" /> หาคำแปลเลย
+                      </Button>
+                    </div>
                   )}
                 </div>
               ) : (
@@ -978,7 +970,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                 <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
                   <p className="text-sm text-muted-foreground animate-pulse">กำลังโหลดคำศัพท์{activeLang?.label}...</p>
                 </div>
-              ) : current.vocab.length === 0 ? (
+              ) : !q && current.vocab.length === 0 ? (
                 <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
                   <p className="text-sm text-muted-foreground">
                     ยังไม่มีคำศัพท์ภาษา {activeLang && <Flag cc={activeLang.cc} className="mx-0.5" />} {activeLang?.label}
@@ -997,17 +989,16 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                     ไม่พบคำศัพท์ที่ตรงกับ “{searchQuery}”
                   </p>
                   {searchQuery.trim() && (
-                    <OnlineLookup
-                      key={`vocab-${activeCode}-${searchQuery.trim()}`}
-                      query={searchQuery.trim()}
-                      langCode={activeCode}
-                      langLabel={activeLang?.label ?? ''}
-                      mode="word"
-                      onSpeak={handleSpeak}
-                      onSaveVocab={saveVocab}
-                      onSaveSentence={saveSentence}
-                      onPickRecent={pickRecent}
-                    />
+                    <div className="flex justify-center">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="rounded-xl gap-1.5"
+                        onClick={() => setLookupOpen(true)}
+                      >
+                        <Sparkles className="h-4 w-4 text-(--lang-accent)" /> หาคำแปลเลย
+                      </Button>
+                    </div>
                   )}
                 </div>
               ) : (
@@ -1033,10 +1024,26 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             <Pagination current={activePaged.current} pageCount={activePaged.pageCount} onPageChange={setPage} />
           </section>
         </div>
+        ) : q && shelvesData.sentences.length === 0 && shelvesData.vocab.length === 0 ? (
+          // ค้นไม่ตรงเลยทุกชั้น → เหลือแค่การ์ดแนะนำหาคำแปล (dialog prefill คำเดิมแล้วค้นให้ทันที)
+          <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/15 text-center space-y-4">
+            <p className="text-sm text-muted-foreground">
+              ไม่พบ “{searchQuery}” ในคลังของภาษา{activeLang?.label ?? ''}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-xl gap-1.5"
+              onClick={() => setLookupOpen(true)}
+            >
+              <Sparkles className="h-4 w-4 text-(--lang-accent)" /> หาคำแปลเลย
+            </Button>
+          </div>
         ) : (
           <CollectionShelves
             data={shelvesData}
             accent={activeLang?.accent}
+            searching={!!q}
             onDrillIn={drillIntoCollection}
             onSpineClick={(item: ShelfItem) => handleSpeak(item.primary)}
             onSpineRemove={(item: ShelfItem) => (item.kind === 'sentence' ? toggleSentenceReview(item.id) : toggleVocabReview(item.id))}
@@ -1083,7 +1090,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         onSpeak={handleSpeak}
       />
 
-      {/* แปลออนไลน์ (AI) — เปิดได้ตลอดจากปุ่มใน header; prefill ด้วยคำค้นปัจจุบัน */}
+      {/* หาคำแปล (AI) — เปิดได้ตลอดจากปุ่มใน header; prefill ด้วยคำค้นปัจจุบัน */}
       <LookupDialog
         open={lookupOpen}
         onOpenChange={setLookupOpen}

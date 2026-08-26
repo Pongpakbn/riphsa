@@ -7,7 +7,7 @@
 
 import { useState } from "react"
 import { Volume2, ChevronLeft, ChevronRight, Eye, RotateCcw, GraduationCap, Star, Bookmark } from "lucide-react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import SpeakButton from "@/components/SpeakButton"
 import { cn } from "@/lib/utils"
@@ -120,7 +120,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-2">
               <GraduationCap className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-bold">ทบทวน{langLabel ? ` ${langLabel}` : ""}</h2>
+              <DialogTitle className="text-lg font-bold">ทบทวน{langLabel ? ` ${langLabel}` : ""}</DialogTitle>
             </div>
             <p className="text-sm text-muted-foreground -mt-2">
               พลิกการ์ดจากคำแปล → ทายในใจ → เฉลยแล้วฝึกออกเสียง เลือกขอบเขตที่จะทบทวนได้
@@ -235,7 +235,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
               <GraduationCap className="h-7 w-7 text-(--lang-accent)" />
             </div>
             <div>
-              <h2 className="text-lg font-bold">ทบทวนครบแล้ว!</h2>
+              <DialogTitle className="text-lg font-bold">ทบทวนครบแล้ว!</DialogTitle>
               <p className="text-sm text-muted-foreground">ทบทวนไป {deck.length} รายการในภาษา{langLabel}</p>
             </div>
             <Button variant="outline" className="w-full rounded-xl" onClick={reset}>

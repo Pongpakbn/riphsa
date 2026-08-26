@@ -3,7 +3,7 @@
 // component "การ์ดประโยค" — แสดงประโยค 1 ประโยคพร้อมคำแปล/โน้ต/แท็ก + ปุ่ม ดาว/อ่านเสียง/พูดตาม/แก้/ลบ
 // (บทเรียน: รับค่าผ่าน props + เรียก callback กลับไปยัง parent แทนการจัดการ state เอง)
 
-import { Volume2, Pencil, Trash2, MoreVertical, Star, Bookmark, Copy, Sparkles } from 'lucide-react'
+import { Volume2, Pencil, Trash2, MoreVertical, Star, Bookmark, Copy, Shuffle } from 'lucide-react'
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@/components/ui/menu"
@@ -141,7 +141,7 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
                 </MenuItem>
                 {onRephrase && (
                   <MenuItem onClick={() => onRephrase(item)} className="text-muted-foreground">
-                    <Sparkles className="h-4 w-4" /> พูดอีกแบบ
+                    <Shuffle className="h-4 w-4" /> พูดอีกแบบ
                   </MenuItem>
                 )}
                 <MenuItem onClick={() => onEdit(item)} className="text-muted-foreground">

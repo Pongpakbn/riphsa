@@ -90,8 +90,8 @@ export const COLLECTIONS: Collection[] = [
   },
   {
     id: "online",
-    label: "คำที่ค้นออนไลน์",
-    subtitle: "Online lookups",
+    label: "เพิ่งแปลไว้",
+    subtitle: "Recently translated",
     select: (d) => [
       ...d.sentences.filter((s) => hasTag(s, "online")).map(fromSentence),
       ...d.vocab.filter((v) => hasTag(v, "online")).map(fromVocab),

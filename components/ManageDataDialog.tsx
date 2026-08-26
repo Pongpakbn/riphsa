@@ -6,7 +6,7 @@
 
 import { useRef, useState } from "react"
 import { Database, Download, Upload, Loader2 } from "lucide-react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { exportAllCorpus, importCorpus } from "@/lib/db/actions"
 import { toast } from "@/lib/toast"
@@ -73,7 +73,7 @@ export default function ManageDataDialog({ open, onOpenChange, onImported }: Man
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2">
             <Database className="h-5 w-5 text-primary" />
-            <h2 className="text-lg font-bold">จัดการข้อมูล</h2>
+            <DialogTitle className="text-lg font-bold">จัดการข้อมูล</DialogTitle>
           </div>
           <p className="text-sm text-muted-foreground -mt-2">สำรองหรือย้ายคลังคำ/ประโยคเป็นไฟล์ JSON</p>
 
