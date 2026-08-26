@@ -33,10 +33,12 @@ function failStateFor(key: string): FailState {
   return st
 }
 
-// key ของ rate limit — IP จาก proxy header ตัวแรก (dev ในเครื่องไม่มี header → 'local')
+// key ของ rate limit — เอา XFF ตัวสุดท้าย (ตัวที่ platform proxy append ท้าย ปลอมยากกว่าตัวหน้า
+// ที่ client ใส่มาเองได้; dev ในเครื่องไม่มี header → 'local')
 async function rateLimitKey(): Promise<string> {
   const fwd = (await headers()).get('x-forwarded-for')
-  return fwd?.split(',')[0]?.trim() || 'local'
+  const parts = fwd?.split(',').map((s) => s.trim()).filter(Boolean)
+  return parts?.[parts.length - 1] ?? 'local'
 }
 
 // `from` ต้องเป็น path ภายในเท่านั้น — กัน open redirect (redirect() ของ Next ตาม absolute URL ภายนอกได้)

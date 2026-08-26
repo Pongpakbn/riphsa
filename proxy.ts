@@ -15,7 +15,13 @@ export async function proxy(request: NextRequest) {
   }
 
   const secret = process.env.APP_PASSWORD
-  if (!secret) return NextResponse.next() // ไม่ตั้งรหัส → ไม่ล็อก (dev)
+  if (!secret) {
+    // dev ไม่ตั้งรหัส → ไม่ล็อก; production ไม่ตั้ง → fail-closed (503) กันเปิดทั้งแอปโดยไม่ตั้งใจ
+    if (process.env.NODE_ENV === 'production') {
+      return new NextResponse('APP_PASSWORD not set — deployment is locked', { status: 503 })
+    }
+    return NextResponse.next()
+  }
 
   const token = request.cookies.get(COOKIE_NAME)?.value
   if (await verifyToken(token, secret)) {

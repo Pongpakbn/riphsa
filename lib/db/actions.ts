@@ -15,7 +15,11 @@ import { sentences, vocab } from './schema'
 import { getLangCorpusStrict, getAllCorpusStrict } from './queries'
 import { assertAuthed } from '@/lib/auth-guard'
 import { LIMIT, cleanStr, assertKey, safeToDate, sanitizeSentence, sanitizeVocab } from './validate'
+import { LANGUAGES } from '@/lib/languages'
 import type { LangData, Sentence, Vocab } from '@/lib/types'
+
+// เขียน/อ่าน DB ได้เฉพาะภาษาที่แอปรู้จัก — กัน import มุดสร้าง lang partition กวนๆ (regex อย่างเดียวไม่พอ)
+const LANG_CODES = new Set(LANGUAGES.map((l) => l.code))
 
 // ---- helper: type แอป → row DB (createdAt string → Date) ----
 // หมายเหตุ: upsert ใช้ UPDATE .set() ที่จงใจไม่รวม favorite/toReview/createdAt — เพื่อ preserve ค่าเดิมตอนแก้เนื้อหา
@@ -80,17 +84,24 @@ function keyOrThrow(field: string, v: string, max: number): string {
   return clean
 }
 
+// lang เฉพาะ: ผ่าน key validation + ต้องอยู่ใน LANG_CODES เท่านั้น
+function langOrThrow(v: string): string {
+  const lc = keyOrThrow('lang', v, LIMIT.lang)
+  if (!LANG_CODES.has(lc)) throw new Error('ภาษาไม่ถูกต้อง')
+  return lc
+}
+
 // upsert: มี id อยู่ → update, ไม่มี → insert (เช็คด้วย composite key lang+id)
 export async function upsertSentence(lang: string, s: Sentence) {
   await assertAuthed()
-  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const lc = langOrThrow(lang)
   await _upsertSentence(lc, s)
   revalidatePath('/')
 }
 
 export async function deleteSentence(lang: string, id: string) {
   await assertAuthed()
-  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const lc = langOrThrow(lang)
   const cid = keyOrThrow('id', id, LIMIT.id)
   const db = getDb()
   await db.delete(sentences).where(and(eq(sentences.lang, lc), eq(sentences.id, cid)))
@@ -119,14 +130,14 @@ async function _upsertVocab(lang: string, v: Vocab) {
 
 export async function upsertVocab(lang: string, v: Vocab) {
   await assertAuthed()
-  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const lc = langOrThrow(lang)
   await _upsertVocab(lc, v)
   revalidatePath('/')
 }
 
 export async function deleteVocab(lang: string, id: string) {
   await assertAuthed()
-  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const lc = langOrThrow(lang)
   const cid = keyOrThrow('id', id, LIMIT.id)
   const db = getDb()
   await db.delete(vocab).where(and(eq(vocab.lang, lc), eq(vocab.id, cid)))
@@ -138,7 +149,7 @@ export async function deleteVocab(lang: string, id: string) {
 // (แถวไม่มีอยู่ = update 0 แถว = no-op ให้ผลเหมือนเดิม)
 export async function toggleSentenceFavorite(lang: string, id: string) {
   await assertAuthed()
-  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const lc = langOrThrow(lang)
   const cid = keyOrThrow('id', id, LIMIT.id)
   const db = getDb()
   await db
@@ -150,7 +161,7 @@ export async function toggleSentenceFavorite(lang: string, id: string) {
 
 export async function toggleVocabFavorite(lang: string, id: string) {
   await assertAuthed()
-  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const lc = langOrThrow(lang)
   const cid = keyOrThrow('id', id, LIMIT.id)
   const db = getDb()
   await db
@@ -163,7 +174,7 @@ export async function toggleVocabFavorite(lang: string, id: string) {
 // ---- to-review toggle ----
 export async function toggleSentenceToReview(lang: string, id: string) {
   await assertAuthed()
-  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const lc = langOrThrow(lang)
   const cid = keyOrThrow('id', id, LIMIT.id)
   const db = getDb()
   await db
@@ -175,7 +186,7 @@ export async function toggleSentenceToReview(lang: string, id: string) {
 
 export async function toggleVocabToReview(lang: string, id: string) {
   await assertAuthed()
-  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const lc = langOrThrow(lang)
   const cid = keyOrThrow('id', id, LIMIT.id)
   const db = getDb()
   await db
@@ -191,7 +202,7 @@ export async function toggleVocabToReview(lang: string, id: string) {
 // ใช้แบบ strict (ไม่กลืน error) — ให้ client แยก "คลังว่าง" ออกจาก "โหลดไม่สำเร็จ" แล้วโชว์ปุ่มลองใหม่
 export async function loadLangCorpus(lang: string): Promise<LangData> {
   await assertAuthed()
-  const lc = keyOrThrow('lang', lang, LIMIT.lang)
+  const lc = langOrThrow(lang)
   return getLangCorpusStrict(lc)
 }
 
@@ -219,6 +230,7 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
   const sItems: { lang: string; s: Sentence }[] = []
   const vItems: { lang: string; v: Vocab }[] = []
 
+  let overflow = false
   for (const [lang, langData] of Object.entries(data)) {
     const lc = cleanStr(lang, LIMIT.lang)
     try {
@@ -226,12 +238,21 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
     } catch {
       continue // ข้าม key ที่ไม่ใช่รหัสภาษาที่ถูกต้อง
     }
+    if (!LANG_CODES.has(lc)) continue // ข้ามภาษาที่แอปไม่รู้จัก — ไม่ให้ไฟล์ทั้งก้อนพังเพราะ lang เดียว
     const ld = (langData ?? {}) as { sentences?: unknown[]; vocab?: unknown[] }
-    if (Array.isArray(ld.sentences)) for (const s of ld.sentences) sItems.push({ lang: lc, s: s as Sentence })
-    if (Array.isArray(ld.vocab)) for (const v of ld.vocab) vItems.push({ lang: lc, v: v as Vocab })
+    // นับระหว่างเดิน — เลิกสะสมทันทีพอถึงเพดาน (กัน payload ยักษ์สะสม array ก่อนค่อยเช็ค)
+    if (Array.isArray(ld.sentences)) for (const s of ld.sentences) {
+      if (sItems.length + vItems.length >= IMPORT_MAX_ITEMS) { overflow = true; break }
+      sItems.push({ lang: lc, s: s as Sentence })
+    }
+    if (!overflow && Array.isArray(ld.vocab)) for (const v of ld.vocab) {
+      if (sItems.length + vItems.length >= IMPORT_MAX_ITEMS) { overflow = true; break }
+      vItems.push({ lang: lc, v: v as Vocab })
+    }
+    if (overflow) break
   }
 
-  if (sItems.length + vItems.length > IMPORT_MAX_ITEMS) {
+  if (overflow || sItems.length + vItems.length > IMPORT_MAX_ITEMS) {
     throw new Error(`จำนวนรายการเกิน ${IMPORT_MAX_ITEMS} — แบ่งไฟล์ให้เล็กลง`)
   }
 
@@ -267,62 +288,56 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
   vClean.forEach((x) => langsSet.add(x.lang))
 
   // แทรกทีละ chunk ด้วย ON CONFLICT (lang,id) DO UPDATE — เจอของเดิมแก้เฉพาะเนื้อหา ไม่แตะ favorite/toReview/createdAt
-  // chunk ล้ม (เช่น มีแถวหนึ่งพังในระดับ DB) → ถอยไปเล่น per-item ด้วย _upsert* เพื่อให้แถวที่ดีผ่านได้
-  // (fallback วิ่งทีละกลุ่มเล็ก concurrency 12 กันยิง Neon พร้อมกันเยอะเกิน — กลับมาเหมือนพฤติกรรมเดิม)
+  // chunk ล้ม (เช่น มีแถวหนึ่งพังในระดับ DB) → bisect: แบ่งครึ่งลงไปจนเหลือแถวเดียว (แถวเดียวที่ล้ม = ตัดทิ้ง)
+  // เร็วกว่า per-item มากบน Neon HTTP: 1 แถวเสียใน chunk 200 ≈ 8 bulk statements แทน 200×2 round trips
   const db = getDb()
-  const runChunked = async <T,>(items: T[], fn: (x: T) => Promise<void>): Promise<number> => {
-    const CONCURRENCY = 12
-    let ok = 0
-    for (let i = 0; i < items.length; i += CONCURRENCY) {
-      const settled = await Promise.allSettled(items.slice(i, i + CONCURRENCY).map((x) => fn(x)))
-      ok += settled.filter((r) => r.status === 'fulfilled').length
+  const bisectInsert = async <T,>(items: T[], bulk: (rows: T[]) => Promise<void>): Promise<number> => {
+    if (items.length === 0) return 0
+    try {
+      await bulk(items)
+      return items.length
+    } catch {
+      if (items.length === 1) return 0 // แถวเดียวก็ล้ม → ข้อมูลแถวนี้เสีย ตัดทิ้ง
+      const mid = Math.floor(items.length / 2)
+      return (await bisectInsert(items.slice(0, mid), bulk)) + (await bisectInsert(items.slice(mid), bulk))
     }
-    return ok
+  }
+
+  const sBulk = async (slice: { lang: string; s: Sentence }[]) => {
+    await db.insert(sentences).values(slice.map((x) => sentenceToRow(x.lang, x.s))).onConflictDoUpdate({
+      target: [sentences.lang, sentences.id],
+      set: {
+        sentence: sql`excluded.sentence`,
+        reading: sql`excluded.reading`,
+        thai: sql`excluded.thai`,
+        note: sql`excluded.note`,
+        category: sql`excluded.category`,
+        tags: sql`excluded.tags`,
+        // ไม่ set favorite/toReview/createdAt — preserve ของเดิม (ตามพฤติกรรม _upsertSentence เดิม)
+      },
+    })
+  }
+  const vBulk = async (slice: { lang: string; v: Vocab }[]) => {
+    await db.insert(vocab).values(slice.map((x) => vocabToRow(x.lang, x.v))).onConflictDoUpdate({
+      target: [vocab.lang, vocab.id],
+      set: {
+        word: sql`excluded.word`,
+        reading: sql`excluded.reading`,
+        pos: sql`excluded.pos`,
+        thai: sql`excluded.thai`,
+        example: sql`excluded.example`,
+        tags: sql`excluded.tags`,
+      },
+    })
   }
 
   let sOk = 0
   for (let i = 0; i < sClean.length; i += IMPORT_CHUNK) {
-    const slice = sClean.slice(i, i + IMPORT_CHUNK)
-    const rows = slice.map((x) => sentenceToRow(x.lang, x.s))
-    try {
-      await db.insert(sentences).values(rows).onConflictDoUpdate({
-        target: [sentences.lang, sentences.id],
-        set: {
-          sentence: sql`excluded.sentence`,
-          reading: sql`excluded.reading`,
-          thai: sql`excluded.thai`,
-          note: sql`excluded.note`,
-          category: sql`excluded.category`,
-          tags: sql`excluded.tags`,
-          // ไม่ set favorite/toReview/createdAt — preserve ของเดิม (ตามพฤติกรรม _upsertSentence เดิม)
-        },
-      })
-      sOk += rows.length
-    } catch {
-      sOk += await runChunked(slice, (x) => _upsertSentence(x.lang, x.s))
-    }
+    sOk += await bisectInsert(sClean.slice(i, i + IMPORT_CHUNK), sBulk)
   }
-
   let vOk = 0
   for (let i = 0; i < vClean.length; i += IMPORT_CHUNK) {
-    const slice = vClean.slice(i, i + IMPORT_CHUNK)
-    const rows = slice.map((x) => vocabToRow(x.lang, x.v))
-    try {
-      await db.insert(vocab).values(rows).onConflictDoUpdate({
-        target: [vocab.lang, vocab.id],
-        set: {
-          word: sql`excluded.word`,
-          reading: sql`excluded.reading`,
-          pos: sql`excluded.pos`,
-          thai: sql`excluded.thai`,
-          example: sql`excluded.example`,
-          tags: sql`excluded.tags`,
-        },
-      })
-      vOk += rows.length
-    } catch {
-      vOk += await runChunked(slice, (x) => _upsertVocab(x.lang, x.v))
-    }
+    vOk += await bisectInsert(vClean.slice(i, i + IMPORT_CHUNK), vBulk)
   }
 
   revalidatePath('/')

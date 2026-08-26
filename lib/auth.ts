@@ -4,6 +4,9 @@
 // flow: ผู้ใช้กรอกรหัส → login action เช็คกับ APP_PASSWORD → ถ้าถูก set cookie ค่า = HMAC('riphsa-v1', APP_PASSWORD)
 //       proxy ทุก request จะ verify cookie นี้ → ถ้าไม่ตรง redirect ไป /login
 // ค่า cookie เป็น HMAC ของ fixed payload (ไม่ใช่รหัสผ่านตรงๆ) → กันอ่าน/ปลอมง่าย
+//
+// tradeoff ที่รู้และยอมรับ (single-user app): token ไม่มีวันหมดอายุและไม่มี per-session identity —
+// login กี่ครั้งก็ได้ token เดิม ยกเลิกทุก session ทางเดียวคือเปลี่ยน APP_PASSWORD (HMAC key เปลี่ยน = token เก่าตายทั้งหมด)
 
 export const COOKIE_NAME = 'riphsa-auth'
 const PAYLOAD = 'riphsa-v1'

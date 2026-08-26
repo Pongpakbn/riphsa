@@ -43,7 +43,7 @@ export function checkAiBudget(): Outcome {
     return { ok: false, message: `ใช้เร็วเกินไป — พักประมาณ ${wait} วินาทีแล้วลองใหม่` }
   }
   if (all.length >= MAX_PER_DAY) {
-    return { ok: false, message: 'ใช้งาน AI เยอะมากวันนี้ — ลองใหม่พรุ่งนี้ หรือใช้คลังที่มีอยู่' }
+    return { ok: false, message: 'วันนี้ใช้งานเยอะมากแล้ว — ลองใหม่พรุ่งนี้ หรือใช้คลังที่มีอยู่' }
   }
   return { ok: true }
 }

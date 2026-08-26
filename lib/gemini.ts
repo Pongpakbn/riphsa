@@ -124,7 +124,10 @@ function clamp(v: unknown, max: number): string {
 // blockedMsg = ข้อความตอนโดน safety block (ต่างกันตาม action: "คำค้นนี้..." / "ประโยคนี้...")
 async function callGemini(body: unknown, blockedMsg: string): Promise<{ data: unknown } | { error: string }> {
   const key = process.env.GEMINI_API_KEY
-  if (!key) return { error: 'ยังไม่ได้ตั้งค่าคีย์ Gemini (GEMINI_API_KEY) — ดูใน .env.example' }
+  if (!key) {
+    console.error('[gemini] GEMINI_API_KEY ไม่ได้ตั้ง — ดูใน .env.example')
+    return { error: 'ระบบแปลยังไม่พร้อมใช้งาน — ลองอีกครั้งภายหลัง' }
+  }
 
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
@@ -137,20 +140,23 @@ async function callGemini(body: unknown, blockedMsg: string): Promise<{ data: un
       signal: ctrl.signal,
     })
   } catch {
-    return { error: 'การเชื่อมต่อ Gemini ไม่สำเร็จ (เน็ต/หมดเวลา) — ลองอีกครั้ง' }
+    return { error: 'การเชื่อมต่อไม่สำเร็จ (เน็ต/หมดเวลา) — ลองอีกครั้ง' }
   } finally {
     clearTimeout(timer)
   }
 
-  if (res.status === 429) return { error: 'เกินโควต้า Gemini ช้าๆ หน่อยแล้วลองใหม่ (รอสักครู่)' }
-  if (res.status === 401 || res.status === 403) return { error: 'คีย์ Gemini ไม่ถูกต้อง — ตรวจ GEMINI_API_KEY' }
-  if (!res.ok) return { error: `เซิร์ฟเวอร์ Gemini ตอบ HTTP ${res.status}` }
+  if (res.status === 429) return { error: 'ระบบยุ่งอยู่ ช้าๆ หน่อยแล้วลองใหม่ (รอสักครู่)' }
+  if (res.status === 401 || res.status === 403) {
+    console.error('[gemini] API key ถูกปฏิเสธ (401/403) — ตรวจ GEMINI_API_KEY')
+    return { error: 'ระบบแปลยังไม่พร้อมใช้งาน — ลองอีกครั้งภายหลัง' }
+  }
+  if (!res.ok) return { error: `เซิร์ฟเวอร์ตอบ HTTP ${res.status}` }
 
   let json: unknown
   try {
     json = await res.json()
   } catch {
-    return { error: 'รูปแบบผลลัพธ์จาก Gemini ไม่ถูกต้อง — ลองใหม่' }
+    return { error: 'รูปแบบผลลัพธ์ไม่ถูกต้อง — ลองใหม่' }
   }
 
   const data = json as {
@@ -166,7 +172,7 @@ async function callGemini(body: unknown, blockedMsg: string): Promise<{ data: un
   }
 
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text
-  if (!text) return { error: 'Gemini ไม่คืนผลลัพธ์ — ลองใหม่อีกครั้ง' }
+  if (!text) return { error: 'ไม่ได้รับผลลัพธ์ — ลองใหม่อีกครั้ง' }
 
   try {
     return { data: JSON.parse(text) }
@@ -351,7 +357,7 @@ export async function rephrase(
   const lang = LANG_BY_CODE[code]
   const body = {
     systemInstruction: { parts: [{ text: REPHRASE_SYSTEM_PROMPT }] },
-    contents: [{ role: 'user', parts: [{ text: rephraseUserPrompt(lang.label, code, t, String(thai ?? '')) }] }],
+    contents: [{ role: 'user', parts: [{ text: rephraseUserPrompt(lang.label, code, t, String(thai ?? '').slice(0, LIMIT.thai)) }] }],
     generationConfig: {
       temperature: 0.5,
       maxOutputTokens: 1024,

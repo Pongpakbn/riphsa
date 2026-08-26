@@ -9,6 +9,11 @@ on:
     branches: [master]
   pull_request:
 
+# push รัวๆ → เอา run ล่าสุดเป็นหลัก ยกเลิก run เก่าที่ยังค้าง
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
