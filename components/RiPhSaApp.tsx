@@ -1,10 +1,10 @@
 "use client"
 
-import { useCallback, useState, useTransition, useOptimistic, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useState, useEffect, useMemo } from 'react'
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Plus, Search, Star, LogOut, GraduationCap, Tags, Bookmark, Sparkles, Database, X } from 'lucide-react'
+import { Plus, Search, Star, LogOut, GraduationCap, Tags, Bookmark, Languages, Database, X } from 'lucide-react'
 import SentenceCard from "@/components/SentenceCard"
 import VocabCard from "@/components/VocabCard"
 import ThemeToggle from "@/components/ThemeToggle"
@@ -20,23 +20,19 @@ import Pagination from "@/components/Pagination"
 import RecentPlayedBar, { type RecentPlayed } from "@/components/RecentPlayedBar"
 import ScratchpadCard from "@/components/ScratchpadCard"
 import SpeakResultPanel from "@/components/SpeakResultPanel"
-import { type CollectionId, type ShelfItem } from "@/lib/collections"
+import VaultListState from "@/components/VaultListState"
 import { SpeakResultContext, type SpeakResult } from "@/components/SpeakButton"
 import { VoiceInput } from "@/components/VoiceInput"
+import { type CollectionId, type ShelfItem } from "@/lib/collections"
 import { cn, searchNorm } from "@/lib/utils"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { useDebounced } from "@/lib/use-debounced"
+import { useLangCorpus } from "@/lib/use-lang-corpus"
+import { useCorpusWrites } from "@/lib/use-corpus-writes"
 import { toast } from "@/lib/toast"
 import type { Sentence, Vocab, LangData } from "@/lib/types"
 import { LANGUAGES, LANG_BY_CODE, SCENARIOS, SCENARIO_BY_ID } from "@/lib/languages"
 import { normalizeLangData } from "@/lib/data"
-import {
-  upsertSentence, deleteSentence as deleteSentenceAction,
-  upsertVocab, deleteVocab as deleteVocabAction,
-  toggleSentenceFavorite, toggleVocabFavorite,
-  toggleSentenceToReview, toggleVocabToReview,
-  loadLangCorpus,
-} from "@/lib/db/actions"
 import { logout } from "@/app/login/actions"
 
 // ชนิดข้อมูล (Sentence, Vocab, LangData) อยู่ใน lib/types.ts — import มาใช้ร่วมกับ component
@@ -82,46 +78,35 @@ const EMPTY_RECENT: RecentPlayed[] = []
 
 // คลังทั้งหมด (seed + ของที่ผู้ใช้เพิ่ม) อยู่ใน DB — Server Component (app/page.tsx) อ่านแล้วส่งเข้ามาเป็น prop `seed`
 // การเขียน (เพิ่ม/แก้/ลบ/โปรด/import) ผ่าน Server Actions (lib/db/actions.ts) → DB → revalidatePath ทำให้ seed refresh
-// ระหว่างรอ server ใช้ useOptimistic แสดงผลลัพธ์ทันที → UI ไม่กระตุก
+// ระหว่างรอ server ใช้ useOptimistic แสดงผลลัพธ์ทันที (ชั้น optimistic อยู่ที่ lib/use-corpus-writes.ts)
 
 // key สำหรับเก็บโน้ตด่วน (scratchpad) แยกจากคลังข้อมูล (เก็บใน browser เฉพาะที่)
 const SCRATCHPAD_KEY = 'riphsa:scratchpad'
+// cap ความยาวโน้ตด่วน — key เดียวใน localStorage ที่ไม่มีขอบเขต กันวางข้อความยักษ์จนบวม
+const SCRATCHPAD_MAX = 10_000
 
-// operation ที่ apply ลง optimistic state ทันที (ก่อน server ตอบ) — แต่ละชนิด map กับ Server Action ตัวหนึ่ง
-type OptimisticOp =
-  | { kind: "upsert-sentence"; item: Sentence }
-  | { kind: "upsert-vocab"; item: Vocab }
-  | { kind: "delete-sentence"; id: string }
-  | { kind: "delete-vocab"; id: string }
-  | { kind: "fav-sentence"; id: string }
-  | { kind: "fav-vocab"; id: string }
-  | { kind: "review-sentence"; id: string }
-  | { kind: "review-vocab"; id: string }
-
-// reducer สำหรับ useOptimistic — ปรับ LangData ของภาษาที่กำลังดูอยู่ (single lang) ไม่แก้ state เดิม
-function applyOptimistic(state: LangData, op: OptimisticOp): LangData {
-  switch (op.kind) {
-    case "upsert-sentence": {
-      const exists = state.sentences.some((s) => s.id === op.item.id)
-      return { ...state, sentences: exists ? state.sentences.map((s) => (s.id === op.item.id ? op.item : s)) : [op.item, ...state.sentences] }
-    }
-    case "upsert-vocab": {
-      const exists = state.vocab.some((v) => v.id === op.item.id)
-      return { ...state, vocab: exists ? state.vocab.map((v) => (v.id === op.item.id ? op.item : v)) : [op.item, ...state.vocab] }
-    }
-    case "delete-sentence":
-      return { ...state, sentences: state.sentences.filter((s) => s.id !== op.id) }
-    case "delete-vocab":
-      return { ...state, vocab: state.vocab.filter((v) => v.id !== op.id) }
-    case "fav-sentence":
-      return { ...state, sentences: state.sentences.map((s) => (s.id === op.id ? { ...s, favorite: !(s.favorite ?? false) } : s)) }
-    case "fav-vocab":
-      return { ...state, vocab: state.vocab.map((v) => (v.id === op.id ? { ...v, favorite: !(v.favorite ?? false) } : v)) }
-    case "review-sentence":
-      return { ...state, sentences: state.sentences.map((s) => (s.id === op.id ? { ...s, toReview: !(s.toReview ?? false) } : s)) }
-    case "review-vocab":
-      return { ...state, vocab: state.vocab.map((v) => (v.id === op.id ? { ...v, toReview: !(v.toReview ?? false) } : v)) }
+// cache เสียง TTS ระดับ module — getVoices() ครั้งแรกหลังโหลดหน้าอาจว่าง แล้ว browser เติมทีหลัง (voiceschanged)
+let cachedVoices: SpeechSynthesisVoice[] = []
+let voicesWired = false
+function primeVoices(synth: SpeechSynthesis): SpeechSynthesisVoice[] {
+  if (!voicesWired && typeof synth.addEventListener === 'function') {
+    voicesWired = true
+    synth.addEventListener('voiceschanged', () => { cachedVoices = synth.getVoices() })
   }
+  if (cachedVoices.length === 0) cachedVoices = synth.getVoices()
+  return cachedVoices
+}
+
+// โหมดเรียงลำดับที่รับได้ (guard ค่าจาก Select ที่เป็น string ก่อน cast)
+const SORT_MODES = ['newest', 'oldest', 'az', 'thai'] as const
+type SortMode = typeof SORT_MODES[number]
+
+// เรียงผลที่กรองแล้วตามโหมด — โครงเดียวใช้ทั้งประโยค/คำศัพท์ (ต่างกันแค่ key selector)
+function applySort<T>(items: T[], mode: SortMode, keys: { createdAt: (t: T) => string; text: (t: T) => string; thai: (t: T) => string }): T[] {
+  if (mode === 'newest') return sortStr(items, keys.createdAt, 'desc')
+  if (mode === 'oldest') return sortStr(items, keys.createdAt, 'asc')
+  if (mode === 'thai') return sortStr(items, keys.thai, 'asc')
+  return sortStr(items, keys.text, 'asc')
 }
 
 export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: LangData; defaultLang: string; seedFailed?: boolean }) {
@@ -129,68 +114,13 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCode, setActiveCode] = useState(defaultLang)
 
-  // useTransition สำหรับ Server Actions (เขียน DB) — pending = กำลังรอ server ตอบ
-  const [pending, startTransition] = useTransition()
-
-  // คลังที่โหลดแล้วต่อภาษา — key = lang code, value = LangData
-  // เริ่มจากภาษา default (preload ฝั่ง server) ภาษาอื่นโหลด on-demand เมื่อสลับ
-  const [loaded, setLoaded] = useState<Record<string, LangData>>({ [defaultLang]: seed })
-  // track ภาษาที่กำลัง fetch อยู่ (ref — กัน double-fetch, ไม่ trigger render)
-  const inflight = useRef<string | null>(null)
-  // ภาษาที่โหลดไม่สำเร็จ (ไม่ cache เข้า loaded — กัน "ว่างเพราะ error" ปลอมเป็น "คลังว่าง") เก็บแยกไว้ให้กดลองใหม่ได้
-  const [langErrors, setLangErrors] = useState<Record<string, true>>({})
-  // บังคับให้ effect โหลดซ้ำตอนกด retry (loaded ไม่เปลี่ยน → ต้องมีตัวเปลี่ยน deps)
-  const [loadNonce, setLoadNonce] = useState(0)
-
-  // โหลดคลังภาษาที่สลับไป (ถ้ายังไม่มี) — ฝั่ง server ผ่าน loadLangCorpus (แบบ strict: โยน error ตอน DB ล่ม)
-  // track request ล่าสุดกัน race (สลับเร็วๆ หลายครั้ง → เอาผลของคำขอล่าสุด)
-  const loadReqId = useRef(0)
-  useEffect(() => {
-    if (loaded[activeCode] || inflight.current === activeCode) return
-    const reqId = ++loadReqId.current
-    inflight.current = activeCode
-    startTransition(async () => {
-      try {
-        const data = await loadLangCorpus(activeCode)
-        // ถ้าสลับไปภาษาอื่นระหว่างรอ → ทิ้งผลเก่า ไม่ update state
-        if (reqId !== loadReqId.current) return
-        setLoaded((prev) => ({ ...prev, [activeCode]: data }))
-        setLangErrors((prev) => {
-          if (!(activeCode in prev)) return prev
-          const next = { ...prev }
-          delete next[activeCode]
-          return next
-        })
-      } catch {
-        // โหลดไม่สำเร็จ (DB ล่ม ฯลฯ) — จำไว้ให้โชว์ปุ่ม "ลองใหม่" แทน empty state หลอน ๆ
-        if (reqId !== loadReqId.current) return
-        setLangErrors((prev) => ({ ...prev, [activeCode]: true }))
-      } finally {
-        if (inflight.current === activeCode) inflight.current = null
-      }
-    })
-  }, [activeCode, loaded, loadNonce])
-
-  // กด "ลองใหม่" หลังโหลดภาษาล้มเหลว — bump nonce ให้ effect วิ่งใหม่
-  // (ไม่เคลียร์ error ตรงนี้ — คงการ์ด error ไว้จนกว่าจะโหลดสำเร็จ กัน flash empty-state ระหว่างรอ)
-  const retryLangLoad = useCallback(() => {
-    setLoadNonce((n) => n + 1)
-  }, [])
-
-  // optimistic layer: แสดงผลจากตัวนี้แทนคลังจริง → เขียนแล้ว UI อัปเดตทันทีก่อน server ตอบ
-  // base = คลังของภาษาที่กำลังดู (fallback empty ถ้ายังไม่โหลด)
-  // สำคัญ: ภาษา default อ้าง seed ตรงๆ เพราะ revalidatePath ส่ง seed ใหม่มาทุกครั้งที่เขียน DB
-  // → useOptimistic reconcile กลับได้ถูกต้อง (ลบ/แก้ แล้วไม่โผล่กลับ)
-  // ห้ามใช้ loaded[defaultLang] ตรงนี้ — loaded init จาก seed ครั้งเดียวตอน mount แล้วไม่ sync อีก
-  const base: LangData = activeCode === defaultLang ? seed : (loaded[activeCode] ?? { sentences: [], vocab: [] })
-  const [optimisticData, addOptimistic] = useOptimistic<LangData, OptimisticOp>(base, applyOptimistic)
-  // ข้อมูลภาษานี้ "พร้อมแสดง" = ภาษา default (seed) หรือโหลดสำเร็จแล้ว
-  // ใช้เป็นเงื่อนไขหลักของ loading/empty state — กัน flash การ์ด "ยังไม่มี" ตอน retry หรือระหว่างโหลดซ้ำหลังเขียน
-  const corpusKnown = activeCode === defaultLang || loaded[activeCode] !== undefined
-  // โหลดภาษานี้ล้มเหลว (และไม่ได้กำลังรีทราย) → โชว์การ์ด error + ปุ่มลองใหม่ (สำคัญกว่า loading/empty state)
-  const langLoadFailed = !corpusKnown && !!langErrors[activeCode] && !pending
-  // ยังไม่รู้เนื้อหาของภาษานี้เลย (กำลังโหลดครั้งแรก / โหลดซ้ำ) → การ์ด loading
-  const isLoadingThisLang = !corpusKnown && !langLoadFailed
+  // ---- คลังรายภาษา + ชั้นเขียน optimistic (แยกเป็น hooks — ดู lib/use-lang-corpus.ts / lib/use-corpus-writes.ts) ----
+  const { base, langLoadFailed, isLoadingThisLang, retryLangLoad, refreshAfterWrite } = useLangCorpus(seed, defaultLang, activeCode)
+  const {
+    optimisticData, pending, confirmDel, setConfirmDel,
+    saveSentence, saveVocab, requestDeleteSentence, requestDeleteVocab, confirmDelete,
+    toggleSentenceFav, toggleVocabFav, toggleSentenceReview, toggleVocabReview,
+  } = useCorpusWrites(base, activeCode, refreshAfterWrite)
 
   // Dialog ฟอร์ม (เพิ่ม/แก้) — เปิดด้วย "intent" ที่บอกว่าจะเพิ่ม/แก้อะไร
   // openNonce เปลี่ยนทุกครั้งที่เปิด → ส่งเป็น key ให้ EntryFormDialog remount แล้ว lazy-init ฟอร์มใหม่จาก intent
@@ -198,13 +128,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   const [dialogIntent, setDialogIntent] = useState<EntryFormIntent | null>(null)
   const [openNonce, setOpenNonce] = useState(0)
 
-  // Dialog ยืนยันการลบ (แทน window.confirm)
-  const [confirmDel, setConfirmDel] = useState<{ kind: "delete-sentence" | "delete-vocab"; id: string } | null>(null)
-
   // state ตัวกรอง/เรียง/มุมมอง
   const [activeCategory, setActiveCategory] = useState('all')
   const [activeList, setActiveList] = useState<'sentences' | 'vocab'>('sentences')
-  const [sortMode, setSortMode] = useState<'newest' | 'oldest' | 'az' | 'thai'>('newest')
+  const [sortMode, setSortMode] = useState<SortMode>('newest')
   const [onlyFavorite, setOnlyFavorite] = useState(false)
   const [onlyToReview, setOnlyToReview] = useState(false)
   const [activeTag, setActiveTag] = useState<string | null>(null)
@@ -265,7 +192,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (isFormOpen || reviewOpen || confirmDel) return
+      // มี dialog ใดเปิดอยู่ → ปุ่มลัดไม่ทะลุ (กัน n// ไปสั่งอะไรที่อยู่หลัง modal)
+      if (isFormOpen || reviewOpen || confirmDel || lookupOpen || !!rephraseTarget || manageDataOpen) return
       const t = e.target as HTMLElement | null
       const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
       if (typing) return
@@ -279,128 +207,13 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [activeList, isFormOpen, reviewOpen, confirmDel, openAddSentence, openAddVocab])
+  }, [activeList, isFormOpen, reviewOpen, confirmDel, lookupOpen, rephraseTarget, manageDataOpen, openAddSentence, openAddVocab])
 
   // gimmick "Atelier": ฉีดสี accent ตามภาษาที่เลือกลง CSS var --lang-accent (ดาวโปรด/แถบ progress/selection)
   useEffect(() => {
     const accent = LANG_BY_CODE[activeCode]?.accent
     if (accent) document.documentElement.style.setProperty('--lang-accent', accent)
   }, [activeCode])
-
-  // หลังเขียน DB: ภาษา default reconcile ผ่าน seed อัตโนมัติ (revalidatePath)
-  // ภาษาอื่นที่โหลด on-demand ต้อง refresh loaded[activeCode] เอง ไม่งั้น useOptimistic
-  // จะคืนค่าเก่าตอน transition จบ → ลบ/แก้/สลับโปรด แล้วโผล่กลับเหมือนไม่ได้ทำ
-  // ถ้า write สำเร็จแต่รีเฟรชล้ม (เน็ตขาดช่วง) — ห้ามถือว่า "บันทึกไม่สำเร็จ"
-  // ทิ้ง cache เก่าของภาษานี้ → effect โหลดใหม่เอง (กัน UI ย้อนกลับค้างไปค่าก่อนเขียนทั้งที่ DB บันทึกแล้ว)
-  const refreshAfterWrite = async () => {
-    if (activeCode === defaultLang) return
-    try {
-      const data = await loadLangCorpus(activeCode)
-      setLoaded((prev) => ({ ...prev, [activeCode]: data }))
-    } catch {
-      setLoaded((prev) => {
-        const next = { ...prev }
-        delete next[activeCode]
-        return next
-      })
-    }
-  }
-
-  // ---- บันทึก (Dialog ประกอบ item สมบูรณ์ส่งมา) → optimistic + Server Action ----
-  const saveSentence = (item: Sentence) => {
-    startTransition(async () => {
-      try {
-        addOptimistic({ kind: "upsert-sentence", item })
-        await upsertSentence(activeCode, item)
-        await refreshAfterWrite()
-        toast("บันทึกประโยคแล้ว")
-      } catch {
-        toast("บันทึกประโยคไม่สำเร็จ", { tone: "error" })
-      }
-    })
-  }
-  const saveVocab = (item: Vocab) => {
-    startTransition(async () => {
-      try {
-        addOptimistic({ kind: "upsert-vocab", item })
-        await upsertVocab(activeCode, item)
-        await refreshAfterWrite()
-        toast("บันทึกคำศัพท์แล้ว")
-      } catch {
-        toast("บันทึกคำศัพท์ไม่สำเร็จ", { tone: "error" })
-      }
-    })
-  }
-
-  // ---- ลบ: แค่ขอยืนยันก่อน (เปิด ConfirmDialog) ----
-  const requestDeleteSentence = (id: string) => setConfirmDel({ kind: "delete-sentence", id })
-  const requestDeleteVocab = (id: string) => setConfirmDel({ kind: "delete-vocab", id })
-  // กดยืนยันแล้ว → optimistic + Server Action
-  const confirmDelete = () => {
-    if (!confirmDel) return
-    const { kind, id } = confirmDel
-    startTransition(async () => {
-      try {
-        addOptimistic(kind === "delete-sentence" ? { kind: "delete-sentence", id } : { kind: "delete-vocab", id })
-        if (kind === "delete-sentence") await deleteSentenceAction(activeCode, id)
-        else await deleteVocabAction(activeCode, id)
-        await refreshAfterWrite()
-        toast(kind === "delete-sentence" ? "ลบประโยคแล้ว" : "ลบคำศัพท์แล้ว")
-      } catch {
-        toast("ลบไม่สำเร็จ", { tone: "error" })
-      }
-    })
-  }
-
-  // ---- สลับรายการโปรด ----
-  // ต้อง catch ไว้ — async transition ที่ reject โดยไม่ถูกจับจะพุ่งไป error boundary แล้วทั้งหน้าขาด
-  // (ตอน transition error React revert optimistic state ให้เอง → ดาว/คั่นหน้าพลิกกลับเอง)
-  const toggleSentenceFav = (id: string) => {
-    startTransition(async () => {
-      try {
-        addOptimistic({ kind: "fav-sentence", id })
-        await toggleSentenceFavorite(activeCode, id)
-        await refreshAfterWrite()
-      } catch {
-        toast("สลับรายการโปรดไม่สำเร็จ", { tone: "error" })
-      }
-    })
-  }
-  const toggleVocabFav = (id: string) => {
-    startTransition(async () => {
-      try {
-        addOptimistic({ kind: "fav-vocab", id })
-        await toggleVocabFavorite(activeCode, id)
-        await refreshAfterWrite()
-      } catch {
-        toast("สลับรายการโปรดไม่สำเร็จ", { tone: "error" })
-      }
-    })
-  }
-
-  // ---- สลับ "คั่นหน้าเพื่อทบทวน" (toReview) ----
-  const toggleSentenceReview = (id: string) => {
-    startTransition(async () => {
-      try {
-        addOptimistic({ kind: "review-sentence", id })
-        await toggleSentenceToReview(activeCode, id)
-        await refreshAfterWrite()
-      } catch {
-        toast("สลับคั่นหน้าทบทวนไม่สำเร็จ", { tone: "error" })
-      }
-    })
-  }
-  const toggleVocabReview = (id: string) => {
-    startTransition(async () => {
-      try {
-        addOptimistic({ kind: "review-vocab", id })
-        await toggleVocabToReview(activeCode, id)
-        await refreshAfterWrite()
-      } catch {
-        toast("สลับคั่นหน้าทบทวนไม่สำเร็จ", { tone: "error" })
-      }
-    })
-  }
 
   // เจาะเข้า list view ตามคอลเลกชัน — reset ตัวกรองแล้วตั้งค่าให้ตรงชั้นนั้น
   const drillIntoCollection = (id: CollectionId) => {
@@ -447,8 +260,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     if (tts) {
       utterance.lang = tts
       // เลือก voice ที่ตรีภาษา ถ้ามี — ไม่งั้น browser ใช้ default ซึ่งอาจผิดภาษา
-      // (getVoices() อาจว่างตอนโหลดครั้งแรก; ในกรณีนั้น lang hint จะทำหน้าที่เลือกให้อยู่แล้ว)
-      const voices = synth.getVoices()
+      // (ผ่าน cache ระดับ module + voiceschanged — กันครั้งแรกหลังโหลดหน้าได้ list ว่าง)
+      const voices = primeVoices(synth)
       const base = tts.split("-")[0]
       const match = voices.find((v) => v.lang === tts) ?? voices.find((v) => v.lang.startsWith(base))
       if (match) utterance.voice = match
@@ -470,6 +283,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   // debounce คำค้น 250ms ก่อน filter (คลังใหญ่ขึ้น → O(n) scan ต่อ keystroke หนัก) แล้ว normalize ครั้งเดียวต่อ query
   const debouncedQuery = useDebounced(searchQuery, 250)
   const q = useMemo(() => searchNorm(debouncedQuery), [debouncedQuery])
+  // คำค้นที่นิ่งแล้ว (debounce ซ้อนอีกชั้น) — gate ปุ่ม "หาคำแปลเลย" กันการ์ดหาย→ปุ่มโผล่ใต้นิ้วที่กำลังแตะ
+  const settledQuery = useDebounced(debouncedQuery, 300)
 
   // ข้อมูลสำหรับมุมมอง shelves — กรองเฉพาะคำค้นเท่านั้น (ไม่เอา filter อื่นของ card เพราะ shelves มีหมวดเป็นของตัวเอง)
   // ทำให้ shelves สอดคล้องกับช่อง search — ช่องว่าง = ภาพรวมทั้งหมด (เหมือนเดิม), พิมพ์ค้น = เห็นการกระจายของผลค้นข้ามหมวด
@@ -504,10 +319,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         category: s.category,
       }),
     )
-    if (sortMode === 'newest') return sortStr(filtered, (s) => s.createdAt ?? '', 'desc')
-    if (sortMode === 'oldest') return sortStr(filtered, (s) => s.createdAt ?? '', 'asc')
-    if (sortMode === 'thai') return sortStr(filtered, (s) => s.thai, 'asc')
-    return sortStr(filtered, (s) => s.sentence, 'asc')
+    return applySort(filtered, sortMode, { createdAt: (s) => s.createdAt ?? '', text: (s) => s.sentence, thai: (s) => s.thai })
   }, [current, passesFilters, sortMode])
 
   const filteredVocab = useMemo(() => {
@@ -520,17 +332,14 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         tags: v.tags ?? [],
       }),
     )
-    if (sortMode === 'newest') return sortStr(filtered, (v) => v.createdAt ?? '', 'desc')
-    if (sortMode === 'oldest') return sortStr(filtered, (v) => v.createdAt ?? '', 'asc')
-    if (sortMode === 'thai') return sortStr(filtered, (v) => v.thai, 'asc')
-    return sortStr(filtered, (v) => v.word, 'asc')
+    return applySort(filtered, sortMode, { createdAt: (v) => v.createdAt ?? '', text: (v) => v.word, thai: (v) => v.thai })
   }, [current, passesFilters, sortMode])
 
   // แบ่งหน้าจากรายการที่กรองแล้ว — clamp เลขหน้าไว้ในขอบเขตจริง กัน edge case ตอนกรองแบบ real-time
   const pageOf = <T,>(items: T[]) => {
     const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
-    const current = Math.min(page, pageCount)
-    return { pageCount, current, slice: items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE) }
+    const clampedPage = Math.min(page, pageCount)
+    return { pageCount, current: clampedPage, slice: items.slice((clampedPage - 1) * PAGE_SIZE, clampedPage * PAGE_SIZE) }
   }
   const pagedSentences = pageOf(filteredSentences)
   const pagedVocab = pageOf(filteredVocab)
@@ -593,7 +402,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           <span className="font-display text-lg font-bold tracking-tight text-white shrink-0">riphsa</span>
           {/* search: มือถือ → ขึ้นบรรทัดใหม่เต็มความกว้าง (order-last + basis-full);
               desktop → inline ซ้าย (sm:flex-1 sm:max-w-md) */}
-          <div className="order-last basis-full sm:order-0 sm:basis-auto sm:flex-1 sm:max-w-md">
+          <div className="order-last basis-full sm:order-0 sm:basis-auto sm:flex-1 sm:max-w-md" title="กด / เพื่อโฟกัสช่องค้นหา">
             <VoiceInput
               id="search-input"
               value={searchQuery}
@@ -609,11 +418,11 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           <button
             type="button"
             onClick={() => setLookupOpen(true)}
-            title="แปล/หาประโยคใหม่ด้วย AI (Gemini)"
+            title="หาคำแปล — เปิดได้ตลอด"
             aria-label="หาคำแปล"
             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white/10 border border-white/15 px-2.5 sm:px-3 text-zinc-200 hover:bg-white/15 hover:text-white transition-colors shrink-0"
           >
-            <Sparkles className="h-4 w-4" />
+            <Languages className="h-4 w-4" />
             <span className="hidden sm:inline text-xs font-medium">หาคำแปล</span>
           </button>
           {/* spacer ดันกลุ่มขวา (lang/toggle/logout) ชิดขวาบน desktop — ซ่อนมือถือ */}
@@ -750,7 +559,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             open={scratchpadOpen}
             onToggleOpen={() => setScratchpadOpen((o) => !o)}
             value={scratchpad}
-            onChange={setScratchpad}
+            onChange={(v) => setScratchpad(v.slice(0, SCRATCHPAD_MAX))}
             onSend={addFromScratchpad}
             onClear={clearScratchpad}
           />
@@ -760,8 +569,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             {/* sort + tag — ซ้ายขวา */}
             <div className="flex gap-2">
               <div className="flex-1 min-w-0">
-                <Select value={sortMode} onValueChange={(v) => { if (typeof v === 'string') setSortMode(v as 'newest' | 'oldest' | 'az' | 'thai') }}>
-                  <SelectTrigger className="h-9 w-full">
+                <Select value={sortMode} onValueChange={(v) => { if (typeof v === 'string' && (SORT_MODES as readonly string[]).includes(v)) setSortMode(v as SortMode) }}>
+                  <SelectTrigger className="h-9 w-full" aria-label="เรียงลำดับ">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent alignItemWithTrigger={false}>
@@ -775,7 +584,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
               {availableTags.length > 0 && (
                 <div className="flex-1 min-w-0">
                   <Select value={activeTag ?? '__all'} onValueChange={(v) => { if (typeof v === 'string') setActiveTag(v === '__all' ? null : v) }}>
-                    <SelectTrigger className="h-9 w-full gap-1.5">
+                    <SelectTrigger className="h-9 w-full gap-1.5" aria-label="กรองตามแท็ก">
                       <Tags className="h-3.5 w-3.5" />
                       <SelectValue />
                     </SelectTrigger>
@@ -893,47 +702,20 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             {activeList === 'sentences' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 items-start content-start gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
               {langLoadFailed ? (
-                <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-destructive/40 col-span-full">
-                  <p className="text-sm text-muted-foreground">โหลดคลังประโยคภาษา {activeLang?.label} ไม่สำเร็จ</p>
-                  <button type="button" onClick={retryLangLoad} className="mt-2 text-sm font-medium text-primary hover:underline">
-                    ลองใหม่
-                  </button>
-                </div>
+                <VaultListState kind="sentences" state="load-failed" langLabel={activeLang?.label ?? ''} onRetry={retryLangLoad} />
               ) : isLoadingThisLang ? (
-                <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
-                  <p className="text-sm text-muted-foreground animate-pulse">กำลังโหลดประโยค{activeLang?.label}...</p>
-                </div>
+                <VaultListState kind="sentences" state="loading" langLabel={activeLang?.label ?? ''} />
               ) : !q && current.sentences.length === 0 ? (
-                <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
-                  <p className="text-sm text-muted-foreground">
-                    ยังไม่มีประโยคภาษา {activeLang && <Flag cc={activeLang.cc} className="mx-0.5" />} {activeLang?.label}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={openAddSentence}
-                    className="mt-2 text-sm font-medium text-primary hover:underline"
-                  >
-                    กดเพื่อเพิ่มประโยคแรก
-                  </button>
-                </div>
+                <VaultListState kind="sentences" state="empty-corpus" langLabel={activeLang?.label ?? ''} langCc={activeLang?.cc} onAddFirst={openAddSentence} />
               ) : filteredSentences.length === 0 ? (
-                <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full space-y-4">
-                  <p className="text-sm text-muted-foreground text-center">
-                    ไม่พบประโยคที่ตรงกับ “{searchQuery}”
-                  </p>
-                  {searchQuery.trim() && (
-                    <div className="flex justify-center">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="rounded-xl gap-1.5"
-                        onClick={() => setLookupOpen(true)}
-                      >
-                        <Sparkles className="h-4 w-4 text-(--lang-accent)" /> หาคำแปลเลย
-                      </Button>
-                    </div>
-                  )}
-                </div>
+                <VaultListState
+                  kind="sentences"
+                  state="no-match"
+                  langLabel={activeLang?.label ?? ''}
+                  query={debouncedQuery}
+                  showCta={!!settledQuery.trim()}
+                  onFindTranslation={() => setLookupOpen(true)}
+                />
               ) : (
                 pagedSentences.slice.map((item, i) => (
                   <div key={item.id} className="animate-rise h-full" style={{ animationDelay: `${Math.min(i, 6) * 55}ms` }}>
@@ -960,47 +742,20 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             {activeList === 'vocab' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 items-start content-start gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
               {langLoadFailed ? (
-                <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-destructive/40 col-span-full">
-                  <p className="text-sm text-muted-foreground">โหลดคลังคำศัพท์ภาษา {activeLang?.label} ไม่สำเร็จ</p>
-                  <button type="button" onClick={retryLangLoad} className="mt-2 text-sm font-medium text-primary hover:underline">
-                    ลองใหม่
-                  </button>
-                </div>
+                <VaultListState kind="vocab" state="load-failed" langLabel={activeLang?.label ?? ''} onRetry={retryLangLoad} />
               ) : isLoadingThisLang ? (
-                <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
-                  <p className="text-sm text-muted-foreground animate-pulse">กำลังโหลดคำศัพท์{activeLang?.label}...</p>
-                </div>
+                <VaultListState kind="vocab" state="loading" langLabel={activeLang?.label ?? ''} />
               ) : !q && current.vocab.length === 0 ? (
-                <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
-                  <p className="text-sm text-muted-foreground">
-                    ยังไม่มีคำศัพท์ภาษา {activeLang && <Flag cc={activeLang.cc} className="mx-0.5" />} {activeLang?.label}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={openAddVocab}
-                    className="mt-2 text-sm font-medium text-primary hover:underline"
-                  >
-                    กดเพื่อเพิ่มคำศัพท์แรก
-                  </button>
-                </div>
+                <VaultListState kind="vocab" state="empty-corpus" langLabel={activeLang?.label ?? ''} langCc={activeLang?.cc} onAddFirst={openAddVocab} />
               ) : filteredVocab.length === 0 ? (
-                <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full space-y-4">
-                  <p className="text-sm text-muted-foreground text-center">
-                    ไม่พบคำศัพท์ที่ตรงกับ “{searchQuery}”
-                  </p>
-                  {searchQuery.trim() && (
-                    <div className="flex justify-center">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="rounded-xl gap-1.5"
-                        onClick={() => setLookupOpen(true)}
-                      >
-                        <Sparkles className="h-4 w-4 text-(--lang-accent)" /> หาคำแปลเลย
-                      </Button>
-                    </div>
-                  )}
-                </div>
+                <VaultListState
+                  kind="vocab"
+                  state="no-match"
+                  langLabel={activeLang?.label ?? ''}
+                  query={debouncedQuery}
+                  showCta={!!settledQuery.trim()}
+                  onFindTranslation={() => setLookupOpen(true)}
+                />
               ) : (
                 pagedVocab.slice.map((item, i) => (
                   <div key={item.id} className="animate-rise h-full" style={{ animationDelay: `${Math.min(i, 6) * 55}ms` }}>
@@ -1024,11 +779,11 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             <Pagination current={activePaged.current} pageCount={activePaged.pageCount} onPageChange={setPage} />
           </section>
         </div>
-        ) : q && shelvesData.sentences.length === 0 && shelvesData.vocab.length === 0 ? (
-          // ค้นไม่ตรงเลยทุกชั้น → เหลือแค่การ์ดแนะนำหาคำแปล (dialog prefill คำเดิมแล้วค้นให้ทันที)
+        ) : settledQuery.trim() && shelvesData.sentences.length === 0 && shelvesData.vocab.length === 0 ? (
+          // ค้นไม่ตรงเลยทุกชั้น (รอคำค้นนิ่งก่อนสลับ view — กันปุ่มโผล่ใต้นิ้วที่กำลังแตะ) → เหลือแค่การ์ดแนะนำหาคำแปล
           <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/15 text-center space-y-4">
             <p className="text-sm text-muted-foreground">
-              ไม่พบ “{searchQuery}” ในคลังของภาษา{activeLang?.label ?? ''}
+              ไม่พบ “{debouncedQuery}” ในคลังของภาษา{activeLang?.label ?? ''}
             </p>
             <Button
               type="button"
@@ -1036,7 +791,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
               className="rounded-xl gap-1.5"
               onClick={() => setLookupOpen(true)}
             >
-              <Sparkles className="h-4 w-4 text-(--lang-accent)" /> หาคำแปลเลย
+              <Languages className="h-4 w-4 text-(--lang-accent)" /> หาคำแปลเลย
             </Button>
           </div>
         ) : (

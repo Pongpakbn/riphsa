@@ -12,10 +12,12 @@ export default function RecentPlayedBar({ items, onSpeak, onClear }: {
   onSpeak: (text: string, opts?: { rate?: number; lang?: string }) => void
   onClear: () => void
 }) {
+  // localStorage เสียรูป (valid JSON แต่ไม่ใช่ array / รายการผิด shape) → กรองเหลือของที่ใช้ได้ กัน render/กดแล้วพัง
+  const list = (Array.isArray(items) ? items : []).filter((r) => typeof r?.text === 'string' && typeof r?.langCode === 'string')
   return (
     <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
       <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 shrink-0">ล่าสุด</span>
-      {items.map((r, i) => {
+      {list.map((r, i) => {
         const l = LANG_BY_CODE[r.langCode]
         return (
           <button
