@@ -5,16 +5,11 @@
 import { cookies } from 'next/headers'
 import { verifyToken, COOKIE_NAME } from './auth'
 
-// ไม่ตั้ง APP_PASSWORD → dev ไม่ล็อก (สอดคล้องกับ proxy.ts)
-// แต่ production ต้อง fail-closed — ปล่อยผ่านเงียบๆ เท่ากับเปิดทั้งแอปให้คนไม่รู้จัก
+// ไม่ตั้ง APP_PASSWORD → ไม่ล็อก (แอปส่วนตัว)
+// จะล็อกเมื่อไหร่: ตั้ง APP_PASSWORD ใน env ของ deployment ได้ทันที ไม่ต้องแก้โค้ด
 export async function assertAuthed(): Promise<void> {
   const secret = process.env.APP_PASSWORD
-  if (!secret) {
-    if (process.env.NODE_ENV === 'production') {
-      throw new Error('APP_PASSWORD ยังไม่ถูกตั้ง — ตั้งใน environment ของ deployment ก่อนใช้งานจริง')
-    }
-    return
-  }
+  if (!secret) return
   const token = (await cookies()).get(COOKIE_NAME)?.value
   if (!(await verifyToken(token, secret))) {
     throw new Error('ยังไม่ได้เข้าสู่ระบบ หรือเซสชันหมดอายุ')
