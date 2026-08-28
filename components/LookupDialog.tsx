@@ -66,7 +66,7 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl rounded-2xl max-w-[92vw]">
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pr-12">
             <Languages className="h-5 w-5 text-(--lang-accent)" />
             <DialogTitle className="text-lg font-bold">หาคำแปล</DialogTitle>
             <span className="text-xs text-muted-foreground">ไทย → {langLabel}</span>
