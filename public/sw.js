@@ -1,0 +1,108 @@
+// Service worker ของ riplsa — ทำให้ "ใช้กลางบทสนทนา" ได้แม้เน็ตมือถือตายกลางคัน
+// Next 16 ไม่มี built-in offline (docs: 01-app/02-guides/progressive-web-apps.md) และ Serwist
+// ต้องการ webpack (โปรเจกต์นี้ build ด้วย Turbopack) → hand-rolled SW เป็นทางที่ docs รับรอง
+//
+// กลยุทธ์:
+// - /_next/static/** และ .svg → cache-first (asset เป็น content-hash = cache ยาวได้,
+//   รวม woff2 ของ next/font ที่เสิร์ฟ same-origin → ออฟไลน์ก็ยังได้ฟอนต์จริง)
+// - navigation → network-first มี timeout 4 วิ (กัน lie-fi: ต่อ wifi ไว้แต่เน็ตไม่ออก)
+//   → fallback ไป "/" ที่เก็บไว้ล่าสุด (embed คลังใน RSC payload) → fallback /offline
+// - ไม่แตะ: non-GET (Server Action), cross-origin, /login
+//
+// invalidate ตอน deploy: next.config.ts เสิร์ฟไฟล์นี้ด้วย no-store → browser revalidate
+// ทุก navigation; เปลี่ยน logic = bump VERSION → activate ลบ cache ทุกก้อนที่ไม่ตรง prefix
+//
+// ความเป็นส่วนตัว: cache "/" เก็บ RSC payload ที่มีคลังของเราใน Cache Storage ของอุปกรณ์นี้
+// (same-origin) — โอเคสำหรับแอป single-user บนเครื่องตัวเอง
+
+const VERSION = 'riphsa-v2'
+const STATIC = `${VERSION}-static` // /_next/static/** + icons — cache-first (prod) / network-first (dev)
+const PAGES = `${VERSION}-pages` // "/" ที่ดีที่สุดล่าสุด — fallback ตอน offline
+const PRECACHE = `${VERSION}-precache` // /offline + icons — ใส่ตอน install
+const NAV_TIMEOUT_MS = 4_000
+
+// dev (localhost) — chunk ของ Turbopack อยู่ใต้ /_next/static/ เหมือนกันแต่ url ไม่มี content-hash
+// → cache-first จะเสิร์ฟ JS เก่าทับ HTML ใหม่จนเป็น hydration mismatch
+// สลับเป็น network-first เฉพาะ dev: online ได้ของใหม่เสมอ, offline ยังมี cache รองรับ (ทดสอบออฟไลน์ใน dev ได้)
+const IS_DEV = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches
+      .open(PRECACHE)
+      .then((c) => c.addAll(['/offline', '/icon.svg', '/maskable-icon.svg']))
+      .then(() => self.skipWaiting()),
+  )
+})
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    (async () => {
+      for (const k of await caches.keys()) {
+        if (!k.startsWith(VERSION)) await caches.delete(k)
+      }
+      await self.clients.claim()
+    })(),
+  )
+})
+
+async function cacheFirst(cacheName, req) {
+  const cache = await caches.open(cacheName)
+  const hit = await cache.match(req)
+  if (hit) return hit
+  const res = await fetch(req)
+  if (res.ok) await cache.put(req, res.clone())
+  return res
+}
+
+// dev: ลอง network ก่อน (ได้ chunk ใหม่เสมอ) พังค่อยใช้ cache — กัน stale chunk ใน dev ที่ url ไม่มี hash
+async function networkFirstWithCacheFallback(cacheName, req) {
+  try {
+    const res = await fetch(req)
+    if (res.ok) {
+      const cache = await caches.open(cacheName)
+      await cache.put(req, res.clone())
+    }
+    return res
+  } catch {
+    const cache = await caches.open(cacheName)
+    return (await cache.match(req)) ?? Response.error()
+  }
+}
+
+async function networkFirstNavigation(req) {
+  try {
+    const res = await Promise.race([
+      fetch(req),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('nav-timeout')), NAV_TIMEOUT_MS)),
+    ])
+    // เก็บ "/" ฉบับล่าสุดที่โหลดสำเร็จไว้เป็น fallback ตอน offline (มีคลัง embed มาด้วย)
+    if (res.ok && new URL(req.url).pathname === '/') {
+      const cache = await caches.open(PAGES)
+      await cache.put('/', res.clone())
+    }
+    return res
+  } catch {
+    const pages = await caches.open(PAGES)
+    const hit = await pages.match('/')
+    if (hit) return hit
+    const pre = await caches.open(PRECACHE)
+    return (await pre.match('/offline')) ?? Response.error()
+  }
+}
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request
+  if (req.method !== 'GET') return // Server Action — ไม่ยุ่ง
+  const url = new URL(req.url)
+  if (url.origin !== location.origin) return // cross-origin ไม่มีแล้ว (ฟอนต์ same-origin ผ่าน next/font)
+  if (url.pathname === '/login') return // หน้า auth ไม่ cache
+  if (url.pathname.startsWith('/_next/static/') || url.pathname.endsWith('.svg')) {
+    e.respondWith(IS_DEV ? networkFirstWithCacheFallback(STATIC, req) : cacheFirst(STATIC, req))
+    return
+  }
+  if (req.mode === 'navigate') {
+    e.respondWith(networkFirstNavigation(req))
+  }
+  // ที่เหลือ (RSC payload, manifest, ฯลฯ) → ปล่อยผ่าน network อย่างเดียว
+})

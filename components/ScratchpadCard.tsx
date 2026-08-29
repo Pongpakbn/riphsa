@@ -28,14 +28,14 @@ export default function ScratchpadCard({ open, onToggleOpen, value, onChange, on
           <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", !open && "-rotate-90")} />
           Quick Note
           {value && !open && (
-            <span className="rounded-full bg-primary/15 text-primary px-1.5 py-0.5 text-[10px] font-semibold normal-case tracking-normal">มีโน้ต</span>
+            <span className="rounded-full bg-primary/15 text-primary px-1.5 py-0.5 text-[11px] font-semibold normal-case tracking-normal">มีโน้ต</span>
           )}
         </button>
         {value && (
           <button
             type="button"
             onClick={onClear}
-            className="text-[10px] font-medium text-muted-foreground hover:text-red-600"
+            className="text-[11px] font-medium text-muted-foreground hover:text-destructive"
           >
             ล้าง
           </button>

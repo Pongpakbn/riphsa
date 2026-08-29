@@ -14,10 +14,15 @@ type VaultListStateProps = {
   state: "load-failed" | "loading" | "empty-corpus" | "no-match"
   langLabel: string
   langCc?: string
+  /** "all" = ใช้กับมุมมองทั้งคลัง (เช่น ชั้นหนังสือ) — ข้อความไม่ผูกกับ "ประโยค/คำศัพท์" อย่างใดอย่างหนึ่ง */
+  scope?: "list" | "all"
   /** คำค้น (debounced) — ใช้ในข้อความ "ไม่พบ...“X”" */
   query?: string
   /** true = แสดงปุ่ม "หาคำแปลเลย" (parent gate ด้วยคำค้นที่นิ่งแล้ว กันปุ่มโผล่ใต้นิ้ว) */
   showCta?: boolean
+  /** คำใกล้เคียงจาก edit distance ("เหมือนว่าจะหมายถึง...") — แสดงตอน no-match กันพิมพ์ผิดนิดเดียวหายไปเลย */
+  suggestions?: string[]
+  onPickSuggestion?: (q: string) => void
   onRetry?: () => void
   onAddFirst?: () => void
   onFindTranslation?: () => void
@@ -33,13 +38,17 @@ export default function VaultListState({
   state,
   langLabel,
   langCc,
+  scope = "list",
   query,
   showCta,
+  suggestions,
+  onPickSuggestion,
   onRetry,
   onAddFirst,
   onFindTranslation,
 }: VaultListStateProps) {
-  const noun = NOUN[kind]
+  const noun = scope === "all" ? "" : NOUN[kind]
+  const addFirstLabel = scope === "all" ? "กดเพื่อเพิ่มรายการแรก" : `กดเพื่อเพิ่ม${NOUN[kind]}แรก`
 
   if (state === "load-failed") {
     return (
@@ -55,7 +64,9 @@ export default function VaultListState({
   if (state === "loading") {
     return (
       <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
-        <p className="text-sm text-muted-foreground animate-pulse">กำลังโหลด{noun}{langLabel}...</p>
+        <p className="text-sm text-muted-foreground animate-pulse">
+          {scope === "all" ? `กำลังโหลดคลังภาษา ${langLabel}...` : `กำลังโหลด${NOUN[kind]}${langLabel}...`}
+        </p>
       </div>
     )
   }
@@ -64,21 +75,40 @@ export default function VaultListState({
     return (
       <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
         <p className="text-sm text-muted-foreground">
-          ยังไม่มี{noun}ภาษา {langCc && <Flag cc={langCc} className="mx-0.5" />} {langLabel}
+          {scope === "all" ? (
+            <>ยังไม่มีรายการในคลังภาษา {langCc && <Flag cc={langCc} className="mx-0.5" />} {langLabel}</>
+          ) : (
+            <>ยังไม่มี{noun}ภาษา {langCc && <Flag cc={langCc} className="mx-0.5" />} {langLabel}</>
+          )}
         </p>
         <button type="button" onClick={onAddFirst} className="mt-2 text-sm font-medium text-primary hover:underline">
-          กดเพื่อเพิ่ม{noun}แรก
+          {addFirstLabel}
         </button>
       </div>
     )
   }
 
-  // no-match: ค้นแล้วไม่ตรง → แนะนำหาคำแปล (dialog prefill คำเดิมแล้วแปลทันที)
+  // no-match: ค้นแล้วไม่ตรง → เสนอคำใกล้เคียง (ทนพิมพ์ผิด) + แนะนำหาคำแปล (dialog prefill คำเดิมแล้วแปลทันที)
   return (
     <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full space-y-4">
       <p className="text-sm text-muted-foreground text-center">
         ไม่พบ{noun}ที่ตรงกับ “{query}”
       </p>
+      {suggestions && suggestions.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          <span className="text-xs text-muted-foreground">เหมือนว่าจะหมายถึง:</span>
+          {suggestions.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => onPickSuggestion?.(s)}
+              className="text-xs font-medium px-2 py-0.5 rounded-full border border-border/60 bg-card hover:bg-muted text-foreground transition-colors"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
       {showCta && (
         <div className="flex justify-center">
           <Button

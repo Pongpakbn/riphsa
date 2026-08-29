@@ -9,7 +9,7 @@ import { useState } from "react"
 import { Volume2, ChevronLeft, ChevronRight, Eye, RotateCcw, GraduationCap, Star, Bookmark } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import SpeakButton from "@/components/SpeakButton"
+import SpeakButton, { SpeakResultContext, speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/SpeakButton"
 import { cn } from "@/lib/utils"
 import type { Sentence, Vocab } from "@/lib/types"
 
@@ -62,6 +62,9 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
   const [deck, setDeck] = useState<ReviewCard[]>([])
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
+  // ผลฝึกพูดของการ์ดปัจจุบัน — รับจาก SpeakButton ผ่าน context แล้ววาด inline ใน dialog
+  // (แทน overlay ลอยข้างปุ่มที่เคยล้นขอบ dialog บนจอแคบ)
+  const [speakResult, setSpeakResult] = useState<SpeakResult | null>(null)
 
   const totalAll = sentences.length + vocab.length
   const totalFav = sentences.filter((s) => s.favorite ?? false).length + vocab.filter((v) => v.favorite ?? false).length
@@ -79,6 +82,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
     setDeck(d)
     setIndex(0)
     setRevealed(false)
+    setSpeakResult(null)
     setPhase(d.length === 0 ? "setup" : "session")
   }
 
@@ -87,6 +91,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
     setDeck([])
     setIndex(0)
     setRevealed(false)
+    setSpeakResult(null)
   }
 
   const goNext = () => {
@@ -94,17 +99,20 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
     else {
       setIndex((i) => i + 1)
       setRevealed(false)
+      setSpeakResult(null)
     }
   }
   const goPrev = () => {
     if (index > 0) {
       setIndex((i) => i - 1)
       setRevealed(false)
+      setSpeakResult(null)
     }
   }
 
   const card = deck[index]
   const progress = deck.length ? Math.round(((index + (revealed ? 1 : 0.5)) / deck.length) * 100) : 0
+  const speakMeta = speakResult ? speakScoreMeta(speakResult.score) : null
 
   return (
     <Dialog
@@ -144,7 +152,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
                   >
                     <Icon className={cn("h-4 w-4", active ? "text-(--lang-accent)" : "text-muted-foreground")} />
                     <span className={cn("text-xs font-semibold", active ? "text-foreground" : "text-muted-foreground")}>{opt.label}</span>
-                    <span className="text-[10px] tabular-nums text-muted-foreground">{opt.count}</span>
+                    <span className="text-[11px] tabular-nums text-muted-foreground">{opt.count}</span>
                   </button>
                 )
               })}
@@ -173,18 +181,29 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
         )}
 
         {phase === "session" && card && (
+          <SpeakResultContext.Provider value={setSpeakResult}>
           <div className="flex flex-col gap-4">
+            {/* ชื่อ dialog ต้องมีตลอดทุก phase — session ใช้แบบซ่อน (sr-only) กัน dialog ไร้ชื่อกลางรอบ */}
+            <DialogTitle className="sr-only">ทบทวน{langLabel ? ` ${langLabel}` : ""} — การ์ดที่ {index + 1} จาก {deck.length}</DialogTitle>
+
             {/* ความคืบหน้า */}
             <div className="flex items-center gap-3">
               <span className="text-xs font-semibold tabular-nums text-muted-foreground shrink-0">{index + 1}/{deck.length}</span>
-              <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden">
+              <div
+                className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden"
+                role="progressbar"
+                aria-label="ความคืบหน้าการทบทวน"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress}
+              >
                 <div className="h-full rounded-full bg-(--lang-accent) transition-all" style={{ width: `${progress}%` }} />
               </div>
             </div>
 
             {/* การ์ด */}
             <div className="rounded-2xl border border-border/60 bg-muted/30 p-5 min-h-44 flex flex-col items-center justify-center text-center gap-2">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {card.type === "sentence" ? "ประโยค" : "คำศัพท์"}
               </span>
               <p className="text-lg md:text-xl font-bold text-foreground">{card.cue}</p>
@@ -192,10 +211,10 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
                 <div className="mt-2 flex flex-col items-center gap-1">
                   <p className="font-display text-lg md:text-xl font-semibold text-primary">{card.target}</p>
                   {card.reading && <p className="text-sm italic text-muted-foreground">{card.reading}</p>}
-                  {card.hint && <span className="text-[10px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded-md">{card.hint}</span>}
+                  {card.hint && <span className="text-[11px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded-md">{card.hint}</span>}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground/70 mt-1">ทายในใจแล้วกดเฉลย</p>
+                <p className="text-xs text-muted-foreground mt-1">ทายในใจแล้วกดเฉลย</p>
               )}
             </div>
 
@@ -215,6 +234,20 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
                   </div>
                 </div>
               )}
+
+              {/* ผลฝึกพูดของการ์ดนี้ — รับจาก SpeakButton ผ่าน context วาด inline (ไม่มีปัญหาล้นขอบ) */}
+              {speakResult && speakMeta && (
+                <div className="rounded-xl border border-border/60 bg-muted/30 p-3 text-center">
+                  <span className={cn("inline-block text-xs font-semibold px-2 py-0.5 rounded-md", speakMeta.className)}>
+                    {speakMeta.text} ({speakResult.score}%)
+                  </span>
+                  {speakResult.score < 100 && (
+                    <p className="text-xs mt-1.5 leading-relaxed">
+                      <SpeakDiff diff={speakResult.diff} />
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* ก่อนหน้า / ถัดไป */}
@@ -227,6 +260,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
               </Button>
             </div>
           </div>
+          </SpeakResultContext.Provider>
         )}
 
         {phase === "done" && (

@@ -42,7 +42,7 @@ export default function CollectionShelves({ data, accent, searching, onDrillIn, 
               className="group flex w-full items-center gap-2 mb-3"
             >
               <span className="font-display text-lg font-semibold tracking-tight text-foreground">{c.label}</span>
-              {c.subtitle && <span className="hidden sm:inline text-xs text-muted-foreground/70">{c.subtitle}</span>}
+              {c.subtitle && <span className="hidden sm:inline text-xs text-muted-foreground">{c.subtitle}</span>}
               <span className="text-xs font-medium tabular-nums text-muted-foreground">{items.length}</span>
               <span
                 aria-hidden
@@ -50,7 +50,7 @@ export default function CollectionShelves({ data, accent, searching, onDrillIn, 
                 style={{ background: `color-mix(in oklch, ${accent ?? "var(--lang-accent)"} 40%, transparent)` }}
               />
               {/* ป้ายบอกว่าหัวชั้นกดได้ — กดแล้วเจาะเข้า list view ดูทั้งหมดของชั้นนี้ */}
-              <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-muted-foreground/70 transition-colors group-hover:text-foreground">
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-muted-foreground transition-colors group-hover:text-foreground">
                 ดูทั้งหมด <ChevronRight aria-hidden className="h-3.5 w-3.5" />
               </span>
             </button>
@@ -80,7 +80,7 @@ export default function CollectionShelves({ data, accent, searching, onDrillIn, 
                     <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-muted-foreground transition-colors group-hover/more:text-foreground">
                       ดูทั้งหมด <ChevronRight aria-hidden className="h-3.5 w-3.5" />
                     </span>
-                    <span className="text-[10px] tabular-nums text-muted-foreground/70">{items.length} รายการ</span>
+                    <span className="text-[11px] tabular-nums text-muted-foreground">{items.length} รายการ</span>
                   </button>
                 )}
               </div>

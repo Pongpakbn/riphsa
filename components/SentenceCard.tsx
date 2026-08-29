@@ -53,9 +53,9 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
             desktop (md+): คง layout เดิม — เนื้อหาซ้าย ปุ่มขวาบน */}
         <div className="flex flex-col gap-2.5 md:flex-row md:justify-between md:items-start md:gap-3">
           <div className="flex flex-col gap-1.5 min-w-0">
-            <p className="font-display text-lg md:text-2xl font-semibold tracking-tight text-foreground wrap-break-word leading-snug">
+            <h3 className="font-display text-lg md:text-2xl font-semibold tracking-tight text-foreground wrap-break-word leading-snug">
               {item.sentence}
-            </p>
+            </h3>
             {item.reading && (
               <p className="font-display text-sm text-muted-foreground/80 italic">{item.reading}</p>
             )}
@@ -65,7 +65,7 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
                   <button
                     type="button"
                     onClick={() => onPickCategory(item.category)}
-                    className="w-fit text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                    className="w-fit text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
                   >
                     {scenarioLabel}
                   </button>
@@ -75,7 +75,7 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
                     key={t}
                     type="button"
                     onClick={() => onTagClick?.(t)}
-                    className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground hover:bg-muted/70 transition-colors"
+                    className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground hover:bg-muted/70 transition-colors"
                   >
                     #{t}
                   </button>
@@ -149,7 +149,7 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
                 </MenuItem>
                 <MenuItem
                   onClick={() => onDelete(item.id)}
-                  className="text-red-600 focus:bg-red-500/10 focus:text-red-600"
+                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                 >
                   <Trash2 className="h-4 w-4" /> ลบ
                 </MenuItem>
@@ -161,12 +161,12 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
         {/* คำแปลไทย */}
         <div className="mt-auto">
           <div className="bg-muted/50 p-2.5 rounded-xl border border-border/30">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80 mb-0.5">แปล</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">แปล</p>
             <p className="text-sm md:text-base font-semibold text-foreground">{item.thai}</p>
           </div>
           {item.note && (
             <div className="mt-1.5 p-2 rounded-lg bg-background/40 border border-border/20">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80 mb-0.5">โน้ต</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">โน้ต</p>
               <p className="text-xs text-foreground/80 leading-relaxed">{item.note}</p>
             </div>
           )}

@@ -70,11 +70,13 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
     }
   }
 
-  // data-fetch ตอนเปิด/เปลี่ยนเป้าหมาย — cache hit ข้าม Gemini; budget guard กันเผาโควต้า
+  // runId: fetch ใหม่ก่อนเก่าตอบ → ตอบเก่ามาทีหลังก็ทิ้ง (pattern เดียวกับ reqId ใน OnlineLookup)
+  const runId = useRef(0)
+
+  // data-fetch ตอนเปิด/เปลี่ยนเป้าหมาย (และปุ่ม "ลองใหม่") — cache hit ข้าม Gemini; budget guard กันเผาโควต้า
   // setState ทั้งหมดอยู่ใน .then (หลัง await) → ไม่ติด set-state-in-effect
-  useEffect(() => {
-    if (!open || !text) return
-    let cancelled = false
+  const fetchAlts = () => {
+    const id = ++runId.current
     const ckey = `${langCode}:${text}`
     const cached = readRephraseCache()[ckey]
     const budget = checkAiBudget()
@@ -89,7 +91,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
       run = Promise.resolve({ error: budget.message })
     }
     run.then((out) => {
-      if (!mounted.current || cancelled) return
+      if (!mounted.current || id !== runId.current) return
       if ("error" in out) {
         setErrorMsg(out.error)
         setStatus("error")
@@ -99,8 +101,19 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
       setStatus("done")
       if (!cached) writeRephraseCache(ckey, out.alts)
     })
-    return () => { cancelled = true }
+  }
+
+  useEffect(() => {
+    if (!open || !text) return
+    fetchAlts()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, text, thai, langCode])
+
+  const retryFetch = () => {
+    setStatus("loading")
+    setErrorMsg("")
+    fetchAlts()
+  }
 
   const saveAlt = (i: number) => {
     const alt = alts[i]
@@ -122,7 +135,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg rounded-2xl max-w-[92vw]">
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pr-12">
             <Shuffle className="h-5 w-5 text-(--lang-accent)" />
             <DialogTitle className="text-lg font-bold">พูดอีกแบบ</DialogTitle>
             <span className="text-xs text-muted-foreground">→ {langLabel}</span>
@@ -143,9 +156,14 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
             </p>
           )}
           {status === "error" && (
-            <p className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1.5 justify-center py-4">
-              <AlertCircle className="h-4 w-4 shrink-0" /> {errorMsg}
-            </p>
+            <div className="flex flex-col items-center gap-2" role="alert">
+              <p className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1.5 justify-center py-1 text-center">
+                <AlertCircle className="h-4 w-4 shrink-0" /> {errorMsg}
+              </p>
+              <Button type="button" variant="outline" className="rounded-xl gap-1.5" onClick={retryFetch}>
+                <Shuffle className="h-4 w-4 text-(--lang-accent)" /> ลองใหม่
+              </Button>
+            </div>
           )}
           {status === "done" && alts.length === 0 && (
             <p className="text-sm text-muted-foreground text-center py-4">ไม่พบแบบอื่น — ลองประโยคที่ต่างออกไป</p>
@@ -156,7 +174,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   {alt.tone && (
-                    <span className="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground mb-1">{alt.tone}</span>
+                    <span className="inline-block text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground mb-1">{alt.tone}</span>
                   )}
                   <p className="font-display text-base font-semibold text-foreground wrap-break-word">{alt.text}</p>
                   {alt.reading && <p className="text-sm italic text-muted-foreground mt-0.5 wrap-break-word">{alt.reading}</p>}

@@ -29,7 +29,7 @@ export default function RecentLookupChips({
 
   return (
     <div className="w-full">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 flex items-center gap-1 mb-1.5 justify-center">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1 mb-1.5 justify-center">
         <History className="h-3 w-3" /> แปลล่าสุด
       </p>
       <div className="flex flex-wrap gap-1 justify-center">

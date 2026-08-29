@@ -117,7 +117,7 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
                 </MenuItem>
                 <MenuItem
                   onClick={() => onDelete(item.id)}
-                  className="text-red-600 focus:bg-red-500/10 focus:text-red-600"
+                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                 >
                   <Trash2 className="h-4 w-4" /> ลบ
                 </MenuItem>
@@ -133,7 +133,7 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
                 key={t}
                 type="button"
                 onClick={() => onTagClick?.(t)}
-                className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground hover:bg-muted/70 transition-colors"
+                className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground hover:bg-muted/70 transition-colors"
               >
                 #{t}
               </button>
@@ -143,12 +143,12 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
 
         <div className="mt-auto">
           <div className="p-2.5 rounded-xl bg-muted/50 border border-border/30">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80 mb-0.5">แปล</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">แปล</p>
             <p className="text-sm md:text-base font-semibold text-foreground">{item.thai}</p>
           </div>
           {item.example && (
             <div className="mt-1.5 p-2 rounded-xl bg-background/50 border border-border/20">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80 mb-0.5">ตัวอย่าง</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">ตัวอย่าง</p>
               <p className="text-xs md:text-sm text-foreground/85 italic">{item.example}</p>
             </div>
           )}

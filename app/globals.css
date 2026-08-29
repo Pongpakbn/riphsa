@@ -7,10 +7,13 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-plex-thai), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --font-display: ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-heading: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* display = Fraunces ต่อด้วย Plex Thai — Fraunces ไม่มี glyph ไทย และ font-display โดนใช้กับ element ผสมไทย
+     (ปกชั้นหนังสือ/ชื่อคอลเลกชัน) ไม่ต่อสายโซ่แล้วไทยจะตก system serif พัง identity editorial */
+  --font-display: var(--font-fraunces), var(--font-plex-thai), ui-serif, Georgia, serif;
+  /* heading เป็นไทยเป็นหลัก (หัวการ์ด/dialog) → Plex Thai; Fraunces เก็บไว้กับข้อความภาษาเป้าหมาย (display) */
+  --font-heading: var(--font-plex-thai), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);

@@ -6,6 +6,7 @@
 
 import { useOptimistic, useState, useTransition } from 'react'
 import { toast } from '@/lib/toast'
+import { markEffectivelyOffline, markOnline } from '@/lib/use-online-status'
 import {
   upsertSentence, deleteSentence as deleteSentenceAction,
   upsertVocab, deleteVocab as deleteVocabAction,
@@ -65,14 +66,18 @@ export function useCorpusWrites(base: LangData, activeCode: string, refreshAfter
   // แกนกลาง: ทุก write ใช้โครงเดียวกัน — optimistic + action + refresh + toast
   // ต้อง catch ไว้ — async transition ที่ reject โดยไม่ถูกจับจะพุ่งไป error boundary แล้วทั้งหน้าขาด
   // (ตอน transition error React revert optimistic state ให้เอง → ดาว/คั่นหน้าพลิกกลับเอง)
+  // พังแบบ network (ไม่ใช่ validation error) → latch "effectively offline" ให้แถบออฟไลน์โผล่
+  // (browser บอก online ได้ทั้งที่เน็ตตายจริง — lie-fi) / สำเร็จ → เคลียร์ latch
   const runWrite = (op: OptimisticOp, action: () => Promise<void>, okMsg: string | undefined, errMsg: string) => {
     startTransition(async () => {
       try {
         addOptimistic(op)
         await action()
         await refreshAfterWrite()
+        markOnline()
         if (okMsg) toast(okMsg)
-      } catch {
+      } catch (err) {
+        if (err instanceof TypeError) markEffectivelyOffline() // fetch พัง = network-level
         toast(errMsg, { tone: "error" })
       }
     })

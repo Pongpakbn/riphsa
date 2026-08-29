@@ -233,18 +233,20 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
   const otherSenses = senses.slice(1)
 
   return (
-    <div className="flex flex-col gap-3" role="status" aria-live="polite">
+    // live region เฉพาะบรรทัดสถานะ (กำลังแปล/error) — ไม่ครอบทั้งแผงผลลัพธ์
+    // (ครอบหมดจะประกาศทุก sense/ปุ่มใหม่ทั้งหมดทุกครั้งที่ผลเปลี่ยน + live region ไม่ควรมี interactive elements)
+    <div className="flex flex-col gap-3">
       {/* กำลังแปลคำใหม่ — ผลเก่ายังแสดง (จางลง) ข้างล่าง */}
       {status === "loading" && (
-        <p className="text-xs text-muted-foreground flex items-center gap-1.5 self-end">
+        <p aria-live="polite" className="text-xs text-muted-foreground flex items-center gap-1.5 self-end">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> กำลังแปล...
         </p>
       )}
 
-      {/* error — แสดงข้อความ + ปุ่มลองใหม่ (ผลเก่าถ้ามียังแสดงอยู่ด้านล่าง) */}
+      {/* error — แสดงข้อความ (role=alert เฉพาะข้อความ ปุ่มอยู่นอก alert) + ปุ่มลองใหม่ (ผลเก่าถ้ามียังแสดงอยู่ด้านล่าง) */}
       {status === "error" && (
         <div className="flex flex-col items-center gap-2">
-          <p className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1.5 text-center">
+          <p role="alert" className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1.5 text-center">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" /> {errorMsg}
           </p>
           <Button type="button" variant="outline" className="rounded-xl gap-1.5" onClick={handleLookup}>
@@ -260,7 +262,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
           aria-busy={status === "loading"}
         >
           {fromCache && status === "done" && (
-            <p className="text-[10px] text-muted-foreground/70 flex items-center gap-1 self-end mb-2">
+            <p className="text-[11px] text-muted-foreground flex items-center gap-1 self-end mb-2">
               <Clock className="h-3 w-3" /> จากที่เคยแปล
             </p>
           )}
@@ -276,7 +278,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
                 {hero.reading && <p className="text-sm italic text-muted-foreground mt-1 wrap-break-word">{hero.reading}</p>}
                 <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                   {hero.pos && (
-                    <span className="text-[10px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{hero.pos}</span>
+                    <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{hero.pos}</span>
                   )}
                   <p className="text-sm text-primary wrap-break-word">{hero.thai}</p>
                 </div>
@@ -336,7 +338,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="font-display text-lg font-semibold text-foreground wrap-break-word">{sense.translation}</p>
                               {sense.pos && (
-                                <span className="text-[10px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{sense.pos}</span>
+                                <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{sense.pos}</span>
                               )}
                             </div>
                             {sense.reading && <p className="text-sm italic text-muted-foreground mt-0.5 wrap-break-word">{sense.reading}</p>}
@@ -366,6 +368,16 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
         <p className="text-sm text-muted-foreground flex items-center justify-center gap-2 py-6">
           <Loader2 className="h-4 w-4 animate-spin" /> กำลังแปล... <span className="text-[11px]">ใช้เวลาประมาณ 1–3 วินาที</span>
         </p>
+      ) : status === "done" ? (
+        // done แต่ senses ว่าง (coerceResult กรองทิ้งหมด) — เดิม render null เปล่าๆ เงียบๆ
+        <div className="flex flex-col items-center gap-2 py-4">
+          <p className="text-sm text-muted-foreground text-center">
+            ไม่พบคำแปล — ลองพิมพ์ใหม่ หรือสลับโหมด คำ/ประโยค ด้วย chip ด้านบน
+          </p>
+          <Button type="button" variant="outline" className="rounded-xl gap-1.5" onClick={handleLookup}>
+            <Languages className="h-4 w-4 text-(--lang-accent)" /> ลองแปลใหม่
+          </Button>
+        </div>
       ) : null}
     </div>
   )

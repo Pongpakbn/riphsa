@@ -106,7 +106,8 @@ export default function SpeakButton({ target, lang, className }: SpeakButtonProp
   const meta = result ? speakScoreMeta(result.score) : null
 
   return (
-    // root เป็น relative ขนาดพอดีปุ่ม → ผล/ข้อผิดพลาดโผล่เป็น overlay absolute ข้างปุ่ม ไม่ดันเนื้อหาการ์ด (UI ไม่เคลื่อน)
+    // root เป็น relative ขนาดพอดีปุ่ม → ผล/ข้อผิดพลาดโผล่เป็น overlay absolute ใต้ปุ่ม (กึ่งกลาง) ไม่ดันเนื้อหาการ์ด (UI ไม่เคลื่อน)
+    // ตกลงใต้ปุ่มแทนที่จะยื่นข้าง (left-full) เพราะใน dialog จอแคบของขวาไม่พอ → เคยถูก clip ที่ขอบ
     <div className={cn("relative", className)}>
       <Button
         type="button"
@@ -125,10 +126,10 @@ export default function SpeakButton({ target, lang, className }: SpeakButtonProp
         {passed ? <Check className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
       </Button>
 
-      {/* overlay ลอยข้างปุ่ม — โชว์เฉพาะตอนไม่ได้หุ้มด้วย context (เช่น ReviewDialog)
-          ตอนอยู่ในหน้าหลัก ผลจะถูกส่งขึ้นไปแสดงใน column ขวาแทน */}
+      {/* overlay ใต้ปุ่ม — โชว์เฉพาะตอนไม่ได้หุ้มด้วย context (fallback)
+          ตอนอยู่ในหน้าหลัก/ReviewDialog ผลจะถูกส่งขึ้นไปแสดงผ่าน context แทน */}
       {result && !publish && meta && (
-        <div className="pointer-events-none absolute left-full top-0 ml-1 z-20 max-w-[16rem] rounded-lg border border-border/40 bg-background/95 p-2 text-right shadow-sm backdrop-blur">
+        <div className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 max-w-64 rounded-lg border border-border/40 bg-background/95 p-2 text-center shadow-sm backdrop-blur">
           <span className={cn('inline-block text-xs font-semibold px-2 py-0.5 rounded-md', meta.className)}>
             {meta.text} ({result.score}%)
           </span>
@@ -142,10 +143,10 @@ export default function SpeakButton({ target, lang, className }: SpeakButtonProp
       )}
 
       {error === 'not-allowed' && (
-        <p className="pointer-events-none absolute left-full top-0 ml-1 z-20 max-w-[12rem] text-xs text-red-600">อนุญาตใช้ไมโครโฟนในเบราว์เซอร์ด้วย</p>
+        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 max-w-48 text-center text-xs text-red-600 dark:text-red-400">อนุญาตใช้ไมโครโฟนในเบราว์เซอร์ด้วย</p>
       )}
       {error && error !== 'not-allowed' && error !== 'no-speech' && error !== 'aborted' && (
-        <p className="pointer-events-none absolute left-full top-0 ml-1 z-20 text-xs text-red-600">เกิดข้อผิดพลาด ({error})</p>
+        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 text-center text-xs text-red-600 dark:text-red-400">เกิดข้อผิดพลาด ({error})</p>
       )}
     </div>
   )

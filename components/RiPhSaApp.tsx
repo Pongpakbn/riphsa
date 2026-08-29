@@ -21,14 +21,18 @@ import RecentPlayedBar, { type RecentPlayed } from "@/components/RecentPlayedBar
 import ScratchpadCard from "@/components/ScratchpadCard"
 import SpeakResultPanel from "@/components/SpeakResultPanel"
 import VaultListState from "@/components/VaultListState"
+import OfflineBanner from "@/components/OfflineBanner"
 import { SpeakResultContext, type SpeakResult } from "@/components/SpeakButton"
 import { VoiceInput } from "@/components/VoiceInput"
 import { type CollectionId, type ShelfItem } from "@/lib/collections"
 import { cn, searchNorm } from "@/lib/utils"
+import { editDistance } from "@/lib/levenshtein"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { useDebounced } from "@/lib/use-debounced"
 import { useLangCorpus } from "@/lib/use-lang-corpus"
 import { useCorpusWrites } from "@/lib/use-corpus-writes"
+import { useOnlineStatus } from "@/lib/use-online-status"
+import { useOfflineSnapshot, useBootSnapshot } from "@/lib/use-offline-snapshot"
 import { toast } from "@/lib/toast"
 import type { Sentence, Vocab, LangData } from "@/lib/types"
 import { LANGUAGES, LANG_BY_CODE, SCENARIOS, SCENARIO_BY_ID } from "@/lib/languages"
@@ -114,8 +118,16 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCode, setActiveCode] = useState(defaultLang)
 
+  // ---- offline bootstrap ----
+  // snapshot คลังล่าสุด — อ่านแบบ hydration-safe (server เห็น null ก่อน ผ่าน useSyncExternalStore)
+  // seedFailed (DB ล่มตอน render) แต่มี snapshot ของภาษา default → เริ่มจาก snapshot แทนการ์ด error ตายๆ
+  // (ครอบทั้ง case offline และ online-but-DB-down)
+  const bootSnapshot = useBootSnapshot(defaultLang)
+  const usingSnapshot = !!seedFailed && !!bootSnapshot
+  const effSeed = usingSnapshot && bootSnapshot ? bootSnapshot.data : seed
+
   // ---- คลังรายภาษา + ชั้นเขียน optimistic (แยกเป็น hooks — ดู lib/use-lang-corpus.ts / lib/use-corpus-writes.ts) ----
-  const { base, langLoadFailed, isLoadingThisLang, retryLangLoad, refreshAfterWrite } = useLangCorpus(seed, defaultLang, activeCode)
+  const { base, langLoadFailed, isLoadingThisLang, retryLangLoad, refreshAfterWrite } = useLangCorpus(effSeed, defaultLang, activeCode)
   const {
     optimisticData, pending, confirmDel, setConfirmDel,
     saveSentence, saveVocab, requestDeleteSentence, requestDeleteVocab, confirmDelete,
@@ -167,6 +179,34 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   // มาจาก optimistic layer (single lang) แล้ว normalize ทีเดียว
   const current: LangData = useMemo(() => normalizeLangData(optimisticData), [optimisticData])
   const activeLang = LANG_BY_CODE[activeCode]
+
+  // ---- offline: สถานะเน็ต + snapshot คลังลง localStorage ต่อเนื่อง (ไว้ใช้รอบหน้าที่เน็ตตาย) ----
+  const online = useOnlineStatus()
+  useOfflineSnapshot(current, activeCode)
+
+  // ---- กันบันทึกซ้ำ — ทุกทางเข้าบันทึก (ฟอร์ม/หาคำแปล/พูดอีกแบบ) ผ่าน guard นี้ ----
+  // เช็ค normalized key ในคลังปัจจุบัน: มีอยู่แล้ว → ไม่บันทึก + แจ้ง + เติมคำค้นพาไปเห็นรายการเดิมทันที
+  // (โหมดแก้มี id ของตัวเอง → เทียบเฉพาะรายการอื่น กันแก้แล้วบันทึกตัวเองไม่ได้)
+  const saveSentenceGuarded = useCallback((item: Sentence) => {
+    const key = searchNorm(item.sentence)
+    const dup = current.sentences.find((s) => s.id !== item.id && searchNorm(s.sentence) === key)
+    if (dup) {
+      toast("มีประโยคนี้ในคลังแล้ว")
+      setSearchQuery(item.sentence.slice(0, 60))
+      return
+    }
+    saveSentence(item)
+  }, [current, saveSentence])
+  const saveVocabGuarded = useCallback((item: Vocab) => {
+    const key = searchNorm(item.word)
+    const dup = current.vocab.find((v) => v.id !== item.id && searchNorm(v.word) === key)
+    if (dup) {
+      toast(`มี "${item.word}" ในคลังแล้ว`)
+      setSearchQuery(item.word)
+      return
+    }
+    saveVocab(item)
+  }, [current, saveVocab])
 
   // ---- เปิด Dialog ฟอร์ม: ตั้ง intent + เพิ่ม nonce (remount) + เปิด ----
   // useCallback เพื่อให้ openAdd* คงตัว → effect คีย์ลัด (ด้านล่าง) ไม่ต้อง re-bind ทุก render
@@ -286,21 +326,35 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   // คำค้นที่นิ่งแล้ว (debounce ซ้อนอีกชั้น) — gate ปุ่ม "หาคำแปลเลย" กันการ์ดหาย→ปุ่มโผล่ใต้นิ้วที่กำลังแตะ
   const settledQuery = useDebounced(debouncedQuery, 300)
 
+  // ดัชนีค้นหาที่ normalize ไว้ล่วงหน้า — คำนวณใหม่เฉพาะตอนคลังเปลี่ยน (write/สลับภาษา) ไม่ใช่ทุก keystroke
+  // เดิม searchNorm วิ่งใหม่ทุก field ทุกครั้งที่พิมพ์ (NFD + regex) — คลังหลายพันรายการจะหนักมาก
+  // รวมช่อง reading/note/example ด้วย — โน้ตกับตัวอย่างมักเก็บ "คำตอบ" ที่ผู้ใช้ตามหาตอนคุยจริง
+  const searchIndex = useMemo(() => {
+    const s = new Map<string, string>()
+    for (const it of current.sentences) {
+      s.set(it.id, [it.sentence, it.thai, it.reading ?? '', it.note ?? ''].map(searchNorm).join('\n'))
+    }
+    const v = new Map<string, string>()
+    for (const it of current.vocab) {
+      v.set(it.id, [it.word, it.thai, it.reading ?? '', it.example ?? ''].map(searchNorm).join('\n'))
+    }
+    return { s, v }
+  }, [current])
+
   // ข้อมูลสำหรับมุมมอง shelves — กรองเฉพาะคำค้นเท่านั้น (ไม่เอา filter อื่นของ card เพราะ shelves มีหมวดเป็นของตัวเอง)
   // ทำให้ shelves สอดคล้องกับช่อง search — ช่องว่าง = ภาพรวมทั้งหมด (เหมือนเดิม), พิมพ์ค้น = เห็นการกระจายของผลค้นข้ามหมวด
   const shelvesData: LangData = useMemo(() => q ? {
-    sentences: current.sentences.filter((s) => searchNorm(s.sentence).includes(q) || searchNorm(s.thai).includes(q)),
-    vocab: current.vocab.filter((v) => searchNorm(v.word).includes(q) || searchNorm(v.thai).includes(q)),
-  } : current, [q, current])
+    sentences: current.sentences.filter((s) => searchIndex.s.get(s.id)?.includes(q)),
+    vocab: current.vocab.filter((v) => searchIndex.v.get(v.id)?.includes(q)),
+  } : current, [q, current, searchIndex])
   const passesFilters = useCallback((opts: {
-    text: string
-    thai: string
+    haystack: string
     fav: boolean
     toReview: boolean
     tags: string[]
     category?: string
   }) => {
-    if (q && !searchNorm(opts.text).includes(q) && !searchNorm(opts.thai).includes(q)) return false
+    if (q && !opts.haystack.includes(q)) return false
     if (onlyFavorite && !opts.fav) return false
     if (onlyToReview && !opts.toReview) return false
     if (activeTag && !opts.tags.includes(activeTag)) return false
@@ -311,8 +365,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   const filteredSentences = useMemo(() => {
     const filtered = current.sentences.filter((s) =>
       passesFilters({
-        text: s.sentence,
-        thai: s.thai,
+        haystack: searchIndex.s.get(s.id) ?? '',
         fav: s.favorite ?? false,
         toReview: s.toReview ?? false,
         tags: s.tags ?? [],
@@ -320,20 +373,49 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
       }),
     )
     return applySort(filtered, sortMode, { createdAt: (s) => s.createdAt ?? '', text: (s) => s.sentence, thai: (s) => s.thai })
-  }, [current, passesFilters, sortMode])
+  }, [current, searchIndex, passesFilters, sortMode])
 
   const filteredVocab = useMemo(() => {
     const filtered = current.vocab.filter((v) =>
       passesFilters({
-        text: v.word,
-        thai: v.thai,
+        haystack: searchIndex.v.get(v.id) ?? '',
         fav: v.favorite ?? false,
         toReview: v.toReview ?? false,
         tags: v.tags ?? [],
       }),
     )
     return applySort(filtered, sortMode, { createdAt: (v) => v.createdAt ?? '', text: (v) => v.word, thai: (v) => v.thai })
-  }, [current, passesFilters, sortMode])
+  }, [current, searchIndex, passesFilters, sortMode])
+
+  // "เหมือนว่าจะหมายถึง..." — ค้นไม่เจอเลยทั้งสองคลัง + คำค้นยาวพอ → หา token ใกล้สุดในคลังด้วย edit distance
+  // ทนพิมพ์ผิดเล็กน้อยได้เลยโดยไม่ต้องเผา quota ไป "หาคำแปล" ใหม่ (DP เล็กๆ ทำงานเฉพาะตอน no-match)
+  // ไทยไม่มีช่องว่าง → token ไทยทั้งประโยคจะยาวเกินกว่าจะใกล้คำค้น = ไม่เกิด false hit โดยธรรมชาติ
+  const typoSuggestions = useMemo(() => {
+    if (q.length < 3 || filteredSentences.length > 0 || filteredVocab.length > 0) return []
+    const maxD = Math.max(1, Math.floor(q.length / 3))
+    const cands: { text: string; d: number }[] = []
+    const scan = (primary: string) => {
+      for (const tok of primary.split(/\s+/).filter(Boolean)) {
+        const nt = searchNorm(tok)
+        if (!nt || nt === q) continue
+        const d = editDistance(q, nt)
+        if (d <= maxD) cands.push({ text: tok, d })
+      }
+    }
+    current.sentences.forEach((s) => scan(s.sentence))
+    current.vocab.forEach((v) => scan(v.word))
+    const seen = new Set<string>()
+    return cands
+      .sort((a, b) => a.d - b.d)
+      .filter((c) => {
+        const k = searchNorm(c.text)
+        if (seen.has(k)) return false
+        seen.add(k)
+        return true
+      })
+      .slice(0, 3)
+      .map((c) => c.text)
+  }, [q, filteredSentences.length, filteredVocab.length, current])
 
   // แบ่งหน้าจากรายการที่กรองแล้ว — clamp เลขหน้าไว้ในขอบเขตจริง กัน edge case ตอนกรองแบบ real-time
   const pageOf = <T,>(items: T[]) => {
@@ -372,9 +454,19 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     setOnlyToReview(false)
   }
 
+  // "พูดอีกแบบ" ใช้ Gemini → ออฟไลน์กันเปิดด้วย toast แทนการ์ด error ใน dialog
+  const openRephrase = (item: Sentence) => {
+    if (!online) {
+      toast("ออฟไลน์ — ใช้ 'พูดอีกแบบ' ไม่ได้ชั่วคราว", { tone: "error" })
+      return
+    }
+    setRephraseTarget(item)
+  }
+
   // seed หน้าแรกโหลดไม่สำเร็จ (DB ล่มตอน render) — โชว์การ์ดเต็มหน้าแทน empty state หลอน ๆ
+  // ยกเว้นมี offline snapshot → ใช้ snapshot ต่อ + แถบ "ฉบับบันทึกไว้" (usingSnapshot)
   // (วางหลัง hooks ทั้งหมด — ลำดับ hook ไม่เปลี่ยน / seedFailed มาจาก server คงที่ตลอดชีวิต component)
-  if (seedFailed) {
+  if (seedFailed && !usingSnapshot) {
     return (
       <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4">
         <div className="text-center max-w-sm rounded-2xl border border-dashed border-destructive/40 px-6 py-10">
@@ -399,7 +491,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           desktop (sm+): 1 บรรทัดเหมือนเดิม */}
       <header className="sticky top-0 z-40 bg-zinc-900 text-zinc-100 border-b border-black/40">
         <div className="w-full px-4 md:px-8 lg:px-12 flex flex-wrap items-center gap-2 py-2 sm:gap-3 sm:flex-nowrap sm:py-0 sm:h-14">
-          <span className="font-display text-lg font-bold tracking-tight text-white shrink-0">riphsa</span>
+          <h1 className="font-display text-lg font-bold tracking-tight text-white shrink-0">riphsa</h1>
           {/* search: มือถือ → ขึ้นบรรทัดใหม่เต็มความกว้าง (order-last + basis-full);
               desktop → inline ซ้าย (sm:flex-1 sm:max-w-md) */}
           <div className="order-last basis-full sm:order-0 sm:basis-auto sm:flex-1 sm:max-w-md" title="กด / เพื่อโฟกัสช่องค้นหา">
@@ -414,13 +506,15 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
               className="w-full h-9 rounded-md bg-white/10 border-white/15 text-zinc-100 placeholder:text-zinc-400 focus-visible:border-white/30 focus-visible:ring-white/20"
             />
           </div>
-          {/* หาคำแปล (AI) — การกระทำหลักของ reference tool: เปิดได้ตลอด ไม่ต้องรอค้นคลังไม่เจอ */}
+          {/* หาคำแปล (AI) — การกระทำหลักของ reference tool: เปิดได้ตลอด ไม่ต้องรอค้นคลังไม่เจอ
+              (ออฟไลน์ใช้ไม่ได้ — Gemini ต้องมีเน็ต → disable ไปเลยกัน dead-end เงียบๆ) */}
           <button
             type="button"
             onClick={() => setLookupOpen(true)}
-            title="หาคำแปล — เปิดได้ตลอด"
+            disabled={!online}
+            title={online ? "หาคำแปล — เปิดได้ตลอด" : "ออฟไลน์ — หาคำแปลใช้ไม่ได้ชั่วคราว"}
             aria-label="หาคำแปล"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white/10 border border-white/15 px-2.5 sm:px-3 text-zinc-200 hover:bg-white/15 hover:text-white transition-colors shrink-0"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white/10 border border-white/15 px-2.5 sm:px-3 text-zinc-200 hover:bg-white/15 hover:text-white transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Languages className="h-4 w-4" />
             <span className="hidden sm:inline text-xs font-medium">หาคำแปล</span>
@@ -485,6 +579,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           desktop (lg): lock ความสูง + scroll เฉพาะพื้นที่การ์ด/aside (h + overflow-hidden) */}
       <main className="relative z-10 w-full px-4 md:px-8 lg:px-12 py-4 md:py-6 flex flex-col gap-4 min-h-[60vh] lg:min-h-0 lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
 
+        {/* แถบสถานะ — ออฟไลน์ / กำลังดูฉบับ snapshot (DB ล่มขณะ online) */}
+        {!online && <OfflineBanner kind="offline" />}
+        {usingSnapshot && <OfflineBanner kind="stale" savedAt={bootSnapshot?.savedAt} />}
+
         {/* toggle มุมมอง: รายการ / ชั้นหนังสือ */}
         <div className="flex items-center gap-2">
           <div className="inline-flex rounded-md border border-border/60 p-0.5 bg-card">
@@ -505,7 +603,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                 )}
               >
                 {opt.th}
-                <span className={cn("hidden sm:inline font-normal", viewMode === opt.id ? "text-primary-foreground/70" : "text-muted-foreground/60")}>{opt.en}</span>
+                <span className={cn("hidden sm:inline font-normal", viewMode === opt.id ? "text-primary-foreground/70" : "text-muted-foreground")}>{opt.en}</span>
               </button>
             ))}
           </div>
@@ -545,8 +643,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                   )}
                 >
                   {opt.th}
-                  <span className={cn("hidden md:inline font-normal", activeList === opt.id ? "text-primary-foreground/70" : "text-muted-foreground/60")}>{opt.en}</span>
-                  <span className={cn("hidden sm:inline tabular-nums text-[10px]", activeList === opt.id ? "text-primary-foreground/60" : "text-muted-foreground/50")}>
+                  <span className={cn("hidden md:inline font-normal", activeList === opt.id ? "text-primary-foreground/70" : "text-muted-foreground")}>{opt.en}</span>
+                  <span className={cn("hidden sm:inline tabular-nums text-[11px]", activeList === opt.id ? "text-primary-foreground/80" : "text-muted-foreground")}>
                     {opt.id === 'sentences' ? current.sentences.length : current.vocab.length}
                   </span>
                 </button>
@@ -690,7 +788,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="text-[11px] font-medium text-muted-foreground hover:text-red-600 transition-colors px-1"
+                    className="text-[11px] font-medium text-muted-foreground hover:text-destructive transition-colors px-1"
                   >
                     ล้างทั้งหมด
                   </button>
@@ -713,8 +811,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                   state="no-match"
                   langLabel={activeLang?.label ?? ''}
                   query={debouncedQuery}
-                  showCta={!!settledQuery.trim()}
+                  showCta={!!settledQuery.trim() && online}
                   onFindTranslation={() => setLookupOpen(true)}
+                  suggestions={typoSuggestions}
+                  onPickSuggestion={setSearchQuery}
                 />
               ) : (
                 pagedSentences.slice.map((item, i) => (
@@ -730,7 +830,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                       onToggleFavorite={toggleSentenceFav}
                       onToggleToReview={toggleSentenceReview}
                       onTagClick={(t) => setActiveTag(t)}
-                      onRephrase={setRephraseTarget}
+                      onRephrase={openRephrase}
                     />
                   </div>
                 ))
@@ -753,8 +853,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                   state="no-match"
                   langLabel={activeLang?.label ?? ''}
                   query={debouncedQuery}
-                  showCta={!!settledQuery.trim()}
+                  showCta={!!settledQuery.trim() && online}
                   onFindTranslation={() => setLookupOpen(true)}
+                  suggestions={typoSuggestions}
+                  onPickSuggestion={setSearchQuery}
                 />
               ) : (
                 pagedVocab.slice.map((item, i) => (
@@ -779,6 +881,15 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             <Pagination current={activePaged.current} pageCount={activePaged.pageCount} onPageChange={setPage} />
           </section>
         </div>
+        ) : langLoadFailed ? (
+          // ชั้นหนังสือก็ต้องรู้ว่าโหลดพัง/กำลังโหลด เหมือน list view — เดิม render ชั้นเปล่าทั้ง 6 ชั้น
+          // ให้เข้าใจผิดว่า "คลังว่าง" ทั้งที่จริงคือ DB พัง/กำลังดึงข้อมูล
+          <VaultListState kind="sentences" scope="all" state="load-failed" langLabel={activeLang?.label ?? ''} onRetry={retryLangLoad} />
+        ) : isLoadingThisLang ? (
+          <VaultListState kind="sentences" scope="all" state="loading" langLabel={activeLang?.label ?? ''} />
+        ) : !q && current.sentences.length === 0 && current.vocab.length === 0 ? (
+          // คลังว่างจริงๆ → การ์ดชวนเพิ่มรายการแรก แทนกล่อง dashed 6 ชั้นที่กดอะไรไม่ได้
+          <VaultListState kind="sentences" scope="all" state="empty-corpus" langLabel={activeLang?.label ?? ''} langCc={activeLang?.cc} onAddFirst={openAddSentence} />
         ) : settledQuery.trim() && shelvesData.sentences.length === 0 && shelvesData.vocab.length === 0 ? (
           // ค้นไม่ตรงเลยทุกชั้น (รอคำค้นนิ่งก่อนสลับ view — กันปุ่มโผล่ใต้นิ้วที่กำลังแตะ) → เหลือแค่การ์ดแนะนำหาคำแปล
           <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/15 text-center space-y-4">
@@ -829,8 +940,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         categories={SCENARIOS}
         intent={dialogIntent}
         pending={pending}
-        onSaveSentence={saveSentence}
-        onSaveVocab={saveVocab}
+        onSaveSentence={saveSentenceGuarded}
+        onSaveVocab={saveVocabGuarded}
         onConsumedScratchpad={() => setScratchpad('')}
       />
 
@@ -853,8 +964,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         langLabel={activeLang?.label ?? ''}
         initialQuery={searchQuery}
         onSpeak={handleSpeak}
-        onSaveVocab={saveVocab}
-        onSaveSentence={saveSentence}
+        onSaveVocab={saveVocabGuarded}
+        onSaveSentence={saveSentenceGuarded}
       />
 
       {/* พูดอีกแบบ (Gemini) — เปิดจากเมนูการ์ดประโยค; เสนอแบบอื่นที่เป็นธรรมชาติกว่า */}
@@ -866,7 +977,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         langCode={activeCode}
         langLabel={activeLang?.label ?? ''}
         onSpeak={handleSpeak}
-        onSaveSentence={saveSentence}
+        onSaveSentence={saveSentenceGuarded}
       />
 
       {/* จัดการข้อมูล — ส่งออก/นำเข้าคลังเป็น JSON (สำรอง/ย้าย/เพิ่มเนื้อหา) */}

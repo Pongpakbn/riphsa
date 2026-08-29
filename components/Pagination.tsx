@@ -44,7 +44,8 @@ export default function Pagination({ current, pageCount, onPageChange }: {
   const numBtn = "h-8 min-w-8 px-1 inline-flex items-center justify-center rounded-md border border-border/60 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors tabular-nums"
 
   return (
-    <div className="flex items-center justify-center sm:justify-end gap-1 mt-5 flex-wrap">
+    // pr เว้นโซน FAB ล่างขวา (bottom-6 right-6 + กว้าง 12 = 4.5rem) กันปุ่มเลขหน้าถูกทับบนจอ sm+
+    <div className="flex items-center justify-center sm:justify-end sm:pr-18 gap-1 mt-5 flex-wrap">
       {pageWindow(current, pageCount).map((p, i) =>
         p === '…' ? (
           <span key={`gap-${i}`} className="px-0.5 text-xs text-muted-foreground">…</span>

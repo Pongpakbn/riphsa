@@ -223,7 +223,8 @@ const IMPORT_CHUNK = 200
 // importCorpus: นำเข้าแบบ merge — upsert รายการที่ตรง (lang+id) + เพิ่มของใหม่ (ไม่ลบของเดิม)
 // ใช้ INSERT ... ON CONFLICT DO UPDATE เป็นชุดใหญ่ (แทน SELECT+INSERT/UPDATE ทีละแถว = 2 queries/แถว)
 // chunk ไหนล้ม → เล่นทีละแถวเฉพาะ chunk นั้นเพื่อแยกแถวเสียออก แล้วนับเฉพาะที่สำเร็จ
-export async function importCorpus(input: unknown): Promise<{ langs: number; sentences: number; vocab: number }> {
+// คืน skipped = แถวที่ validate ไม่ผ่าน + แถวที่ DB ปฏิเสธ (แยกออกจาก duplicate ที่ถูก merge)
+export async function importCorpus(input: unknown): Promise<{ langs: number; sentences: number; vocab: number; skipped: number }> {
   await assertAuthed()
   if (!input || typeof input !== 'object') throw new Error('รูปแบบไฟล์ไม่ถูกต้อง')
   const data = input as Record<string, unknown>
@@ -261,12 +262,13 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
   // เพราะ Postgres ห้าม "ON CONFLICT DO UPDATE cannot affect row a second time" ใน statement เดียว
   const sClean: { lang: string; s: Sentence }[] = []
   const sDedup = new Map<string, { lang: string; s: Sentence }>()
+  let skipped = 0
   for (const it of sItems) {
     try {
       const clean = sanitizeSentence(it.s)
       sDedup.set(`${it.lang}|${clean.id}`, { lang: it.lang, s: clean })
     } catch {
-      /* แถวเสีย → ข้าม */
+      skipped++ // แถวเสีย → ข้าม (นับไว้รายงาน ไม่ใช่หายเงียบๆ)
     }
   }
   sClean.push(...sDedup.values())
@@ -277,7 +279,7 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
       const clean = sanitizeVocab(it.v)
       vDedup.set(`${it.lang}|${clean.id}`, { lang: it.lang, v: clean })
     } catch {
-      /* แถวเสีย → ข้าม */
+      skipped++
     }
   }
   vClean.push(...vDedup.values())
@@ -339,7 +341,8 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
   for (let i = 0; i < vClean.length; i += IMPORT_CHUNK) {
     vOk += await bisectInsert(vClean.slice(i, i + IMPORT_CHUNK), vBulk)
   }
+  skipped += (sClean.length - sOk) + (vClean.length - vOk) // แถวที่ผ่าน sanitize แต่ DB ปฏิเสธ
 
   revalidatePath('/')
-  return { langs: langsSet.size, sentences: sOk, vocab: vOk }
+  return { langs: langsSet.size, sentences: sOk, vocab: vOk, skipped }
 }

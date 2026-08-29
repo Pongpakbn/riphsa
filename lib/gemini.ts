@@ -6,6 +6,7 @@
 
 import { LANGUAGES, LANG_BY_CODE } from '@/lib/languages'
 import { assertAuthed } from '@/lib/auth-guard'
+import { checkGeminiBudget } from '@/lib/gemini-rate-limit'
 
 // ---- รูปร่างผลลัพธ์ (ส่งกลับ client เพื่อ render + ใช้ตอน save) ----
 
@@ -240,7 +241,12 @@ export async function lookupOnline(
   if (!ALLOWED_LANGS.has(code)) return { error: 'ภาษาไม่ถูกต้อง' }
   const m: 'word' | 'sentence' = mode === 'word' ? 'word' : 'sentence'
 
-  // 2. ตรวจสิทธิ์ (คืน error ไม่ throw)
+  // 2. rate limit ฝั่ง server (บังคับจริง — cap ฝั่ง client ลบ localStorage ก็ข้ามได้)
+  //    วางก่อนตรวจสิทธิ์: คนยิงรัวๆ โดยไม่ auth ก็เผา window ของตัวเอง ไม่เข้าใกล้ Gemini
+  const limit = await checkGeminiBudget()
+  if (!limit.ok) return { error: limit.message }
+
+  // 3. ตรวจสิทธิ์ (คืน error ไม่ throw)
   const auth = await authError()
   if (auth) return { error: auth }
 
@@ -350,6 +356,10 @@ export async function rephrase(
   if (!t) return { error: 'ไม่มีประโยคให้ปรับ' }
   const code = String(langCode ?? '')
   if (!ALLOWED_LANGS.has(code)) return { error: 'ภาษาไม่ถูกต้อง' }
+
+  // rate limit ฝั่ง server — งบร่วมกับ lookupOnline (ต่อ IP), copy ไทยเดียวกับฝั่ง client
+  const limit = await checkGeminiBudget()
+  if (!limit.ok) return { error: limit.message }
 
   const auth = await authError()
   if (auth) return { error: auth }

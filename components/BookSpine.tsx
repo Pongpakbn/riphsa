@@ -41,6 +41,8 @@ export default function BookSpine({ item, index, onClick, onRemove }: BookSpineP
       style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
       className={cn(
         "group relative flex h-44 sm:h-48 shrink-0 rounded-md overflow-hidden cursor-pointer transition-transform hover:-translate-y-1 hover:shadow-md border border-border/60 bg-card animate-rise",
+        // คีย์บอร์ด: กระเบื้องเป็นปุ่มเอง (role=button) → ต้องมี focus ring มิฉะนั้น tab ผ่านไปมองไม่เห็น
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
         item.kind === "sentence" ? "w-48 sm:w-56" : "w-32 sm:w-36",
       )}
     >
@@ -58,7 +60,7 @@ export default function BookSpine({ item, index, onClick, onRemove }: BookSpineP
           </p>
         </div>
       </div>
-      {/* ปุ่มเอาออก (เฉพาะชั้น to-review) */}
+      {/* ปุ่มเอาออก (เฉพาะชั้น to-review) — จอสัมผัสไม่มี hover → แสดงตลอดบนจอเล็ก (max-sm) */}
       {onRemove && (
         <button
           type="button"
@@ -67,7 +69,7 @@ export default function BookSpine({ item, index, onClick, onRemove }: BookSpineP
             e.stopPropagation()
             onRemove()
           }}
-          className="absolute top-1 right-1 h-5 w-5 inline-flex items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground hover:bg-foreground/10 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:ring-2 focus-visible:ring-ring transition-opacity"
+          className="absolute top-1 right-1 h-5 w-5 inline-flex items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground hover:bg-foreground/10 max-sm:opacity-100 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:ring-2 focus-visible:ring-ring transition-opacity"
         >
           <X className="h-3 w-3" />
         </button>

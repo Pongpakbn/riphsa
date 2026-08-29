@@ -57,6 +57,8 @@ export default function ManageDataDialog({ open, onOpenChange, onImported }: Man
       }
       const res = await importCorpus(parsed.data)
       toast(`นำเข้าแล้ว: ${res.sentences} ประโยค, ${res.vocab} คำ (${res.langs} ภาษา)`)
+      // แถวที่ข้อมูลไม่ถูกต้องจนต้องข้าม — บอกให้รู้ ไม่ใช่หายเงียบๆ
+      if (res.skipped > 0) toast(`ข้ามไป ${res.skipped} รายการที่ข้อมูลไม่ถูกต้อง`, { tone: "error" })
       onImported?.()
       onOpenChange(false)
     } catch {
@@ -71,7 +73,7 @@ export default function ManageDataDialog({ open, onOpenChange, onImported }: Man
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md rounded-2xl max-w-[92vw]">
         <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pr-12">
             <Database className="h-5 w-5 text-primary" />
             <DialogTitle className="text-lg font-bold">จัดการข้อมูล</DialogTitle>
           </div>

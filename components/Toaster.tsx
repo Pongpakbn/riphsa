@@ -14,7 +14,7 @@ export default function Toaster() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[100] flex flex-col items-center gap-2 p-4 sm:items-end"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[100] flex flex-col items-center gap-2 p-4 sm:items-end sm:pr-18"
     >
       {items.map((t) => (
         <ToastRow key={t.id} item={t} />
@@ -53,7 +53,7 @@ function ToastRow({ item }: { item: ToastItem }) {
         type="button"
         aria-label="ปิดข้อความ"
         onClick={() => dismiss(item.id)}
-        className="shrink-0 rounded-md p-1 text-muted-foreground/70 transition-colors hover:bg-foreground/10 hover:text-foreground"
+        className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
       >
         <X className="h-3.5 w-3.5" />
       </button>

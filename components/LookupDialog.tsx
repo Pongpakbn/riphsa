@@ -17,9 +17,12 @@ import type { Sentence, Vocab } from "@/lib/types"
 
 type Mode = "word" | "sentence"
 
-// เดาโหมดจากคำค้น: ยาวกว่า 10 ตัวอักษร หรือมีช่องว่าง = ประโยค, ไม่งั้น = คำศัพท์
+// เดาโหมดจากคำค้น — เอนไปทาง "คำ" ให้มากขึ้น: เดา word ผิดก็แค่ได้ senses เยอะ (ยังใช้ได้)
+// แต่เดา sentence ผิด = sense เดียวเปล่าๆ; ไทยไม่มีช่องว่าง ("สวัสดีครับ" 11 ตัวก็ยังเป็นคำ)
+// → ใช้จำนวนคำแบบมีช่องว่าง (≥ 3 คำ) หรือความยาวรวม > 25 เป็นสัญญาณ "ประโยค"
 function guessMode(query: string): Mode {
-  return query.length > 10 || query.includes(" ") ? "sentence" : "word"
+  const words = query.trim().split(/\s+/).filter(Boolean).length
+  return words >= 3 || query.length > 25 ? "sentence" : "word"
 }
 
 type LookupDialogProps = {
@@ -77,6 +80,7 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
                 onClick={() => setManualMode(mode === "word" ? "sentence" : "word")}
                 aria-pressed={manualMode !== null}
                 title="สลับโหมด คำ/ประโยค"
+                aria-label={mode === "word" ? "ตอนนี้แปลเป็นคำเดี่ยว — กดเพื่อสลับเป็นประโยค" : "ตอนนี้แปลเป็นประโยค — กดเพื่อสลับเป็นคำเดี่ยว"}
                 className="ml-auto inline-flex items-center h-6 rounded-full border border-border/60 bg-muted/40 px-2.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
               >
                 {mode === "word" ? "คำ" : "ประโยค"}
@@ -87,6 +91,7 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
           {/* ช่องพิมพ์แบบ translate — textarea สูงตามเนื้อความ, ไม่มีปุ่มแปล */}
           <Textarea
             autoFocus
+            aria-label="คำหรือประโยคภาษาไทยที่ต้องการแปล"
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {

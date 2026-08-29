@@ -16,7 +16,7 @@ export default function ErrorPage({
         <p className="text-sm font-semibold">เกิดข้อผิดพลาด</p>
         <p className="mt-1.5 text-xs text-muted-foreground">
           มีบางอย่างผิดพลาดในหน้านี้ ลองอีกครั้งได้เลย
-          {error.digest && <span className="block mt-1 text-[10px] text-muted-foreground/60">({error.digest})</span>}
+          {error.digest && <span className="block mt-1 text-[11px] text-muted-foreground">({error.digest})</span>}
         </p>
         <button type="button" onClick={() => unstable_retry()} className="mt-4 text-sm font-medium text-primary hover:underline">
           ลองใหม่

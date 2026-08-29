@@ -8,6 +8,25 @@ import { searchNorm } from "@/lib/utils"
 // token ของ diff ระดับคำ — 'ok' = ตรง, 'miss' = คำเป้าหมายที่พูดไม่ถึง/พูดผิด, 'extra' = คำที่พูดเกินมา
 export type DiffToken = { value: string; type: "ok" | "miss" | "extra" }
 
+// ระยะแก้ไข (Levenshtein) ระดับตัวอักษร แบบ rolling row — ใช้กับ "เหมือนว่าจะหมายถึง..."
+// ตอนค้นคลังไม่เจอ (ทนพิมพ์ผิดเล็กน้อยโดยไม่เสีย quota ไปหาคำแปลใหม่)
+// แยกจาก wordDiff ที่เป็นระดับคำ — อันนี้ต้องการแค่ตัวเลขระยะ ไม่ต้อง backtrack token
+export function editDistance(a: string, b: string): number {
+  if (a === b) return 0
+  if (a.length === 0) return b.length
+  if (b.length === 0) return a.length
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+    }
+    prev = cur
+  }
+  return prev[b.length]
+}
+
 // จับคู่คำสองชุดแบบ Levenshtein (ระดับคำ) แล้วคืน token ตามลำดับที่อ่านได้
 // match/sub กินทั้งสองฝั่ง, deletion → คำเป้าหมายถูกปล่อย (miss), insertion → คำที่พูดเกิน (extra)
 export function wordDiff(target: string[], spoken: string[]): DiffToken[] {

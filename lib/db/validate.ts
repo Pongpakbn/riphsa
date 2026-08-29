@@ -51,13 +51,16 @@ export function safeToDate(iso: string | undefined): Date {
 
 // sanitize Sentence ทั้ง object ก่อนเขียน (id เป็น key ต้องผ่าน assertKey; field อื่น clamp)
 // หมายเหตุ: id ยังมาจาก client โดย design (ต้องการสำหรับ optimistic upsert) — เป็นข้อแลกเปลี่ยนของ single-user app
+// คำแปลไทย (thai) จำเป็น — reference tool: คำแปลคือสิ่งที่ผู้ใช้ตามหาตอนใช้จริง รายการไม่มีคำแปล = dead weight
 export function sanitizeSentence(s: Sentence): Sentence {
   assertKey('id', cleanStr(s.id, LIMIT.id))
+  const thai = cleanStr(s.thai, LIMIT.thai).trim()
+  if (!thai) throw new Error('รายการต้องมีคำแปลภาษาไทย')
   return {
     id: cleanStr(s.id, LIMIT.id),
     sentence: cleanStr(s.sentence, LIMIT.sentence).trim(),
     reading: cleanStr(s.reading, LIMIT.reading).trim(),
-    thai: cleanStr(s.thai, LIMIT.thai).trim(),
+    thai,
     note: cleanStr(s.note, LIMIT.note).trim(),
     category: cleanStr(s.category, LIMIT.category).trim() || 'daily',
     tags: cleanTags(s.tags),
@@ -69,12 +72,14 @@ export function sanitizeSentence(s: Sentence): Sentence {
 
 export function sanitizeVocab(v: Vocab): Vocab {
   assertKey('id', cleanStr(v.id, LIMIT.id))
+  const thai = cleanStr(v.thai, LIMIT.thai).trim()
+  if (!thai) throw new Error('รายการต้องมีคำแปลภาษาไทย')
   return {
     id: cleanStr(v.id, LIMIT.id),
     word: cleanStr(v.word, LIMIT.word).trim(),
     reading: cleanStr(v.reading, LIMIT.reading).trim(),
     pos: cleanStr(v.pos, LIMIT.pos).trim(),
-    thai: cleanStr(v.thai, LIMIT.thai).trim(),
+    thai,
     example: cleanStr(v.example, LIMIT.example).trim(),
     tags: cleanTags(v.tags),
     favorite: Boolean(v.favorite),

@@ -16,7 +16,7 @@ export default function RecentPlayedBar({ items, onSpeak, onClear }: {
   const list = (Array.isArray(items) ? items : []).filter((r) => typeof r?.text === 'string' && typeof r?.langCode === 'string')
   return (
     <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 shrink-0">ล่าสุด</span>
+      <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground shrink-0">ล่าสุด</span>
       {list.map((r, i) => {
         const l = LANG_BY_CODE[r.langCode]
         return (
@@ -36,7 +36,7 @@ export default function RecentPlayedBar({ items, onSpeak, onClear }: {
         type="button"
         onClick={onClear}
         aria-label="ล้างรายการล่าสุด"
-        className="shrink-0 text-[10px] font-medium text-muted-foreground/60 hover:text-red-600 px-1.5"
+        className="shrink-0 text-[11px] font-medium text-muted-foreground hover:text-destructive px-1.5"
       >
         ล้าง
       </button>

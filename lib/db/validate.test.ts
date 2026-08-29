@@ -112,6 +112,11 @@ describe('sanitizeSentence', () => {
     const long = 'x'.repeat(LIMIT.sentence + 10)
     expect(sanitizeSentence({ ...baseSentence, sentence: long }).sentence).toHaveLength(LIMIT.sentence)
   })
+
+  it('คำแปลไทยว่าง/เว้นวรรคล้วน → throw (คำแปลคือสิ่งที่ผู้ใช้ตามหา)', () => {
+    expect(() => sanitizeSentence({ ...baseSentence, thai: '' })).toThrow()
+    expect(() => sanitizeSentence({ ...baseSentence, thai: '   ' })).toThrow()
+  })
 })
 
 describe('sanitizeVocab', () => {
@@ -123,5 +128,9 @@ describe('sanitizeVocab', () => {
 
   it('id รูปแบบไม่ถูกต้อง → throw', () => {
     expect(() => sanitizeVocab({ ...baseVocab, id: '../x' })).toThrow()
+  })
+
+  it('คำแปลไทยว่าง → throw', () => {
+    expect(() => sanitizeVocab({ ...baseVocab, thai: '  ' })).toThrow()
   })
 })
