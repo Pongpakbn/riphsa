@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@/components/ui/menu"
 import SpeakButton from "@/components/SpeakButton"
+import { visibleTags } from "@/lib/collections"
 import type { Vocab } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { toast } from "@/lib/toast"
@@ -26,7 +27,7 @@ type VocabCardProps = {
 export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onToggleFavorite, onToggleToReview, onTagClick }: VocabCardProps) {
   const favorite = item.favorite ?? false
   const toReview = item.toReview ?? false
-  const tags = item.tags ?? []
+  const tags = visibleTags(item.tags)
   const handleFav = () => onToggleFavorite(item.id)
   const handleReview = () => onToggleToReview(item.id)
 
@@ -148,7 +149,19 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
           </div>
           {item.example && (
             <div className="mt-1.5 p-2 rounded-xl bg-background/50 border border-border/20">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">ตัวอย่าง</p>
+              <div className="flex items-center justify-between gap-2 mb-0.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">ตัวอย่าง</p>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-6 w-6"
+                  title="อ่านออกเสียงตัวอย่าง"
+                  aria-label={`อ่านออกเสียงตัวอย่าง: ${item.example}`}
+                  onClick={() => onSpeak(item.example)}
+                >
+                  <Volume2 className="h-3.5 w-3.5 text-muted-foreground" />
+                </Button>
+              </div>
               <p className="text-xs md:text-sm text-foreground/85 italic">{item.example}</p>
             </div>
           )}

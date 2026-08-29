@@ -20,7 +20,6 @@ export type CollectionId =
   | "movie-quotes"
   | "daily"
   | "to-review"
-  | "online"
 
 export type Collection = {
   id: CollectionId
@@ -50,7 +49,11 @@ const fromVocab = (v: Vocab): ShelfItem => ({
 
 const hasTag = (x: { tags?: string[] }, tag: string) => (x.tags ?? []).includes(tag)
 
-// เรียงตามลำดับที่ผู้ใช้ตั้ง: Vocabulary, Sentences, Movie quotes, Daily, Words to review, Online lookups
+// แท็กระบบที่ไม่โชว์บนการ์ด/dropdown กรอง — tag "online" เลิกใช้แล้ว แต่ข้อมูลเก่าใน DB ยังติดอยู่
+export const HIDDEN_TAGS = new Set(["online"])
+export const visibleTags = (tags?: string[]) => (tags ?? []).filter((t) => !HIDDEN_TAGS.has(t))
+
+// เรียงตามลำดับที่ผู้ใช้ตั้ง: Vocabulary, Sentences, Movie quotes, Daily, Words to review
 export const COLLECTIONS: Collection[] = [
   {
     id: "vocabulary",
@@ -86,15 +89,6 @@ export const COLLECTIONS: Collection[] = [
     select: (d) => [
       ...d.sentences.filter((s) => s.toReview).map(fromSentence),
       ...d.vocab.filter((v) => v.toReview).map(fromVocab),
-    ],
-  },
-  {
-    id: "online",
-    label: "เพิ่งแปลไว้",
-    subtitle: "Recently translated",
-    select: (d) => [
-      ...d.sentences.filter((s) => hasTag(s, "online")).map(fromSentence),
-      ...d.vocab.filter((v) => hasTag(v, "online")).map(fromVocab),
     ],
   },
 ]

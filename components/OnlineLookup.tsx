@@ -31,6 +31,9 @@ function isUsableCache(v: LookupResult | undefined): v is LookupResult {
   return !!v && Array.isArray(v.senses) && v.senses.length > 0
 }
 
+// แท็กอัตโนมัติจากผลแปล: ชนิดคำ "adj." → "adj" (pos ว่าง เช่น โหมดประโยค → ไม่มีแท็ก)
+const posTag = (pos: string) => pos.trim().replace(/\.+$/, "").toLowerCase()
+
 type OnlineLookupProps = {
   query: string
   langCode: string
@@ -154,6 +157,8 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
     const sense = result.senses[sIdx]
     if (!sense) return
     const reading = await resolveReading(sense.translation, sense.reading)
+    // แท็กอัตโนมัติตามชนิดคำจากผลแปล (แทน tag "online" เดิมที่ไม่สื่อความหมาย)
+    const pos = posTag(sense.pos)
     const item: Vocab = {
       id: uid(),
       word: sense.translation,
@@ -162,7 +167,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
       thai: sense.thai,
       example: sense.examples[0]?.text ?? "",
       // Vocab ไม่มี field note → contextNote ไม่เก็บที่นี่ (เก็บเฉพาะใน Sentence.note ของประโยคตัวอย่าง)
-      tags: ["online"],
+      tags: pos ? [pos] : [],
       createdAt: nowISO(),
     }
     onSaveVocab(item)
@@ -182,7 +187,8 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
       thai: ex.thai,
       note: sense.contextNote || "",
       category: "daily",
-      tags: ["online"],
+      // โหมดคำ: แท็กด้วยคำศัพท์ที่ประโยคนี้มาจาก (จับกลุ่มประโยคตามคำ) — โหมดประโยค: translation เป็นประโยคเต็ม → ไม่ใช้แท็ก
+      tags: mode === "word" && sense.translation.trim() ? [sense.translation.trim()] : [],
       createdAt: nowISO(),
     }
     onSaveSentence(item)

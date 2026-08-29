@@ -9,6 +9,8 @@
 // บันทึก: Dialog ประกอบ item สมบูรณ์ส่งกลับผ่าน onSave* → parent ส่งต่อให้ Server Action
 
 import { useState } from "react"
+import { Volume2 } from "lucide-react"
+import { visibleTags } from "@/lib/collections"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -48,7 +50,7 @@ function initialTab(intent: EntryFormIntent | null): "add-sentence" | "add-vocab
 function initialSentenceForm(intent: EntryFormIntent | null): SentenceForm {
   if (intent?.kind === "edit-sentence") {
     const it = intent.item
-    return { id: it.id, sentence: it.sentence, reading: it.reading ?? "", thai: it.thai, note: it.note, category: it.category, tags: (it.tags ?? []).join(", ") }
+    return { id: it.id, sentence: it.sentence, reading: it.reading ?? "", thai: it.thai, note: it.note, category: it.category, tags: visibleTags(it.tags).join(", ") }
   }
   if (intent?.kind === "add-sentence") return { ...emptySentenceForm, sentence: intent.prefill ?? "" }
   return { ...emptySentenceForm }
@@ -56,7 +58,7 @@ function initialSentenceForm(intent: EntryFormIntent | null): SentenceForm {
 function initialVocabForm(intent: EntryFormIntent | null): VocabForm {
   if (intent?.kind === "edit-vocab") {
     const it = intent.item
-    return { id: it.id, word: it.word, reading: it.reading ?? "", pos: it.pos, thai: it.thai, example: it.example, tags: (it.tags ?? []).join(", ") }
+    return { id: it.id, word: it.word, reading: it.reading ?? "", pos: it.pos, thai: it.thai, example: it.example, tags: visibleTags(it.tags).join(", ") }
   }
   return { ...emptyVocabForm }
 }
@@ -73,6 +75,7 @@ type EntryFormDialogProps = {
   pending: boolean // server action กำลังรอ → disable ปุ่มบันทึก
   onSaveSentence: (item: Sentence) => void
   onSaveVocab: (item: Vocab) => void
+  onSpeak: (text: string, opts?: { rate?: number }) => void // อ่านออกเสียง (TTS) — ปุ่มลำโพงของช่องตัวอย่าง
   onConsumedScratchpad?: () => void // บันทึกประโยคที่มาจาก scratchpad แล้ว → parent ล้าง scratchpad
   onOpenChange: (open: boolean) => void
 }
@@ -86,6 +89,7 @@ export default function EntryFormDialog({
   pending,
   onSaveSentence,
   onSaveVocab,
+  onSpeak,
   onConsumedScratchpad,
   onOpenChange,
 }: EntryFormDialogProps) {
@@ -188,9 +192,9 @@ export default function EntryFormDialog({
           </DialogTitle>
         </DialogHeader>
         <Tabs value={formTab} onValueChange={(v) => setFormTab(v as "add-sentence" | "add-vocab")} className="w-full mt-2">
-          <TabsList className="grid w-full grid-cols-2 bg-muted p-1 rounded-lg h-9">
-            <TabsTrigger value="add-sentence" className="text-xs">ประโยค</TabsTrigger>
-            <TabsTrigger value="add-vocab" className="text-xs">คำศัพท์</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 bg-muted p-1 rounded-full h-9">
+            <TabsTrigger value="add-sentence" className="text-xs rounded-full">ประโยค</TabsTrigger>
+            <TabsTrigger value="add-vocab" className="text-xs rounded-full">คำศัพท์</TabsTrigger>
           </TabsList>
 
           <TabsContent value="add-sentence" className="flex flex-col gap-3.5 pt-3">
@@ -275,7 +279,21 @@ export default function EntryFormDialog({
               <Input id="add-meaning" placeholder="เช่น เกี่ยวกับความงาม" className="rounded-lg text-sm" value={vocabForm.thai} onChange={(e) => setVocabForm({ ...vocabForm, thai: e.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-example" className="text-xs font-semibold text-muted-foreground">ตัวอย่างประโยค</label>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="add-example" className="text-xs font-semibold text-muted-foreground">ตัวอย่างประโยค</label>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="h-6 w-6 shrink-0"
+                  disabled={!vocabForm.example.trim()}
+                  onClick={() => onSpeak(vocabForm.example)}
+                  title="อ่านออกเสียงตัวอย่างที่พิมพ์ไว้"
+                  aria-label="อ่านออกเสียงตัวอย่าง"
+                >
+                  <Volume2 className="h-3.5 w-3.5 text-muted-foreground" />
+                </Button>
+              </div>
               <VoiceInput multiline id="add-example" placeholder="เช่น The app has a clean aesthetic." className="resize-none min-h-15 rounded-lg text-sm" lang={activeLang?.tts ?? "en-US"} value={vocabForm.example} onChange={(v) => setVocabForm({ ...vocabForm, example: v })} />
             </div>
             <div className="flex flex-col gap-1.5">

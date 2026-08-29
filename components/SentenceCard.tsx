@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@/components/ui/menu"
 import SpeakButton from "@/components/SpeakButton"
+import { visibleTags } from "@/lib/collections"
 import type { Sentence } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { toast } from "@/lib/toast"
@@ -30,7 +31,7 @@ type SentenceCardProps = {
 export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit, onDelete, onPickCategory, onToggleFavorite, onToggleToReview, onTagClick, onRephrase }: SentenceCardProps) {
   const favorite = item.favorite ?? false
   const toReview = item.toReview ?? false
-  const tags = item.tags ?? []
+  const tags = visibleTags(item.tags)
   const handleFav = () => onToggleFavorite(item.id)
   const handleReview = () => onToggleToReview(item.id)
 

@@ -24,7 +24,7 @@ import VaultListState from "@/components/VaultListState"
 import OfflineBanner from "@/components/OfflineBanner"
 import { SpeakResultContext, type SpeakResult } from "@/components/SpeakButton"
 import { VoiceInput } from "@/components/VoiceInput"
-import { type CollectionId, type ShelfItem } from "@/lib/collections"
+import { type CollectionId, type ShelfItem, visibleTags } from "@/lib/collections"
 import { cn, searchNorm } from "@/lib/utils"
 import { editDistance } from "@/lib/levenshtein"
 import { useLocalStorage } from "@/lib/use-local-storage"
@@ -280,10 +280,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         // ข้ามสอง type → คง activeList เดิม แล้วเปิดเฉพาะกรอง toReview
         setOnlyToReview(true)
         break
-      case 'online':
-        // ข้ามสอง type → คง activeList เดิม แล้วกรอง tag 'online' (ของที่ save จากการค้นออนไลน์)
-        setActiveTag('online')
-        break
     }
     setViewMode('list')
   }
@@ -431,8 +427,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   // memoize บน current (ที่ถูก memo แล้ว) → ไม่คำนวณซ้ำทุก render
   const availableTags = useMemo(() => {
     const set = new Set<string>()
-    current.sentences.forEach((s) => (s.tags ?? []).forEach((t) => set.add(t)))
-    current.vocab.forEach((v) => (v.tags ?? []).forEach((t) => set.add(t)))
+    current.sentences.forEach((s) => visibleTags(s.tags).forEach((t) => set.add(t)))
+    current.vocab.forEach((v) => visibleTags(v.tags).forEach((t) => set.add(t)))
     return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
   }, [current])
 
@@ -585,7 +581,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
 
         {/* toggle มุมมอง: รายการ / ชั้นหนังสือ */}
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-md border border-border/60 p-0.5 bg-card">
+          <div className="inline-flex rounded-full border border-border/60 p-1 bg-card">
             {([
               { id: 'list', th: 'รายการ', en: 'List' },
               { id: 'shelves', th: 'ชั้นหนังสือ', en: 'Shelves' },
@@ -596,7 +592,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                 onClick={() => setViewMode(opt.id)}
                 aria-pressed={viewMode === opt.id}
                 className={cn(
-                  "h-8 rounded px-3 font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5",
+                  "h-8 rounded-full px-3 font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5",
                   viewMode === opt.id
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground",
@@ -624,7 +620,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           <aside className="flex flex-col gap-4 order-2 lg:order-0 lg:col-start-2 lg:row-start-1 lg:self-start lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto">
 
           {/* toggle คลัง ประโยค/คำศัพท์ (พร้อมจำนวน) */}
-          <Card className="w-full rounded-md p-1">
+          <Card className="w-full rounded-full p-1">
             <div className="grid grid-cols-2 gap-1">
               {([
                 { id: 'sentences', th: 'ประโยค', en: 'Sentences' },
@@ -636,7 +632,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                   onClick={() => setActiveList(opt.id)}
                   aria-pressed={activeList === opt.id}
                   className={cn(
-                    "h-9 rounded px-3 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5",
+                    "h-9 rounded-full px-3 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5",
                     activeList === opt.id
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -942,6 +938,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         pending={pending}
         onSaveSentence={saveSentenceGuarded}
         onSaveVocab={saveVocabGuarded}
+        onSpeak={handleSpeak}
         onConsumedScratchpad={() => setScratchpad('')}
       />
 
