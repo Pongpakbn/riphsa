@@ -11,7 +11,7 @@ import { visibleTags } from "@/lib/collections"
 import type { Vocab } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { toast } from "@/lib/toast"
-import { useLongPress } from "@/lib/use-long-press"
+import { useLongPress, SLOW_SPEAK_RATE } from "@/lib/use-long-press"
 
 type VocabCardProps = {
   item: Vocab
@@ -31,8 +31,8 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
   const handleFav = () => onToggleFavorite(item.id)
   const handleReview = () => onToggleToReview(item.id)
 
-  // อ่านออกเสียง: กดปกติ = เสียงปกติ, กดค้าง = ช้า 0.7×
-  const lp = useLongPress(() => onSpeak(item.word, { rate: 0.7 }))
+  // อ่านออกเสียง: กดปกติ = เสียงปกติ, กดค้าง = ช้า SLOW_SPEAK_RATE
+  const lp = useLongPress(() => onSpeak(item.word, { rate: SLOW_SPEAK_RATE }))
 
   const copy = async () => {
     try {
@@ -55,7 +55,7 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
               <span className="text-xs italic text-muted-foreground bg-muted px-2 py-0.5 rounded-md font-mono shrink-0">{item.pos}</span>
             </div>
             {item.reading && (
-              <span className="font-display text-xs text-muted-foreground/80 italic">{item.reading}</span>
+              <span className="font-display text-xs text-muted-foreground italic">{item.reading}</span>
             )}
           </div>
           <div className="flex items-center gap-1 justify-end flex-wrap md:flex-nowrap md:items-start shrink-0">
@@ -68,7 +68,7 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
               aria-pressed={toReview}
               onClick={handleReview}
             >
-              <Bookmark className={cn("h-4 w-4", toReview ? "fill-(--lang-accent) text-(--lang-accent)" : "text-muted-foreground")} />
+              <Bookmark className={cn("h-4 w-4", toReview ? "fill-(--lang-accent-ink) text-(--lang-accent-ink)" : "text-muted-foreground")} />
             </Button>
             {/* ดาวโปรด */}
             <Button
@@ -79,7 +79,7 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
               aria-pressed={favorite}
               onClick={handleFav}
             >
-              <Star className={cn("h-4 w-4", favorite ? "fill-(--lang-accent) text-(--lang-accent)" : "text-muted-foreground")} />
+              <Star className={cn("h-4 w-4", favorite ? "fill-(--lang-accent-ink) text-(--lang-accent-ink)" : "text-muted-foreground")} />
             </Button>
             <Button
               size="icon"

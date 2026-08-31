@@ -32,8 +32,8 @@ type LookupDialogProps = {
   langLabel: string
   initialQuery?: string
   onSpeak: (text: string, opts?: { rate?: number }) => void
-  onSaveVocab: (item: Vocab) => void
-  onSaveSentence: (item: Sentence) => void
+  onSaveVocab: (item: Vocab) => Promise<boolean>
+  onSaveSentence: (item: Sentence) => Promise<boolean>
 }
 
 export default function LookupDialog({ open, onOpenChange, langCode, langLabel, initialQuery = "", onSpeak, onSaveVocab, onSaveSentence }: LookupDialogProps) {
@@ -125,7 +125,7 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
             />
           ) : (
             <div className="flex flex-col items-center gap-3 py-2">
-              <p className="text-xs text-center text-muted-foreground/70">
+              <p className="text-xs text-center text-muted-foreground">
                 พิมพ์คำหรือประโยคที่อยากสื่อ แล้วผลจะขึ้นเอง
               </p>
               {/* คำที่เคยแปล — กดแล้วเติมคำเก่า + โหมดเดิมที่เคยแปลไว้ (กัน cache miss/เผา quota ซ้ำ) */}

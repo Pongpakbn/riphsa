@@ -50,12 +50,12 @@ export default function BookSpine({ item, index, onClick, onRemove }: BookSpineP
       <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-[0.05]" />
       {/* เนื้อหา */}
       <div className="relative flex-1 flex flex-col gap-1 p-2.5 min-w-0">
-        <p className="font-display text-sm sm:text-base font-semibold tracking-tight leading-snug text-foreground/90 line-clamp-4 wrap-break-word">
+        <p className="font-display text-sm sm:text-base font-semibold tracking-tight leading-snug text-foreground line-clamp-4 wrap-break-word">
           {item.primary}
         </p>
         <div className="mt-auto flex items-start gap-1 min-w-0">
           <KindIcon aria-hidden className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground/50" />
-          <p className="text-xs sm:text-sm leading-snug text-foreground/70 line-clamp-2 wrap-break-word">
+          <p className="text-xs sm:text-sm leading-snug text-foreground/80 line-clamp-2 wrap-break-word">
             {item.thai}
           </p>
         </div>

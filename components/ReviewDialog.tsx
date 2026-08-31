@@ -10,6 +10,7 @@ import { Volume2, ChevronLeft, ChevronRight, Eye, RotateCcw, GraduationCap, Star
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import SpeakButton, { SpeakResultContext, speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/SpeakButton"
+import { SLOW_SPEAK_RATE } from "@/lib/use-long-press"
 import { cn } from "@/lib/utils"
 import type { Sentence, Vocab } from "@/lib/types"
 
@@ -147,10 +148,10 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
                     aria-pressed={active}
                     className={cn(
                       "flex flex-col items-center gap-1 rounded-xl border p-3 transition-colors",
-                      active ? "border-(--lang-accent)/60 bg-(--lang-accent)/10" : "border-border/60 bg-muted/30 hover:bg-muted/60",
+                      active ? "border-(--lang-accent-ink)/50 bg-(--lang-accent)/10" : "border-border/60 bg-muted/30 hover:bg-muted/60",
                     )}
                   >
-                    <Icon className={cn("h-4 w-4", active ? "text-(--lang-accent)" : "text-muted-foreground")} />
+                    <Icon className={cn("h-4 w-4", active ? "text-(--lang-accent-ink)" : "text-muted-foreground")} />
                     <span className={cn("text-xs font-semibold", active ? "text-foreground" : "text-muted-foreground")}>{opt.label}</span>
                     <span className="text-[11px] tabular-nums text-muted-foreground">{opt.count}</span>
                   </button>
@@ -197,7 +198,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
                 aria-valuemax={100}
                 aria-valuenow={progress}
               >
-                <div className="h-full rounded-full bg-(--lang-accent) transition-all" style={{ width: `${progress}%` }} />
+                <div className="h-full rounded-full bg-(--lang-accent-ink) transition-all" style={{ width: `${progress}%` }} />
               </div>
             </div>
 
@@ -228,6 +229,17 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
                 <div className="flex gap-2 items-stretch">
                   <Button variant="outline" className="flex-1 rounded-xl" onClick={() => onSpeak(card.target)}>
                     <Volume2 className="h-4 w-4" /> ฟังเสียง
+                  </Button>
+                  {/* ฟังช้าแบบเห็นได้ — การ์ดใน list view มี gesture กดค้าง แต่ตรงนี้มีที่ให้ปุ่มจริง
+                      (keyboard/touch เข้าถึงได้ ไม่ต้องรู้ gesture ลับ) */}
+                  <Button
+                    variant="outline"
+                    className="rounded-xl tabular-nums"
+                    onClick={() => onSpeak(card.target, { rate: SLOW_SPEAK_RATE })}
+                    aria-label={`ฟังเสียงช้า ${SLOW_SPEAK_RATE} เท่า`}
+                    title={`ฟังเสียงช้า ${SLOW_SPEAK_RATE} เท่า`}
+                  >
+                    {SLOW_SPEAK_RATE}×
                   </Button>
                   <div className="flex items-center justify-center px-1">
                     <SpeakButton target={card.target} lang={tts} />
@@ -266,7 +278,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
         {phase === "done" && (
           <div className="flex flex-col items-center gap-4 text-center py-4">
             <div className="h-14 w-14 rounded-full bg-(--lang-accent)/15 flex items-center justify-center">
-              <GraduationCap className="h-7 w-7 text-(--lang-accent)" />
+              <GraduationCap className="h-7 w-7 text-(--lang-accent-ink)" />
             </div>
             <div>
               <DialogTitle className="text-lg font-bold">ทบทวนครบแล้ว!</DialogTitle>

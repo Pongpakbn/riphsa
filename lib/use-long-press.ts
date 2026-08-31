@@ -2,7 +2,11 @@
 
 import { useCallback, useRef } from "react"
 
-// ตรวจจับ "กดค้าง" บนปุ่ม — ใช้กับปุ่มอ่านออกเสียง: กดปกติ = เสียงปกติ, กดค้าง ~450ms = เสียงช้า (0.7×)
+// อัตราเสียงช้าของ "อ่านออกเสียง" — ใช้ทั้ง gesture กดค้างบนการ์ด (ผ่าน useLongPress)
+// และปุ่ม "0.7×" ในโหมดทบทวน — นิยามที่เดียว กันสองทางเหลื่อมความเร็วกัน
+export const SLOW_SPEAK_RATE = 0.7
+
+// ตรวจจับ "กดค้าง" บนปุ่ม — ใช้กับปุ่มอ่านออกเสียง: กดปกติ = เสียงปกติ, กดค้าง ~450ms = เสียงช้า (SLOW_SPEAK_RATE)
 // คืน pointer handlers + didLongPress() ใช้ใน onClick เพื่อกัน click ซ้ำหลัง long-press ทำงานแล้ว
 export function useLongPress(onLongPress: () => void, ms = 450) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)

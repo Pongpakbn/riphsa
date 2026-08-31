@@ -113,6 +113,47 @@ function applySort<T>(items: T[], mode: SortMode, keys: { createdAt: (t: T) => s
   return sortStr(items, keys.text, 'asc')
 }
 
+// toggle คลัง ประโยค/คำศัพท์ (พร้อมจำนวน) — แยกเป็น component เพื่อ render สองที่:
+// ใน aside (desktop) และแถวเหนือการ์ด (มือถือ) — สลับคลังเป็น action ที่ถี่ที่สุด
+// ไม่ควรต้องเลื่อนผ่านการ์ด 8 ใบ + pagination ก่อนถึงปุ่ม (เดิม aside เป็น order-2 บนมือถือ)
+function LibraryToggle({ active, sentences, vocab, onPick, className }: {
+  active: 'sentences' | 'vocab'
+  sentences: number
+  vocab: number
+  onPick: (id: 'sentences' | 'vocab') => void
+  className?: string
+}) {
+  return (
+    <Card className={cn("w-full rounded-full p-1", className)}>
+      <div className="grid grid-cols-2 gap-1">
+        {([
+          { id: 'sentences', th: 'ประโยค', en: 'Sentences' },
+          { id: 'vocab', th: 'คำศัพท์', en: 'Vocabulary' },
+        ] as const).map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            onClick={() => onPick(opt.id)}
+            aria-pressed={active === opt.id}
+            className={cn(
+              "h-9 rounded-full px-3 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5",
+              active === opt.id
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            {opt.th}
+            <span className={cn("hidden md:inline font-normal", active === opt.id ? "text-primary-foreground/70" : "text-muted-foreground")}>{opt.en}</span>
+            <span className={cn("hidden sm:inline tabular-nums text-[11px]", active === opt.id ? "text-primary-foreground/80" : "text-muted-foreground")}>
+              {opt.id === 'sentences' ? sentences : vocab}
+            </span>
+          </button>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
 export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: LangData; defaultLang: string; seedFailed?: boolean }) {
   // state ค้นหา + ภาษาปัจจุบัน
   const [searchQuery, setSearchQuery] = useState('')
@@ -185,27 +226,29 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   useOfflineSnapshot(current, activeCode)
 
   // ---- กันบันทึกซ้ำ — ทุกทางเข้าบันทึก (ฟอร์ม/หาคำแปล/พูดอีกแบบ) ผ่าน guard นี้ ----
-  // เช็ค normalized key ในคลังปัจจุบัน: มีอยู่แล้ว → ไม่บันทึก + แจ้ง + เติมคำค้นพาไปเห็นรายการเดิมทันที
+  // เช็ค normalized key ในคลังปัจจุบัน: มีอยู่แล้ว → ไม่บันทึก + แจ้ง toast
   // (โหมดแก้มี id ของตัวเอง → เทียบเฉพาะรายการอื่น กันแก้แล้วบันทึกตัวเองไม่ได้)
-  const saveSentenceGuarded = useCallback((item: Sentence) => {
+  // คืน Promise<boolean>: true = ซ้ำไม่ผ่าน guard และ server บันทึกสำเร็จจริง / false = ซ้ำ หรือ write ล้ม
+  // (ผู้เรียกใช้ต้อง await ก่อนปิดฟอร์ม/ติ๊ก "บันทึกแล้ว")
+  // หมายเหตุ: ไม่เติมคำค้นพาไปเห็นรายการเดิมแล้ว — ทุกทางเรียกตอนนี้มาจาก dialog ที่เปิดทับอยู่
+  // เดิม setSearchQuery วิ่งจากหลัง modal จนผู้ใช้ปิดมาเจอคลังโดนกรองโดยไม่ได้ตั้งใจ (คำค้นเดิมหายเงียบๆ)
+  const saveSentenceGuarded = useCallback(async (item: Sentence): Promise<boolean> => {
     const key = searchNorm(item.sentence)
     const dup = current.sentences.find((s) => s.id !== item.id && searchNorm(s.sentence) === key)
     if (dup) {
       toast("มีประโยคนี้ในคลังแล้ว")
-      setSearchQuery(item.sentence.slice(0, 60))
-      return
+      return false
     }
-    saveSentence(item)
+    return saveSentence(item)
   }, [current, saveSentence])
-  const saveVocabGuarded = useCallback((item: Vocab) => {
+  const saveVocabGuarded = useCallback(async (item: Vocab): Promise<boolean> => {
     const key = searchNorm(item.word)
     const dup = current.vocab.find((v) => v.id !== item.id && searchNorm(v.word) === key)
     if (dup) {
       toast(`มี "${item.word}" ในคลังแล้ว`)
-      setSearchQuery(item.word)
-      return
+      return false
     }
-    saveVocab(item)
+    return saveVocab(item)
   }, [current, saveVocab])
 
   // ---- เปิด Dialog ฟอร์ม: ตั้ง intent + เพิ่ม nonce (remount) + เปิด ----
@@ -436,6 +479,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   // เดิม feedback ของตัวกรองอยู่แค่ปุ่ม/ดรอปดาวน์ใน sidebar ซึ่งจางเกิน จนกด "ดูทั้งหมด" จากชั้นหนังสือ
   // แล้วเหมือนมาหน้าแรกเฉยๆ — แถวนี้ทำให้เห็นชัดว่ากำลังกรองอะไรอยู่ และปิดทีละตัวได้ในคลิกเดียว
   const filterChips: { key: string; label: string; icon?: typeof Star; clear: () => void }[] = []
+  // chip คำค้น — เดิมค้นอย่างเดียวไม่มี chip/จำนวนผล (แถว chip โผล่เฉพาะตัวกรองอื่น) → เห็นว่ากำลังกรองด้วยอะไร + ปิดได้ที่ content เอง
+  // (ตัดยาวด้วย CSS truncate ที่ span ด้านล่าง — ไม่ slice ใน JS เพราะตัดกลาง Thai combining mark พัง และ aria-label ได้คำค้นเต็ม)
+  const trimmedQuery = debouncedQuery.trim()
+  if (trimmedQuery) filterChips.push({ key: 'q', label: `ค้นหา: “${trimmedQuery}”`, icon: Search, clear: () => setSearchQuery('') })
   if (activeTag) filterChips.push({ key: 'tag', label: `#${activeTag}`, icon: Tags, clear: () => setActiveTag(null) })
   if (activeCategory !== 'all') {
     filterChips.push({ key: 'category', label: `หมวด: ${SCENARIO_BY_ID[activeCategory]?.label ?? activeCategory}`, clear: () => setActiveCategory('all') })
@@ -444,6 +491,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   if (onlyToReview) filterChips.push({ key: 'review', label: 'คั่นหน้าทบทวน', icon: Bookmark, clear: () => setOnlyToReview(false) })
 
   const clearAllFilters = () => {
+    setSearchQuery('')
     setActiveTag(null)
     setActiveCategory('all')
     setOnlyFavorite(false)
@@ -490,7 +538,17 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           <h1 className="font-display text-lg font-bold tracking-tight text-white shrink-0">riphsa</h1>
           {/* search: มือถือ → ขึ้นบรรทัดใหม่เต็มความกว้าง (order-last + basis-full);
               desktop → inline ซ้าย (sm:flex-1 sm:max-w-md) */}
-          <div className="order-last basis-full sm:order-0 sm:basis-auto sm:flex-1 sm:max-w-md" title="กด / เพื่อโฟกัสช่องค้นหา">
+          <div className="relative order-last basis-full sm:order-0 sm:basis-auto sm:flex-1 sm:max-w-md" title="กด / เพื่อโฟกัสช่องค้นหา">
+            {/* บอกทางลัด "/" แบบเห็นด้วยตา (desktop) — เดิมซ่อนใน title ที่ต้อง hover ถึงเห็น
+                แสดงเฉพาะตอนยังไม่พิมพ์ กันชนปุ่ม X ล้างค่า (X โผล่เฉพาะมีค่า) */}
+            {!searchQuery && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute right-10 top-1/2 -translate-y-1/2 hidden sm:inline-flex h-5 min-w-5 items-center justify-center rounded border border-white/20 bg-white/10 px-1 font-mono text-[10px] leading-none text-zinc-400"
+              >
+                /
+              </span>
+            )}
             <VoiceInput
               id="search-input"
               value={searchQuery}
@@ -579,8 +637,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         {!online && <OfflineBanner kind="offline" />}
         {usingSnapshot && <OfflineBanner kind="stale" savedAt={bootSnapshot?.savedAt} />}
 
-        {/* toggle มุมมอง: รายการ / ชั้นหนังสือ */}
-        <div className="flex items-center gap-2">
+        {/* toggle มุมมอง + toggle คลัง (มือถือ: คลังอยู่แถวนี้เลย — ไม่ต้องเลื่อนผ่านการ์ด; desktop คลังอยู่ใน aside) */}
+        <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-full border border-border/60 p-1 bg-card">
             {([
               { id: 'list', th: 'รายการ', en: 'List' },
@@ -603,6 +661,15 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
               </button>
             ))}
           </div>
+          {viewMode === 'list' && (
+            <LibraryToggle
+              className="lg:hidden w-full sm:w-auto"
+              active={activeList}
+              sentences={current.sentences.length}
+              vocab={current.vocab.length}
+              onPick={setActiveList}
+            />
+          )}
         </div>
 
         {/* แถบ "ล่าสุด" — ข้อความที่เพิ่งกดฟัง กดซ้ำได้ทันที ตอบ core loop "ใช้ตอนคุยจริง" */}
@@ -617,36 +684,18 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           {/* ห้ามใส่ lg:sticky/lg:top-* ที่นี่ — ใน layout ความสูงคงที่ + main overflow-hidden มันไม่มี scroll ให้ติด
               แต่จะไปกด aside ลง (offset เท่ากับค่า top) จน toggle ไม่ชิดขอบบนเท่ากับการ์ดด้านซ้าย
               มือถือ: aside อยู่หลังการ์ด (order-2) → ผู้ใช้เห็นเนื้อหาก่อน controls ต่างๆ */}
-          <aside className="flex flex-col gap-4 order-2 lg:order-0 lg:col-start-2 lg:row-start-1 lg:self-start lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto">
+          {/* pb = เว้นโซน FAB ล่างขวา (fixed bottom-6 right-6 h-12 = สูง 72px): มือถือ aside ปิดท้ายหน้า
+              desktop aside เป็น scroll container ที่ FAB ลอยทับเป๊ะ — ไม่เว้นแล้ว control ตัวสุดท้ายเลื่อนไปใต้ปุ่ม */}
+          <aside className="flex flex-col gap-4 order-2 lg:order-0 lg:col-start-2 lg:row-start-1 lg:self-start lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto pb-20 lg:pb-16">
 
-          {/* toggle คลัง ประโยค/คำศัพท์ (พร้อมจำนวน) */}
-          <Card className="w-full rounded-full p-1">
-            <div className="grid grid-cols-2 gap-1">
-              {([
-                { id: 'sentences', th: 'ประโยค', en: 'Sentences' },
-                { id: 'vocab', th: 'คำศัพท์', en: 'Vocabulary' },
-              ] as const).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setActiveList(opt.id)}
-                  aria-pressed={activeList === opt.id}
-                  className={cn(
-                    "h-9 rounded-full px-3 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5",
-                    activeList === opt.id
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  {opt.th}
-                  <span className={cn("hidden md:inline font-normal", activeList === opt.id ? "text-primary-foreground/70" : "text-muted-foreground")}>{opt.en}</span>
-                  <span className={cn("hidden sm:inline tabular-nums text-[11px]", activeList === opt.id ? "text-primary-foreground/80" : "text-muted-foreground")}>
-                    {opt.id === 'sentences' ? current.sentences.length : current.vocab.length}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </Card>
+          {/* toggle คลัง ประโยค/คำศัพท์ — desktop เท่านั้น (มือถือโผล่แถวเหนือการ์ด ดู LibraryToggle ด้านบน) */}
+          <LibraryToggle
+            className="hidden lg:block"
+            active={activeList}
+            sentences={current.sentences.length}
+            vocab={current.vocab.length}
+            onPick={setActiveList}
+          />
 
           {/* Quick Note / Scratchpad — ย่อได้ (ปิดเริ่มต้น) แปะโน้ตด่วนแล้วส่งไปเพิ่มเป็นประโยคได้ */}
           <ScratchpadCard
@@ -703,7 +752,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                   onlyFavorite ? "bg-primary/10 border-primary/40 text-primary" : "bg-background border-border/60 text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Star className={cn("h-3.5 w-3.5", onlyFavorite && "fill-(--lang-accent) text-(--lang-accent)")} /> โปรด
+                <Star className={cn("h-3.5 w-3.5", onlyFavorite && "fill-(--lang-accent-ink) text-(--lang-accent-ink)")} /> โปรด
               </button>
               <button
                 type="button"
@@ -714,7 +763,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                   onlyToReview ? "bg-primary/10 border-primary/40 text-primary" : "bg-background border-border/60 text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Bookmark className={cn("h-3.5 w-3.5", onlyToReview && "fill-(--lang-accent) text-(--lang-accent)")} /> คั่นหน้า
+                <Bookmark className={cn("h-3.5 w-3.5", onlyToReview && "fill-(--lang-accent-ink) text-(--lang-accent-ink)")} /> คั่นหน้า
               </button>
               <Button
                 type="button"
@@ -755,8 +804,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           {speakResult && <SpeakResultPanel result={speakResult} onDismiss={() => setSpeakResult(null)} />}
           </aside>
 
-          {/* การ์ดทางซ้าย */}
-          <section className="flex flex-col gap-4 min-w-0 min-h-0 order-1 lg:order-0 lg:col-start-1 lg:row-start-1">
+          {/* การ์ดทางซ้าย — pb-20 (มือถือ) เว้นโซน FAB ล่างขวา กันปุ่มเลขหน้า/การ์ดแถวสุดท้ายโดนทับ */}
+          <section className="flex flex-col gap-4 min-w-0 min-h-0 order-1 lg:order-0 lg:col-start-1 lg:row-start-1 pb-20 lg:pb-0">
             {/* chip ตัวกรองที่กำลังใช้ — กด chip = ปิดตัวกรองนั้นทันที (พร้อมจำนวนผลลัพธ์) */}
             {filterChips.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -769,15 +818,15 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                       onClick={c.clear}
                       title={`ปิดตัวกรอง: ${c.label}`}
                       aria-label={`ปิดตัวกรอง: ${c.label}`}
-                      className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-border/60 bg-muted/50 text-foreground/80 hover:border-foreground/30 hover:text-foreground transition-colors"
+                      className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-border/60 bg-muted/50 text-foreground/80 hover:border-foreground/30 hover:text-foreground transition-colors max-w-60"
                     >
-                      {Icon && <Icon aria-hidden className="h-3 w-3 opacity-70" />}
-                      {c.label}
-                      <X aria-hidden className="h-3 w-3 opacity-70" />
+                      {Icon && <Icon aria-hidden className="h-3 w-3 opacity-70 shrink-0" />}
+                      <span className="truncate min-w-0">{c.label}</span>
+                      <X aria-hidden className="h-3 w-3 opacity-70 shrink-0" />
                     </button>
                   )
                 })}
-                <span className="text-xs text-muted-foreground/80 tabular-nums">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   พบ {activeList === 'sentences' ? filteredSentences.length : filteredVocab.length} รายการ
                 </span>
                 {filterChips.length >= 2 && (
@@ -918,6 +967,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
       {/* Floating Action Button (+) — แสดงทุกขนาดจอ */}
       <Button
         aria-label={activeList === 'vocab' ? "เพิ่มคำศัพท์ใหม่" : "เพิ่มประโยคใหม่"}
+        title={`${activeList === 'vocab' ? "เพิ่มคำศัพท์ใหม่" : "เพิ่มประโยคใหม่"} (กด n)`}
         size="icon"
         onClick={() => (activeList === 'vocab' ? openAddVocab() : openAddSentence())}
         className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-50"

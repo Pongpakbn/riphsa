@@ -65,6 +65,11 @@
   --ring: oklch(0.45 0.016 70);
   --radius: 0.625rem;
   --lang-accent: oklch(0.77 0.15 75); /* accent เริ่มต้น = amber(en); ถูกเขียนที่จาก --lang-accent ตอนรันตามภาษา */
+  /* accent เวอร์ชันเข้ม สำหรับ "ตัวบอกสถานะ" (ดาวโปรด/คั่นหน้า/แถบ progress) บนพื้นสว่าง —
+     accent ตรงๆ (L≈0.65–0.78 ทุกภาษา) ติดการ์ดขาวได้แค่ ~2:1 ต่ำกว่าเกณฑ์ 3:1 (non-text UI);
+     ผสมดำ 28% → ~4:1 ขึ้นไป โหมดมืดใช้ accent ตรงๆ (สว่างอยู่แล้วบนพื้นเข้ม — ดู .dark)
+     ใช้เฉพาะตัวบอกสถานะ; พื้นที่แต้ง/ไฮไลต์ (selection, แถบ toast, bg /10) ยังใช้ --lang-accent */
+  --lang-accent-ink: color-mix(in oklch, var(--lang-accent) 72%, black);
 }
 
 .dark {
@@ -87,6 +92,7 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 14%);
   --ring: oklch(0.70 0.012 90);
+  --lang-accent-ink: var(--lang-accent); /* พื้นเข้ม: accent สว่างแล้ว ใช้ตรงๆ */
 }
 
 @layer base {
@@ -185,9 +191,12 @@
   animation: riphsa-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* ลด motion ตามความต้องการของผู้ใช้ */
+/* ลด motion ตามความต้องการของผู้ใช้ — จับทุกคลาส animate-* (Tailwind core + tw-animate)
+   ด้วย substring selector แทนการนับชื่อทีละตัว เพราะ tw-animate 1.4 ไม่มี reduced-motion ของตัวเอง
+   และ list ที่นับมือจะเงียบๆ ไม่ทำงานเมื่อมีคลาสใหม่ (bounce/caret-blink/...) ถูกเพิ่มในอนาคต
+   (spinner ก็หยุดด้วย — ไอคอนยังแสดง แค่ไม่หมุน ถือว่าถูกต้องสำหรับผู้ไวต่อ motion) */
 @media (prefers-reduced-motion: reduce) {
-  .animate-rise {
+  [class*="animate-"] {
     animation: none;
   }
 }

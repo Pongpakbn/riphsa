@@ -41,8 +41,8 @@ type OnlineLookupProps = {
   mode: "word" | "sentence"
   autoFetch?: boolean // true = แปลทันทีที่ query/mode เปลี่ยน (LookupDialog ใช้อยู่เสมอ)
   onSpeak: (text: string, opts?: { rate?: number }) => void
-  onSaveVocab: (item: Vocab) => void
-  onSaveSentence: (item: Sentence) => void
+  onSaveVocab: (item: Vocab) => Promise<boolean> // resolve false = ซ้ำ หรือ server บันทึกล้ม → ปุ่มคงเป็น "บันทึก..." ไม่ติ๊ก "บันทึกแล้ว" (ยัง retry ได้)
+  onSaveSentence: (item: Sentence) => Promise<boolean>
 }
 
 export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak, onSaveVocab, onSaveSentence }: OnlineLookupProps) {
@@ -170,8 +170,8 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
       tags: pos ? [pos] : [],
       createdAt: nowISO(),
     }
-    onSaveVocab(item)
-    setSavedIds((s) => new Set(s).add(`sense-${sIdx}`))
+    const ok = await onSaveVocab(item)
+    if (ok) setSavedIds((s) => new Set(s).add(`sense-${sIdx}`))
   }
 
   const saveExample = async (sIdx: number, eIdx: number) => {
@@ -191,8 +191,8 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
       tags: mode === "word" && sense.translation.trim() ? [sense.translation.trim()] : [],
       createdAt: nowISO(),
     }
-    onSaveSentence(item)
-    setSavedIds((s) => new Set(s).add(`sense-${sIdx}-ex-${eIdx}`))
+    const ok = await onSaveSentence(item)
+    if (ok) setSavedIds((s) => new Set(s).add(`sense-${sIdx}-ex-${eIdx}`))
   }
 
   const saved = (id: string) => savedIds.has(id)

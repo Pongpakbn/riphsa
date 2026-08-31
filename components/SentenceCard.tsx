@@ -12,7 +12,7 @@ import { visibleTags } from "@/lib/collections"
 import type { Sentence } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { toast } from "@/lib/toast"
-import { useLongPress } from "@/lib/use-long-press"
+import { useLongPress, SLOW_SPEAK_RATE } from "@/lib/use-long-press"
 
 type SentenceCardProps = {
   item: Sentence
@@ -35,8 +35,8 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
   const handleFav = () => onToggleFavorite(item.id)
   const handleReview = () => onToggleToReview(item.id)
 
-  // อ่านออกเสียง: กดปกติ = เสียงปกติ, กดค้าง = ช้า 0.7× (ได้ยินการออกเสียงชัดขึ้น)
-  const lp = useLongPress(() => onSpeak(item.sentence, { rate: 0.7 }))
+  // อ่านออกเสียง: กดปกติ = เสียงปกติ, กดค้าง = ช้า SLOW_SPEAK_RATE (ได้ยินการออกเสียงชัดขึ้น)
+  const lp = useLongPress(() => onSpeak(item.sentence, { rate: SLOW_SPEAK_RATE }))
 
   const copy = async () => {
     try {
@@ -58,7 +58,7 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
               {item.sentence}
             </h3>
             {item.reading && (
-              <p className="font-display text-sm text-muted-foreground/80 italic">{item.reading}</p>
+              <p className="font-display text-sm text-muted-foreground italic">{item.reading}</p>
             )}
             {(scenarioLabel || tags.length > 0) && (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -94,7 +94,7 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
               aria-pressed={toReview}
               onClick={handleReview}
             >
-              <Bookmark className={cn("h-4 w-4", toReview ? "fill-(--lang-accent) text-(--lang-accent)" : "text-muted-foreground")} />
+              <Bookmark className={cn("h-4 w-4", toReview ? "fill-(--lang-accent-ink) text-(--lang-accent-ink)" : "text-muted-foreground")} />
             </Button>
             {/* ดาวโปรด */}
             <Button
@@ -105,7 +105,7 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
               aria-pressed={favorite}
               onClick={handleFav}
             >
-              <Star className={cn("h-4 w-4", favorite ? "fill-(--lang-accent) text-(--lang-accent)" : "text-muted-foreground")} />
+              <Star className={cn("h-4 w-4", favorite ? "fill-(--lang-accent-ink) text-(--lang-accent-ink)" : "text-muted-foreground")} />
             </Button>
             <Button
               size="icon"

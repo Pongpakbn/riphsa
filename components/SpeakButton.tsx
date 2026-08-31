@@ -48,7 +48,7 @@ export function SpeakDiff({ diff }: { diff: DiffToken[] }) {
         <span
           key={i}
           className={cn(
-            t.type === 'ok' && 'text-foreground/70',
+            t.type === 'ok' && 'text-foreground',
             t.type === 'miss' && 'text-red-600 dark:text-red-400 line-through',
             t.type === 'extra' && 'text-amber-600 dark:text-amber-400',
           )}

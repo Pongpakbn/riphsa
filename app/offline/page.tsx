@@ -2,7 +2,7 @@
 // static server component (ไม่ใช้ dynamic API) → prerender ตอน build + cache ได้
 // เป็นทางสุดท้าย: ปกติ offline จะได้ "/" ที่เก็บไว้ (มีคลัง embed) ไม่ใช่หน้านี้
 
-export const metadata = { title: "ออฟไลน์ — riplsa" }
+export const metadata = { title: "ออฟไลน์ — riphsa" }
 
 export default function OfflinePage() {
   return (

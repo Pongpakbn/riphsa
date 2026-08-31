@@ -1,6 +1,6 @@
 "use client"
 
-// chip "แปลล่าสุด" — คำที่เคยแปล (เขียนโดย OnlineLookup ลง riplsa:lookup-recent) มาโชว์ใน LookupDialog
+// chip "แปลล่าสุด" — คำที่เคยแปล (เขียนโดย OnlineLookup ลง riphsa:lookup-recent) มาโชว์ใน LookupDialog
 // ตอนยังไม่ได้พิมพ์อะไร กดแล้วเติมคำเก่าให้แปลทันที — เหมาะกับการใช้คำเดิมซ้ำตอนคุยจริง
 
 import { History } from "lucide-react"

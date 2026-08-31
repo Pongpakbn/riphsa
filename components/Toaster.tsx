@@ -2,7 +2,9 @@
 
 // Toaster — แสดง toast จาก lib/toast ที่มุมล่างขวา (จัดกลางล่างบนจอแคบ)
 // ดีไซน์ตาม "Language Atelier": ผิวกระดาษ + หมึก + แถบ accent (amber ของภาษา / แดงสำหรับ error)
-// aria-live="polite" → screen reader อ่านเมื่อ toast โผล่โดยไม่ตัดสิทธิ์การใช้งาน
+// a11y: aria-live="polite" อยู่ที่ container ถาวร (มีตั้งแต่ mount) และแถวเป็น element เปล่า
+// ไม่ใส่ role="status" ที่แถว — live region ที่โผล่พร้อมเนื้อหาใหม่เอง (fresh node) บาง SR (JAWS) ไม่ประกาศ
+// ส่วน container ที่มีอยู่ก่อน + ลูกโผล่ใหม่ คือรูปแบบที่เสถียรที่สุดข้าม SR ทั้งหลาย
 
 import { useSyncExternalStore } from "react"
 import { Check, AlertTriangle, X } from "lucide-react"
@@ -27,7 +29,6 @@ function ToastRow({ item }: { item: ToastItem }) {
   const isError = item.tone === "error"
   return (
     <div
-      role="status"
       className="animate-rise pointer-events-auto flex w-full max-w-sm items-center gap-2.5 overflow-hidden rounded-xl border border-border bg-card px-3 py-2.5 shadow-md"
     >
       {/* แถบ accent ซ้าย — เหมือนสีสันปก/ที่คั่นหน้า */}

@@ -68,24 +68,29 @@ export function useCorpusWrites(base: LangData, activeCode: string, refreshAfter
   // (ตอน transition error React revert optimistic state ให้เอง → ดาว/คั่นหน้าพลิกกลับเอง)
   // พังแบบ network (ไม่ใช่ validation error) → latch "effectively offline" ให้แถบออฟไลน์โผล่
   // (browser บอก online ได้ทั้งที่เน็ตตายจริง — lie-fi) / สำเร็จ → เคลียร์ latch
-  const runWrite = (op: OptimisticOp, action: () => Promise<void>, okMsg: string | undefined, errMsg: string) => {
-    startTransition(async () => {
-      try {
-        addOptimistic(op)
-        await action()
-        await refreshAfterWrite()
-        markOnline()
-        if (okMsg) toast(okMsg)
-      } catch (err) {
-        if (err instanceof TypeError) markEffectivelyOffline() // fetch พัง = network-level
-        toast(errMsg, { tone: "error" })
-      }
+  // คืน Promise<boolean>: true = server บันทึกสำเร็จจริง, false = พัง (toast แจ้งแล้ว)
+  // → ผู้เรียกที่ "ปิดฟอร์ม/ติ๊กบันทึกแล้ว" ต้องรอค่านี้ ไม่งั้น latch สำเร็จทั้งที่ write ล้ม (เหลือ retry ทางไหนไม่ได้)
+  const runWrite = (op: OptimisticOp, action: () => Promise<void>, okMsg: string | undefined, errMsg: string): Promise<boolean> =>
+    new Promise((resolve) => {
+      startTransition(async () => {
+        try {
+          addOptimistic(op)
+          await action()
+          await refreshAfterWrite()
+          markOnline()
+          if (okMsg) toast(okMsg)
+          resolve(true)
+        } catch (err) {
+          if (err instanceof TypeError) markEffectivelyOffline() // fetch พัง = network-level
+          toast(errMsg, { tone: "error" })
+          resolve(false)
+        }
+      })
     })
-  }
 
-  const saveSentence = (item: Sentence) =>
+  const saveSentence = (item: Sentence): Promise<boolean> =>
     runWrite({ kind: 'upsert-sentence', item }, () => upsertSentence(activeCode, item), 'บันทึกประโยคแล้ว', 'บันทึกประโยคไม่สำเร็จ')
-  const saveVocab = (item: Vocab) =>
+  const saveVocab = (item: Vocab): Promise<boolean> =>
     runWrite({ kind: 'upsert-vocab', item }, () => upsertVocab(activeCode, item), 'บันทึกคำศัพท์แล้ว', 'บันทึกคำศัพท์ไม่สำเร็จ')
 
   const requestDeleteSentence = (id: string) => setConfirmDel({ kind: 'delete-sentence', id })

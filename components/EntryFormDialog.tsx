@@ -8,7 +8,7 @@
 // state ฟอร์มทั้งหมดอยู่ในนี้ → parent ไม่ re-render ตอนผู้ใช้พิมพ์
 // บันทึก: Dialog ประกอบ item สมบูรณ์ส่งกลับผ่าน onSave* → parent ส่งต่อให้ Server Action
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Volume2 } from "lucide-react"
 import { visibleTags } from "@/lib/collections"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -73,8 +73,8 @@ type EntryFormDialogProps = {
   categories: Scenario[]
   intent: EntryFormIntent | null
   pending: boolean // server action กำลังรอ → disable ปุ่มบันทึก
-  onSaveSentence: (item: Sentence) => void
-  onSaveVocab: (item: Vocab) => void
+  onSaveSentence: (item: Sentence) => Promise<boolean> // resolve false = ซ้ำ หรือ server บันทึกล้ม → ไม่ปิดฟอร์ม (เก็บของที่พิมพ์ไว้)
+  onSaveVocab: (item: Vocab) => Promise<boolean>
   onSpeak: (text: string, opts?: { rate?: number }) => void // อ่านออกเสียง (TTS) — ปุ่มลำโพงของช่องตัวอย่าง
   onConsumedScratchpad?: () => void // บันทึกประโยคที่มาจาก scratchpad แล้ว → parent ล้าง scratchpad
   onOpenChange: (open: boolean) => void
@@ -91,8 +91,16 @@ export default function EntryFormDialog({
   onSaveVocab,
   onSpeak,
   onConsumedScratchpad,
-  onOpenChange,
+  onOpenChange: onOpenChangeProp,
 }: EntryFormDialogProps) {
+  // กัน "ปิด dialog กลางทางแล้วคำสั่งเดิมยังวิ่งต่อ": resolveReading await ได้นาน (dynamic import ครั้งแรก)
+  // ผู้ใช้กด Escape/ปิดระหว่างนั้น → ห้ามบันทึกของที่เขาตั้งใจยกเลิกแล้ว
+  // (ref ตั้ง false ทุกครั้งที่ปิด — component remount ผ่าน key ทุกครั้งที่เปิด จึ้งไม่ต้องรีเซ็ตมือ)
+  const cancelledRef = useRef(false)
+  const handleOpenChange = (o: boolean) => {
+    if (!o) cancelledRef.current = true
+    onOpenChangeProp(o)
+  }
   // lazy init จาก intent ครั้งเดียวตอน mount (parent remount ผ่าน key เมื่อเปิดใหม่)
   const [formTab, setFormTab] = useState<"add-sentence" | "add-vocab">(() => initialTab(intent))
   const [sentenceForm, setSentenceForm] = useState<SentenceForm>(() => initialSentenceForm(intent))
@@ -101,6 +109,9 @@ export default function EntryFormDialog({
   const [readingErrMsg, setReadingErrMsg] = useState<{ which: "sentence" | "vocab"; msg: string } | null>(null)
   const [fromScratchpad] = useState(() => initialFromScratchpad(intent))
   const [autoBusy, setAutoBusy] = useState(false) // กำลังสร้าง reading อัตโนมัติตอนบันทึก
+
+  // โหมดแก้: ล็อกแท็บไว้ที่ชนิดของรายการที่กำลังแก้ — กันสลับแท็บแล้วเผลอกด "เพิ่ม" ของอีกชนิด (สร้างรายการใหม่โดยไม่ตั้งใจ)
+  // (ปิดเฉพาะแท็บ "อีกชนิด" — แท็บที่ใช้อยู่ไม่ต้อง disable ไม่งั้นตัวที่ active ดูเหมือนโดนล็อกหมด)
 
   // ถ้าผู้ใช้ไม่ได้ใส่ reading เอง → สร้างให้อัตโนมัติ (zh/ko/ja) ตอนบันทึก
   // เพื่อให้คำใหม่มีคำอ่านที่ถูกต้อง (โทน/assimilation) โดยไม่ต้องจำกดปุ่มสร้าง
@@ -121,6 +132,7 @@ export default function EntryFormDialog({
     setAutoBusy(true)
     const reading = await resolveReading(sentenceForm.sentence, sentenceForm.reading)
     setAutoBusy(false)
+    if (cancelledRef.current) return // ผู้ใช้ปิดฟอร์มระหว่างสร้างคำอ่าน — ยกเลิกการบันทึก
     const editingId = sentenceForm.id
     const source = intent?.kind === "edit-sentence" ? intent.item : undefined
     const item: Sentence = {
@@ -134,9 +146,10 @@ export default function EntryFormDialog({
       createdAt: source?.createdAt ?? nowISO(),
       favorite: source?.favorite ?? false,
     }
-    onSaveSentence(item)
+    const ok = await onSaveSentence(item)
+    if (!ok) return // ปฏิเสธเพราะซ้ำ/บันทึกล้ม — เปิดฟอร์มทิ้งไว้ให้แก้ต่อ (guard แจ้ง toast + พาไปเห็นรายการเดิมแล้ว)
     if (fromScratchpad) onConsumedScratchpad?.()
-    onOpenChange(false)
+    onOpenChangeProp(false)
   }
 
   // บันทึกคำศัพท์
@@ -145,6 +158,7 @@ export default function EntryFormDialog({
     setAutoBusy(true)
     const reading = await resolveReading(vocabForm.word, vocabForm.reading)
     setAutoBusy(false)
+    if (cancelledRef.current) return // ผู้ใช้ปิดฟอร์มระหว่างสร้างคำอ่าน — ยกเลิกการบันทึก
     const editingId = vocabForm.id
     const source = intent?.kind === "edit-vocab" ? intent.item : undefined
     const item: Vocab = {
@@ -158,8 +172,9 @@ export default function EntryFormDialog({
       createdAt: source?.createdAt ?? nowISO(),
       favorite: source?.favorite ?? false,
     }
-    onSaveVocab(item)
-    onOpenChange(false)
+    const ok = await onSaveVocab(item)
+    if (!ok) return // ปฏิเสธเพราะซ้ำ/บันทึกล้ม — เปิดฟอร์มทิ้งไว้ให้แก้ต่อ (เหมือน saveSentence)
+    onOpenChangeProp(false)
   }
 
   // สร้างคำอ่าน (pinyin) อัตโนมัติ — dynamic import library ครั้งแรก จึงมี loading + catch error
@@ -184,7 +199,7 @@ export default function EntryFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-106.25 rounded-2xl max-w-[92vw]">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold pr-12">
@@ -193,8 +208,8 @@ export default function EntryFormDialog({
         </DialogHeader>
         <Tabs value={formTab} onValueChange={(v) => setFormTab(v as "add-sentence" | "add-vocab")} className="w-full mt-2">
           <TabsList className="grid w-full grid-cols-2 bg-muted p-1 rounded-full h-9">
-            <TabsTrigger value="add-sentence" className="text-xs rounded-full">ประโยค</TabsTrigger>
-            <TabsTrigger value="add-vocab" className="text-xs rounded-full">คำศัพท์</TabsTrigger>
+            <TabsTrigger value="add-sentence" className="text-xs rounded-full" disabled={intent?.kind === "edit-vocab"}>ประโยค</TabsTrigger>
+            <TabsTrigger value="add-vocab" className="text-xs rounded-full" disabled={intent?.kind === "edit-sentence"}>คำศัพท์</TabsTrigger>
           </TabsList>
 
           <TabsContent value="add-sentence" className="flex flex-col gap-3.5 pt-3">

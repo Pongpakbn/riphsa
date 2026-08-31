@@ -91,7 +91,7 @@ export default function ManageDataDialog({ open, onOpenChange, onImported }: Man
             <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
           </div>
 
-          <p className="text-[11px] text-muted-foreground/70 leading-relaxed">
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
             นำเข้าจะ <b>เพิ่ม/อัปเดต</b> รายการที่ตรงกัน (ไม่ลบของเดิม) ใช้ไฟล์จากการส่งออกของแอปนี้ หรือตามรูปแบบใน <code>scripts/data/riphsa-import-template.json</code>
           </p>
         </div>

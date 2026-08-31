@@ -45,7 +45,7 @@ type RephraseDialogProps = {
   langCode: string
   langLabel: string
   onSpeak: (text: string, opts?: { rate?: number }) => void
-  onSaveSentence: (item: Sentence) => void
+  onSaveSentence: (item: Sentence) => Promise<boolean> // resolve false = ซ้ำ หรือ server บันทึกล้ม → ไม่ติ๊ก "บันทึกแล้ว"
 }
 
 export default function RephraseDialog({ open, onOpenChange, text, thai, langCode, langLabel, onSpeak, onSaveSentence }: RephraseDialogProps) {
@@ -115,10 +115,10 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
     fetchAlts()
   }
 
-  const saveAlt = (i: number) => {
+  const saveAlt = async (i: number) => {
     const alt = alts[i]
     if (!alt) return
-    onSaveSentence({
+    const ok = await onSaveSentence({
       id: uid(),
       sentence: alt.text,
       reading: alt.reading,
@@ -128,7 +128,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
       tags: ["rephrase"],
       createdAt: nowISO(),
     })
-    setSaved((s) => new Set(s).add(i))
+    if (ok) setSaved((s) => new Set(s).add(i))
   }
 
   return (
@@ -156,8 +156,9 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
             </p>
           )}
           {status === "error" && (
-            <div className="flex flex-col items-center gap-2" role="alert">
-              <p className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1.5 justify-center py-1 text-center">
+            // role=alert เฉพาะข้อความ — ปุ่มอยู่นอก alert (pattern เดียวกับ OnlineLookup: live region ไม่ควรมี interactive elements)
+            <div className="flex flex-col items-center gap-2">
+              <p role="alert" className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1.5 justify-center py-1 text-center">
                 <AlertCircle className="h-4 w-4 shrink-0" /> {errorMsg}
               </p>
               <Button type="button" variant="outline" className="rounded-xl gap-1.5" onClick={retryFetch}>
