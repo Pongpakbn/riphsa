@@ -25,6 +25,7 @@ type VoiceInputProps = {
   className?: string
   rows?: number                  // ใช้ตอน multiline เท่านั้น
   disabled?: boolean
+  variant?: "default" | "onDark" // ส่งต่อให้ Input (single-line เท่านั้น — ยังไม่มี Textarea บนพื้นมืด)
 }
 
 export function VoiceInput({
@@ -39,6 +40,7 @@ export function VoiceInput({
   className,
   rows,
   disabled,
+  variant,
 }: VoiceInputProps) {
   const { isListening, supported, start, stop } = useSpeechRecognition(lang, {
     // เขียนผลเสียง (รวม interim ระหว่างพูด) ตรงลง value ของช่อง
@@ -70,7 +72,7 @@ export function VoiceInput({
       {multiline ? (
         <Textarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} id={id} rows={rows} disabled={disabled} className={fieldClassName} />
       ) : (
-        <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} id={id} disabled={disabled} className={fieldClassName} />
+        <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} id={id} disabled={disabled} variant={variant} className={fieldClassName} />
       )}
       {showClear && (
         <button

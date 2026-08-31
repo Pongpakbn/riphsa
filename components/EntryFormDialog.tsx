@@ -95,7 +95,7 @@ export default function EntryFormDialog({
 }: EntryFormDialogProps) {
   // กัน "ปิด dialog กลางทางแล้วคำสั่งเดิมยังวิ่งต่อ": resolveReading await ได้นาน (dynamic import ครั้งแรก)
   // ผู้ใช้กด Escape/ปิดระหว่างนั้น → ห้ามบันทึกของที่เขาตั้งใจยกเลิกแล้ว
-  // (ref ตั้ง false ทุกครั้งที่ปิด — component remount ผ่าน key ทุกครั้งที่เปิด จึ้งไม่ต้องรีเซ็ตมือ)
+  // (ref ตั้ง false ทุกครั้งที่ปิด — component remount ผ่าน key ทุกครั้งที่เปิด จึงไม่ต้องรีเซ็ตมือ)
   const cancelledRef = useRef(false)
   const handleOpenChange = (o: boolean) => {
     if (!o) cancelledRef.current = true
@@ -215,11 +215,11 @@ export default function EntryFormDialog({
           <TabsContent value="add-sentence" className="flex flex-col gap-3.5 pt-3">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="add-sentence-input" className="text-xs font-semibold text-muted-foreground">ประโยค (Sentence)</label>
-              <VoiceInput id="add-sentence-input" placeholder="เช่น I am 11 years old." className="rounded-lg text-sm" lang={activeLang?.tts ?? "en-US"} value={sentenceForm.sentence} onChange={(v) => setSentenceForm({ ...sentenceForm, sentence: v })} />
+              <VoiceInput id="add-sentence-input" placeholder="เช่น I am 11 years old." className="text-sm" lang={activeLang?.tts ?? "en-US"} value={sentenceForm.sentence} onChange={(v) => setSentenceForm({ ...sentenceForm, sentence: v })} />
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="add-sentence-reading" className="text-xs font-semibold text-muted-foreground">คำอ่าน (pinyin/furigana/โรมาจิ) <span className="font-normal text-muted-foreground">— เว้นว่างได้ สร้างให้อัตโนมัติ (zh/ko/ja)</span></label>
-              <Input id="add-sentence-reading" placeholder="เช่น wǒ hěn xǐhuān / わたしは" className="rounded-lg text-sm" value={sentenceForm.reading} onChange={(e) => setSentenceForm({ ...sentenceForm, reading: e.target.value })} />
+              <Input id="add-sentence-reading" placeholder="เช่น wǒ hěn xǐhuān / わたしは" className="text-sm" value={sentenceForm.reading} onChange={(e) => setSentenceForm({ ...sentenceForm, reading: e.target.value })} />
               {canAutoRead(activeCode) && (
                 <div className="flex flex-col gap-0.5">
                   <button type="button" disabled={!sentenceForm.sentence.trim() || readingBusy !== null} onClick={() => handleAutoReading("sentence")} className="self-start text-[11px] font-medium text-primary hover:underline disabled:opacity-40 disabled:no-underline">
@@ -233,7 +233,7 @@ export default function EntryFormDialog({
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="add-thai" className="text-xs font-semibold text-muted-foreground">คำแปลภาษาไทย <span className="font-normal">— จำเป็น</span></label>
-              <Input id="add-thai" placeholder="เช่น ฉันอายุ 11 ปี" className="rounded-lg text-sm" value={sentenceForm.thai} onChange={(e) => setSentenceForm({ ...sentenceForm, thai: e.target.value })} />
+              <Input id="add-thai" placeholder="เช่น ฉันอายุ 11 ปี" className="text-sm" value={sentenceForm.thai} onChange={(e) => setSentenceForm({ ...sentenceForm, thai: e.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-muted-foreground">สถานการณ์</span>
@@ -241,10 +241,10 @@ export default function EntryFormDialog({
                 value={sentenceForm.category}
                 onValueChange={(v) => { if (typeof v === "string") setSentenceForm({ ...sentenceForm, category: v }) }}
               >
-                <SelectTrigger className="w-full h-9 text-sm" aria-label="สถานการณ์">
+                <SelectTrigger className="w-full" aria-label="สถานการณ์">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false}>
+                <SelectContent>
                   {categories.map((s) => (
                     <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>
                   ))}
@@ -253,13 +253,13 @@ export default function EntryFormDialog({
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="add-note" className="text-xs font-semibold text-muted-foreground">โน้ตช่วยจำ (เพิ่มเติม)</label>
-              <Textarea id="add-note" placeholder="ระบุเหตุผล หรือหลักแกรมม่า..." className="resize-none min-h-15 rounded-lg text-sm" value={sentenceForm.note} onChange={(e) => setSentenceForm({ ...sentenceForm, note: e.target.value })} />
+              <Textarea id="add-note" placeholder="ระบุเหตุผล หรือหลักแกรมม่า..." className="resize-none min-h-15 text-sm" value={sentenceForm.note} onChange={(e) => setSentenceForm({ ...sentenceForm, note: e.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="add-sentence-tags" className="text-xs font-semibold text-muted-foreground">แท็ก (คั่นด้วยจุลภาค)</label>
-              <Input id="add-sentence-tags" placeholder="เช่น grammar, daily" className="rounded-lg text-sm" value={sentenceForm.tags} onChange={(e) => setSentenceForm({ ...sentenceForm, tags: e.target.value })} />
+              <Input id="add-sentence-tags" placeholder="เช่น grammar, daily" className="text-sm" value={sentenceForm.tags} onChange={(e) => setSentenceForm({ ...sentenceForm, tags: e.target.value })} />
             </div>
-            <Button className="w-full mt-2 rounded-lg" onClick={saveSentence} disabled={pending || autoBusy || !sentenceForm.sentence.trim() || !sentenceForm.thai.trim()}>
+            <Button className="w-full mt-2" onClick={saveSentence} disabled={pending || autoBusy || !sentenceForm.sentence.trim() || !sentenceForm.thai.trim()}>
               {sentenceForm.id ? "บันทึกการแก้ไข" : "เพิ่มประโยค"}
             </Button>
           </TabsContent>
@@ -268,16 +268,16 @@ export default function EntryFormDialog({
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2 flex flex-col gap-1.5">
                 <label htmlFor="add-word" className="text-xs font-semibold text-muted-foreground">คำศัพท์ (Word)</label>
-                <VoiceInput id="add-word" placeholder="เช่น Aesthetic" className="rounded-lg text-sm" lang={activeLang?.tts ?? "en-US"} value={vocabForm.word} onChange={(v) => setVocabForm({ ...vocabForm, word: v })} />
+                <VoiceInput id="add-word" placeholder="เช่น Aesthetic" className="text-sm" lang={activeLang?.tts ?? "en-US"} value={vocabForm.word} onChange={(v) => setVocabForm({ ...vocabForm, word: v })} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="add-pos" className="text-xs font-semibold text-muted-foreground">ประเภท</label>
-                <Input id="add-pos" placeholder="เช่น adj." className="rounded-lg text-sm" value={vocabForm.pos} onChange={(e) => setVocabForm({ ...vocabForm, pos: e.target.value })} />
+                <Input id="add-pos" placeholder="เช่น adj." className="text-sm" value={vocabForm.pos} onChange={(e) => setVocabForm({ ...vocabForm, pos: e.target.value })} />
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="add-vocab-reading" className="text-xs font-semibold text-muted-foreground">คำอ่าน (pinyin/furigana/โรมาจิ) <span className="font-normal text-muted-foreground">— เว้นว่างได้ สร้างให้อัตโนมัติ (zh/ko/ja)</span></label>
-              <Input id="add-vocab-reading" placeholder="เช่น dà / かんじ" className="rounded-lg text-sm" value={vocabForm.reading} onChange={(e) => setVocabForm({ ...vocabForm, reading: e.target.value })} />
+              <Input id="add-vocab-reading" placeholder="เช่น dà / かんじ" className="text-sm" value={vocabForm.reading} onChange={(e) => setVocabForm({ ...vocabForm, reading: e.target.value })} />
               {canAutoRead(activeCode) && (
                 <div className="flex flex-col gap-0.5">
                   <button type="button" disabled={!vocabForm.word.trim() || readingBusy !== null} onClick={() => handleAutoReading("vocab")} className="self-start text-[11px] font-medium text-primary hover:underline disabled:opacity-40 disabled:no-underline">
@@ -291,7 +291,7 @@ export default function EntryFormDialog({
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="add-meaning" className="text-xs font-semibold text-muted-foreground">ความหมายภาษาไทย <span className="font-normal">— จำเป็น</span></label>
-              <Input id="add-meaning" placeholder="เช่น เกี่ยวกับความงาม" className="rounded-lg text-sm" value={vocabForm.thai} onChange={(e) => setVocabForm({ ...vocabForm, thai: e.target.value })} />
+              <Input id="add-meaning" placeholder="เช่น เกี่ยวกับความงาม" className="text-sm" value={vocabForm.thai} onChange={(e) => setVocabForm({ ...vocabForm, thai: e.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
@@ -309,13 +309,13 @@ export default function EntryFormDialog({
                   <Volume2 className="h-3.5 w-3.5 text-muted-foreground" />
                 </Button>
               </div>
-              <VoiceInput multiline id="add-example" placeholder="เช่น The app has a clean aesthetic." className="resize-none min-h-15 rounded-lg text-sm" lang={activeLang?.tts ?? "en-US"} value={vocabForm.example} onChange={(v) => setVocabForm({ ...vocabForm, example: v })} />
+              <VoiceInput multiline id="add-example" placeholder="เช่น The app has a clean aesthetic." className="resize-none min-h-15 text-sm" lang={activeLang?.tts ?? "en-US"} value={vocabForm.example} onChange={(v) => setVocabForm({ ...vocabForm, example: v })} />
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="add-vocab-tags" className="text-xs font-semibold text-muted-foreground">แท็ก (คั่นด้วยจุลภาค)</label>
-              <Input id="add-vocab-tags" placeholder="เช่น skincare, advanced" className="rounded-lg text-sm" value={vocabForm.tags} onChange={(e) => setVocabForm({ ...vocabForm, tags: e.target.value })} />
+              <Input id="add-vocab-tags" placeholder="เช่น skincare, advanced" className="text-sm" value={vocabForm.tags} onChange={(e) => setVocabForm({ ...vocabForm, tags: e.target.value })} />
             </div>
-            <Button className="w-full mt-2 rounded-lg" onClick={saveVocab} disabled={pending || autoBusy || !vocabForm.word.trim() || !vocabForm.thai.trim()}>
+            <Button className="w-full mt-2" onClick={saveVocab} disabled={pending || autoBusy || !vocabForm.word.trim() || !vocabForm.thai.trim()}>
               {vocabForm.id ? "บันทึกการแก้ไข" : "เพิ่มคำศัพท์"}
             </Button>
           </TabsContent>

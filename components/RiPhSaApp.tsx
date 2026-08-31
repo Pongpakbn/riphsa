@@ -557,7 +557,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
               lang={activeLang?.tts ?? 'en-US'}
               leadingIcon={<Search className="h-4 w-4" />}
               placeholder="ค้นหาประโยคหรือคำศัพท์..."
-              className="w-full h-9 rounded-md bg-white/10 border-white/15 text-zinc-100 placeholder:text-zinc-400 focus-visible:border-white/30 focus-visible:ring-white/20"
+              variant="onDark"
+              className="w-full"
             />
           </div>
           {/* หาคำแปล (AI) — การกระทำหลักของ reference tool: เปิดได้ตลอด ไม่ต้องรอค้นคลังไม่เจอ
@@ -586,10 +587,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
               }}
               items={SELECT_ITEMS}
             >
-              <SelectTrigger className="w-full h-9 bg-white/10 border-white/15 text-zinc-100 hover:bg-white/15 focus-visible:border-white/30 focus-visible:ring-white/20 [&_svg]:text-zinc-400">
+              <SelectTrigger variant="onDark" className="w-full">
                 <SelectValue placeholder="เลือกภาษา" />
               </SelectTrigger>
-              <SelectContent align="end" alignItemWithTrigger={false}>
+              <SelectContent align="end">
                 {VISIBLE_LANG_GROUPS.map((g) => (
                   <SelectGroup key={g.label}>
                     <SelectLabel>{g.label}</SelectLabel>
@@ -713,10 +714,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             <div className="flex gap-2">
               <div className="flex-1 min-w-0">
                 <Select value={sortMode} onValueChange={(v) => { if (typeof v === 'string' && (SORT_MODES as readonly string[]).includes(v)) setSortMode(v as SortMode) }}>
-                  <SelectTrigger className="h-9 w-full" aria-label="เรียงลำดับ">
+                  <SelectTrigger className="w-full" aria-label="เรียงลำดับ">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent alignItemWithTrigger={false}>
+                  <SelectContent>
                     <SelectItem value="newest">ใหม่ล่าสุด</SelectItem>
                     <SelectItem value="oldest">เก่าสุด</SelectItem>
                     <SelectItem value="az">A-Z</SelectItem>
@@ -727,11 +728,11 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
               {availableTags.length > 0 && (
                 <div className="flex-1 min-w-0">
                   <Select value={activeTag ?? '__all'} onValueChange={(v) => { if (typeof v === 'string') setActiveTag(v === '__all' ? null : v) }}>
-                    <SelectTrigger className="h-9 w-full gap-1.5" aria-label="กรองตามแท็ก">
-                      <Tags className="h-3.5 w-3.5" />
+                    <SelectTrigger className="w-full gap-1.5" aria-label="กรองตามแท็ก">
+                      <Tags />
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent alignItemWithTrigger={false}>
+                    <SelectContent>
                       <SelectItem value="__all">ทุกแท็ก</SelectItem>
                       {availableTags.map((t) => (
                         <SelectItem key={t} value={t}>#{t}</SelectItem>

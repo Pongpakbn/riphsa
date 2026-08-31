@@ -22,7 +22,7 @@ function MenuContent({ className, children, align = "end", sideOffset = 4, side 
         <MenuPrimitive.Popup
           data-slot="menu-content"
           className={cn(
-            "min-w-40 origin-(--transform-origin) rounded-xl bg-popover text-popover-foreground p-1 shadow-2xl ring-1 ring-foreground/5 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "min-w-40 origin-(--transform-origin) rounded-2xl bg-popover text-popover-foreground p-1 shadow-2xl ring-1 ring-foreground/5 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className,
           )}
           {...props}
