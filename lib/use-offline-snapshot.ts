@@ -5,7 +5,7 @@
 //
 // ไม่พ่นคลังผ่าน useLocalStorage โดยตรง: optimistic mutation ทุกครั้งจะเขียนทันทีเปลืองเกินจำเป็น
 // → เขียนแบบ debounce ~3 วิเมื่อคลังนิ่ง + flush ด่วนตอน pagehide/ซ่อนแท็บ (กันแท็บตายก่อน debounce จบ)
-// อ่านคืนด้วย readOfflineSnapshot() พร้อม shape-guard — localStorage ถูกแก้เป็นของแปลกได้เสมอ
+// อ่านคืนด้วย useBootSnapshot() พร้อม shape-guard — localStorage ถูกแก้เป็นของแปลกได้เสมอ
 
 import { useEffect, useMemo } from "react"
 import { useLocalStorage } from "@/lib/use-local-storage"
@@ -25,14 +25,13 @@ function isUsableSnapshot(s: unknown, langCode?: string): s is OfflineSnapshot {
   return true
 }
 
-// อ่าน snapshot ครั้งเดียวแบบ imperative (นอก React) — ใช้เมื่อไม่มี tree รองรับ
-export function readOfflineSnapshot(langCode?: string): OfflineSnapshot | null {
-  if (typeof window === "undefined") return null // SSR ไม่มี localStorage
+// ล้าง snapshot ทิ้ง — ใช้ตอน logout (lib/clear-local-data.ts) กันเครื่องที่ใช้ร่วมกันเปิดคลังเก่าได้หลังออกจากระบบ
+export function clearOfflineSnapshot() {
+  if (typeof window === "undefined") return
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) ?? "null")
-    return isUsableSnapshot(parsed, langCode) ? parsed : null
+    localStorage.removeItem(SNAPSHOT_KEY)
   } catch {
-    return null
+    /* ล้มเงียบๆ — ไม่ใช่ของสำคัญ */
   }
 }
 

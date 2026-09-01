@@ -7,7 +7,7 @@ import { Languages } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import Flag from "@/components/Flag"
 
-export type VaultListStateKind = "sentences" | "vocab"
+type VaultListStateKind = "sentences" | "vocab"
 
 type VaultListStateProps = {
   kind: VaultListStateKind

@@ -27,7 +27,7 @@ export type OptimisticOp =
   | { kind: "review-vocab"; id: string }
 
 // reducer สำหรับ useOptimistic — ปรับ LangData ของภาษาที่กำลังดูอยู่ (single lang) ไม่แก้ state เดิม
-export function applyOptimistic(state: LangData, op: OptimisticOp): LangData {
+function applyOptimistic(state: LangData, op: OptimisticOp): LangData {
   switch (op.kind) {
     case "upsert-sentence": {
       const exists = state.sentences.some((s) => s.id === op.item.id)

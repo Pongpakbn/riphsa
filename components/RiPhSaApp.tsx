@@ -33,6 +33,7 @@ import { useLangCorpus } from "@/lib/use-lang-corpus"
 import { useCorpusWrites } from "@/lib/use-corpus-writes"
 import { useOnlineStatus } from "@/lib/use-online-status"
 import { useOfflineSnapshot, useBootSnapshot } from "@/lib/use-offline-snapshot"
+import { clearLocalCorpus } from "@/lib/clear-local-data"
 import { toast } from "@/lib/toast"
 import type { Sentence, Vocab, LangData } from "@/lib/types"
 import { LANGUAGES, LANG_BY_CODE, SCENARIOS, SCENARIO_BY_ID } from "@/lib/languages"
@@ -620,7 +621,12 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           </button>
           <button
             type="button"
-            onClick={() => logout().catch(() => toast("ออกจากระบบไม่สำเร็จ", { tone: "error" }))}
+            onClick={() => {
+              // เคลียร์ของสำเนาบนเครื่อง (snapshot + cache ของ SW) คู่กับ logout —
+              // กันเปิดคลังเก่าได้จาก cache บนเครื่องที่ใช้ร่วมกันทั้งที่ออกจากระบบแล้ว
+              void clearLocalCorpus()
+              logout().catch(() => toast("ออกจากระบบไม่สำเร็จ", { tone: "error" }))
+            }}
             aria-label="ออกจากระบบ"
             className="h-9 w-9 inline-flex items-center justify-center rounded-md text-zinc-300 hover:bg-white/10 hover:text-white transition-colors"
           >

@@ -290,19 +290,24 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
   vClean.forEach((x) => langsSet.add(x.lang))
 
   // แทรกทีละ chunk ด้วย ON CONFLICT (lang,id) DO UPDATE — เจอของเดิมแก้เฉพาะเนื้อหา ไม่แตะ favorite/toReview/createdAt
-  // chunk ล้ม (เช่น มีแถวหนึ่งพังในระดับ DB) → bisect: แบ่งครึ่งลงไปจนเหลือแถวเดียว (แถวเดียวที่ล้ม = ตัดทิ้ง)
-  // เร็วกว่า per-item มากบน Neon HTTP: 1 แถวเสียใน chunk 200 ≈ 8 bulk statements แทน 200×2 round trips
+  // chunk ล้ม → ลองซ้ำทั้ง chunk หนึ่งครั้งก่อน (เน็ตสะดุดชั่วครู่พบบ่อยกว่าแถวเสียจริง — ไม่งั้นโดนนับเป็น
+  // skipped ทั้งที่ข้อมูลดี; ซ้ำปลอดภัยเพราะ statement ล้ม = rollback ทั้ง chunk และ ON CONFLICT ทำให้ insert ซ้ำ idempotent)
+  // แล้วค่อย bisect: แบ่งครึ่งลงไปจนเหลือแถวเดียว (ล้มสองรอบ = ข้อมูลแถวนั้นเสีย ตัดทิ้ง)
+  // เร็วกว่า per-item มากบน Neon HTTP: 1 แถวเสียใน chunk 200 ≈ 16 bulk statements แทน 200×2 round trips
   const db = getDb()
   const bisectInsert = async <T,>(items: T[], bulk: (rows: T[]) => Promise<void>): Promise<number> => {
     if (items.length === 0) return 0
-    try {
-      await bulk(items)
-      return items.length
-    } catch {
-      if (items.length === 1) return 0 // แถวเดียวก็ล้ม → ข้อมูลแถวนี้เสีย ตัดทิ้ง
-      const mid = Math.floor(items.length / 2)
-      return (await bisectInsert(items.slice(0, mid), bulk)) + (await bisectInsert(items.slice(mid), bulk))
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await bulk(items)
+        return items.length
+      } catch {
+        /* ครั้งแรก = ลองซ้ำอีก / ครั้งที่สอง = ไป bisect หรือตัดทิ้งข้างล่าง */
+      }
     }
+    if (items.length === 1) return 0 // แถวเดียวล้มสองรอบ → ข้อมูลแถวนี้เสีย ตัดทิ้ง
+    const mid = Math.floor(items.length / 2)
+    return (await bisectInsert(items.slice(0, mid), bulk)) + (await bisectInsert(items.slice(mid), bulk))
   }
 
   const sBulk = async (slice: { lang: string; s: Sentence }[]) => {

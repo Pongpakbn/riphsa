@@ -50,7 +50,7 @@ const fromVocab = (v: Vocab): ShelfItem => ({
 const hasTag = (x: { tags?: string[] }, tag: string) => (x.tags ?? []).includes(tag)
 
 // แท็กระบบที่ไม่โชว์บนการ์ด/dropdown กรอง — tag "online" เลิกใช้แล้ว แต่ข้อมูลเก่าใน DB ยังติดอยู่
-export const HIDDEN_TAGS = new Set(["online"])
+const HIDDEN_TAGS = new Set(["online"])
 export const visibleTags = (tags?: string[]) => (tags ?? []).filter((t) => !HIDDEN_TAGS.has(t))
 
 // เรียงตามลำดับที่ผู้ใช้ตั้ง: Vocabulary, Sentences, Movie quotes, Daily, Words to review

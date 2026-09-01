@@ -10,13 +10,13 @@ import { checkGeminiBudget } from '@/lib/gemini-rate-limit'
 
 // ---- รูปร่างผลลัพธ์ (ส่งกลับ client เพื่อ render + ใช้ตอน save) ----
 
-export type LookupExample = {
+type LookupExample = {
   text: string // ประโยคตัวอย่างในภาษาเป้าหมาย
   reading: string // คำอ่าน/โรมาจิ (zh/ja/ko); "" สำหรับภาษาละติน
   thai: string // คำแปลไทยของประโยคตัวอย่าง
 }
 
-export type LookupSense = {
+type LookupSense = {
   translation: string // คำ/วลีแปลของ sense นี้
   reading: string // pinyin/furigana/โรมาจิ; "" สำหรับละติน
   pos: string // ชนิดคำ (n./v./...); "" ถ้า query เป็นประโยค

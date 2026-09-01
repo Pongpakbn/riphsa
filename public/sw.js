@@ -15,7 +15,7 @@
 // ความเป็นส่วนตัว: cache "/" เก็บ RSC payload ที่มีคลังของเราใน Cache Storage ของอุปกรณ์นี้
 // (same-origin) — โอเคสำหรับแอป single-user บนเครื่องตัวเอง
 
-const VERSION = 'riphsa-v3'
+const VERSION = 'riphsa-v4'
 const STATIC = `${VERSION}-static` // /_next/static/** + icons — cache-first (prod) / network-first (dev)
 const PAGES = `${VERSION}-pages` // "/" ที่ดีที่สุดล่าสุด — fallback ตอน offline
 const PRECACHE = `${VERSION}-precache` // /offline + icons — ใส่ตอน install
@@ -51,6 +51,19 @@ self.addEventListener('activate', (e) => {
   )
 })
 
+// logout → หน้าเว็บ (lib/clear-local-data.ts) ส่ง message มาให้ลบ cache ที่มีข้อมูลผู้ใช้
+// ลบเฉพาะ PAGES ("/" มีคลังฝังใน RSC payload) — STATIC/PRECACHE เป็น app shell ไม่มีข้อมูลจึงเหลือไว้
+// (cache จะกลับมาเองตอน online: navigation ถัดไปที่สำเร็จก็เก็บ "/" ใหม่)
+self.addEventListener('message', (e) => {
+  if (e.data?.type !== 'riphsa:clear-caches') return
+  e.waitUntil(
+    (async () => {
+      await caches.delete(PAGES)
+      e.ports[0]?.postMessage(true)
+    })(),
+  )
+})
+
 async function cacheFirst(cacheName, req) {
   const cache = await caches.open(cacheName)
   const hit = await cache.match(req)
@@ -76,11 +89,11 @@ async function networkFirstWithCacheFallback(cacheName, req) {
 }
 
 async function networkFirstNavigation(req) {
+  // abort จริงตอน timeout — ไม่ปล่อย fetch วิ่งต่อในเบื้องหลัง (response ที่มาช้ากว่า timeout ไม่มีค่าใช้แล้ว)
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), NAV_TIMEOUT_MS)
   try {
-    const res = await Promise.race([
-      fetch(req),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('nav-timeout')), NAV_TIMEOUT_MS)),
-    ])
+    const res = await fetch(req, { signal: ctrl.signal })
     // เก็บ "/" ฉบับล่าสุดที่โหลดสำเร็จไว้เป็น fallback ตอน offline (มีคลัง embed มาด้วย)
     if (res.ok && new URL(req.url).pathname === '/') {
       const cache = await caches.open(PAGES)
@@ -93,6 +106,8 @@ async function networkFirstNavigation(req) {
     if (hit) return hit
     const pre = await caches.open(PRECACHE)
     return (await pre.match('/offline')) ?? Response.error()
+  } finally {
+    clearTimeout(timer)
   }
 }
 
