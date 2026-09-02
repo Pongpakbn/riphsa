@@ -25,7 +25,7 @@ import VaultListState from "@/components/VaultListState"
 import OfflineBanner from "@/components/OfflineBanner"
 import { SpeakResultContext, type SpeakResult } from "@/components/SpeakButton"
 import { VoiceInput } from "@/components/VoiceInput"
-import { type CollectionId, type ShelfItem, visibleTags } from "@/lib/collections"
+import { type CollectionId, type ShelfItem } from "@/lib/collections"
 import { cn, searchNorm } from "@/lib/utils"
 import { editDistance } from "@/lib/levenshtein"
 import { useLocalStorage } from "@/lib/use-local-storage"
@@ -426,15 +426,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   const pagedVocab = pageOf(filteredVocab)
   const activePaged = activeList === 'sentences' ? pagedSentences : pagedVocab
 
-  // แท็กทั้งหมดที่มีในภาษาปัจจุบัน (รวมประโยค+คำศัพท์) → เป็นตัวเลือกใน Select กรองตามแท็ก
-  // memoize บน current (ที่ถูก memo แล้ว) → ไม่คำนวณซ้ำทุก render
-  const availableTags = useMemo(() => {
-    const set = new Set<string>()
-    current.sentences.forEach((s) => visibleTags(s.tags).forEach((t) => set.add(t)))
-    current.vocab.forEach((v) => visibleTags(v.tags).forEach((t) => set.add(t)))
-    return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
-  }, [current])
-
   // ---- chip ตัวกรองที่กำลังใช้ (แสดงเหนือกริดการ์ด) ----
   // เดิม feedback ของตัวกรองอยู่แค่ปุ่ม/ดรอปดาวน์ใน sidebar ซึ่งจางเกิน จนกด "ดูทั้งหมด" จากชั้นหนังสือ
   // แล้วเหมือนมาหน้าแรกเฉยๆ — แถวนี้ทำให้เห็นชัดว่ากำลังกรองอะไรอยู่ และปิดทีละตัวได้ในคลิกเดียว
@@ -691,9 +682,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             onClear={clearScratchpad}
           />
 
-          {/* toolbar: 2 แถว × 2 คอลัมน์ — sort|tag (บน), โปรด|ทบทวน (ล่าง) แบ่งซ้ายขวา */}
+          {/* toolbar: 2 แถว — เรียงลำดับ (บน), โปรด|คั่นหน้า|ทบทวน (ล่าง)
+              กรองแท็กไม่มี dropdown แล้ว — แตะ #tag บนการ์ดแล้วเคลียร์ผ่าน chip */}
           <div className="flex flex-col gap-2">
-            {/* sort + tag — ซ้ายขวา */}
+            {/* เรียงลำดับ */}
             <div className="flex gap-2">
               <div className="flex-1 min-w-0">
                 <Select value={sortMode} onValueChange={(v) => { if (typeof v === 'string' && (SORT_MODES as readonly string[]).includes(v)) setSortMode(v as SortMode) }}>
@@ -708,22 +700,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                   </SelectContent>
                 </Select>
               </div>
-              {availableTags.length > 0 && (
-                <div className="flex-1 min-w-0">
-                  <Select value={activeTag ?? '__all'} onValueChange={(v) => { if (typeof v === 'string') setActiveTag(v === '__all' ? null : v) }}>
-                    <SelectTrigger className="w-full gap-1.5" aria-label="กรองตามแท็ก">
-                      <Tags />
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__all">ทุกแท็ก</SelectItem>
-                      {availableTags.map((t) => (
-                        <SelectItem key={t} value={t}>#{t}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
             </div>
             {/* โปรด + ทบทวน — ซ้ายขวา */}
             <div className="flex gap-2">
