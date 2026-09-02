@@ -3,10 +3,10 @@
 // ว่าจะโชว์การ์ด error + ปุ่มลองใหม่ หรือ toast ไม่ใช่กลืนเงียบๆ กลายเป็น "คลังว่าง" ปลอม
 
 import 'server-only'
-import { eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { getDb } from './index'
-import { sentences, vocab } from './schema'
-import type { LangData, Sentence, Vocab } from '@/lib/types'
+import { articles, sentences, vocab } from './schema'
+import type { Article, LangData, Sentence, Vocab } from '@/lib/types'
 
 // แปลง row ของ sentences → Sentence (createdAt ใน DB เป็น Date → แปลงเป็น ISO string ตาม type)
 function rowToSentence(r: typeof sentences.$inferSelect): Sentence {
@@ -88,4 +88,53 @@ export async function getLangCorpusStrict(lang: string): Promise<LangData> {
     throw new Error('DATABASE_URL ยังไม่ได้ตั้ง — ดู .env.example')
   }
   return queryLangCorpus(lang)
+}
+
+// ---- บทความอ่านรายวัน ----
+
+function rowToArticle(r: typeof articles.$inferSelect): Article {
+  return {
+    id: r.id,
+    date: r.date,
+    level: r.level,
+    title: r.title,
+    topic: r.topic,
+    type: r.type,
+    wordCount: r.wordCount,
+    paragraphs: Array.isArray(r.paragraphs) ? r.paragraphs : [],
+    keyVocab: Array.isArray(r.keyVocab) ? r.keyVocab : [],
+    createdAt: r.createdAt.toISOString(),
+  }
+}
+
+// บทความของวัน (ค้นด้วย PK) — null = ยังไม่มีของวันนี้ (คนละความหมายกับ DB ล่ม ซึ่งจะ throw)
+export async function getArticleStrict(lang: string, id: string): Promise<Article | null> {
+  if (!process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL ยังไม่ได้ตั้ง — ดู .env.example')
+  }
+  const db = getDb()
+  const rows = await db
+    .select()
+    .from(articles)
+    .where(and(eq(articles.lang, lang), eq(articles.id, id)))
+    .limit(1)
+  return rows[0] ? rowToArticle(rows[0]) : null
+}
+
+// ชื่อ+หัวข้อของบทความล่าสุด — สำหรับแปะเข้า prompt กัน Gemini เขียนเรื่องซ้ำ (ดู lib/article-actions.ts)
+export async function getRecentArticleMetaStrict(
+  lang: string,
+  limit = 14,
+): Promise<{ title: string; topic: string; date: string }[]> {
+  if (!process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL ยังไม่ได้ตั้ง — ดู .env.example')
+  }
+  const db = getDb()
+  const rows = await db
+    .select({ title: articles.title, topic: articles.topic, date: articles.date })
+    .from(articles)
+    .where(eq(articles.lang, lang))
+    .orderBy(desc(articles.date))
+    .limit(limit)
+  return rows
 }

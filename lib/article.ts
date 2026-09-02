@@ -1,0 +1,242 @@
+// บทความอ่านรายวัน — logic ล้วน (หมุนหัวข้อตามวันที่, prompt, schema, coerce ผลลัพธ์)
+// แยกจาก action เพื่อให้ import ใน vitest ได้
+// (ไฟล์นี้ห้ามมี 'use server' / server-only / next/* / DB — เหมือน lib/db/validate.ts)
+// ส่วนที่แตะ server จริง (auth/budget/DB/Gemini) อยู่ที่ lib/article-actions.ts
+
+import type { Article, ArticleKeyVocab } from '@/lib/types'
+import { clamp } from '@/lib/gemini-client'
+
+// ---- ค่าคงที่ ----
+
+export const ARTICLE_LANG = 'en' // ปัจจุบัน: บทความอังกฤษเท่านั้น (สคีมาเก็บ lang ไว้เผื่ออนาคต)
+export const ARTICLE_LEVEL = 'easy' // ระดับเดียวก่อน — easy = CEFR A2–B1
+
+// id = `${date}-${level}` เช่น "2026-09-02-easy" — ตัวคั่น "-" เพราะ assertKey ห้าม ":"
+export function articleIdFor(date: string, level: string): string {
+  return `${date}-${level}`
+}
+
+// วันที่ปัจจุบันเป็นข้อความ "YYYY-MM-DD" ตามเวลา Asia/Bangkok (ไทยไม่มี DST → +7 ตรงๆ)
+// คำนวณฝั่ง server เสมอ — ไม่เชื่อเวลาจาก client
+export function todayBangkok(now: Date = new Date()): string {
+  return new Date(now.getTime() + 7 * 3_600_000).toISOString().slice(0, 10)
+}
+
+// ---- หมุนประเภท/หัวข้อตามวันที่ (deterministic — วันเดียวกันได้ประเภทเดิมเสมอ) ----
+
+export const ARTICLE_TYPES = [
+  { id: 'news', label: 'ข่าวสั้น', hint: 'a short news-style report about a fictional but realistic everyday event' },
+  { id: 'story', label: 'เรื่องสั้น', hint: 'a short story with a small beginning-middle-end arc about ordinary people' },
+  { id: 'dialogue', label: 'บทสนทนา', hint: 'an interview or friendly conversation between two named speakers, written as "Name: ..." turns' },
+  { id: 'howto', label: 'วิธีทำ', hint: 'a practical how-to guide with simple numbered advice' },
+] as const
+
+export type ArticleTypeInfo = (typeof ARTICLE_TYPES)[number]
+
+export const ARTICLE_TYPE_BY_ID: Record<string, { label: string }> = Object.fromEntries(
+  ARTICLE_TYPES.map((t) => [t.id, { label: t.label }]),
+)
+
+// หมุนตามวันในสัปดาห์ (0=อาทิตย์) — สัปดาห์ละ 4 ประเภท วนซ้ำทุก 4 วัน
+export function articleTypeForDate(date: string): ArticleTypeInfo {
+  const d = new Date(`${date}T00:00:00Z`) // parse เป็น UTC ให้ deterministic ไม่ dependent timezone เครื่อง
+  const dow = Number.isNaN(d.getTime()) ? 0 : d.getUTCDay()
+  return ARTICLE_TYPES[dow % ARTICLE_TYPES.length]!
+}
+
+// หัวข้อ evergreen — จุดตั้งต้นของแต่ละวัน (โมเดลเลือก "มุม" เฉพาะในหัวข้อเอง + เลี่ยงเรื่องเก่าจาก anti-dup)
+export const TOPIC_POOL = [
+  'Travel', 'Food & cooking', 'Technology', 'Sports', 'Work life', 'Environment',
+  'Health', 'Music', 'Movies', 'Animals', 'City life', 'Festivals',
+  'Shopping', 'Transportation', 'Education', 'Friendship', 'Weather', 'Money & saving',
+  'Hobbies', 'Science', 'Family', 'Books', 'Games', 'Weekend plans',
+] as const
+
+// หมุนตามวันที่ในปี — pool 24 หัวข้อ = วนครบรอบทุก 24 วัน
+export function topicForDate(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`)
+  if (Number.isNaN(d.getTime())) return TOPIC_POOL[0]!
+  const start = Date.UTC(d.getUTCFullYear(), 0, 0)
+  const dayOfYear = Math.floor((d.getTime() - start) / 86_400_000)
+  return TOPIC_POOL[((dayOfYear % TOPIC_POOL.length) + TOPIC_POOL.length) % TOPIC_POOL.length]!
+}
+
+// ---- prompt บทความ ----
+
+export const ARTICLE_SYSTEM_PROMPT = `You are the daily reading engine for "RiPhSa", a language app for Thai learners of English. Write ONE short English reading article for Thai learners at easy-intermediate level (CEFR A2–B1).
+
+Rules:
+- 5–7 paragraphs, 250–400 words total. Short sentences (max ~20 words). Everyday vocabulary; a few slightly harder words are welcome IF they also appear in "keyVocab".
+- Follow the requested article TYPE for today. "topic" = the specific topic you actually wrote about (2–6 words).
+- "title": a catchy short title (max 10 words).
+- "keyVocab": 8–10 useful words or phrases taken FROM the article. For each: "pos" (part of speech abbreviation), "thai" (accurate Thai gloss of the word AS USED in the article), "example" (a NEW English sentence using the word in a different context), "exampleThai" (accurate Thai translation of that example).
+- The title and topic must be clearly different from the previously written articles listed in the request.
+- When a real-world feel is needed, use fictional but realistic people/events; never present made-up events as real news.
+- No markdown, no commentary. Output must match the JSON schema exactly.`
+
+export type RecentArticleMeta = { title: string; topic: string; date: string }
+
+export function buildArticleUserPrompt(typeHint: string, topic: string, date: string, recent: RecentArticleMeta[]): string {
+  const lines = [
+    `Today: ${date}`,
+    `Article type today: ${typeHint}`,
+    `Suggested topic area: ${topic} — pick a specific fresh angle within it`,
+  ]
+  // บล็อกกันเรื่องซ้ำ — แปะชื่อเรื่อง/หัวข้อย้อนหลังให้เลี่ยง (ไม่มีประวัติ = ละทั้งบล็อก)
+  if (recent.length > 0) {
+    lines.push('Articles already written recently (do NOT repeat these topics or titles):')
+    for (const r of recent) lines.push(`- "${r.title}" (${r.topic || 'no topic recorded'}) — ${r.date}`)
+  }
+  return lines.join('\n')
+}
+
+// ---- responseSchema (UPPERCASE type ตาม docs เดียวกับ lib/gemini.ts) ----
+// wordCount ไม่ขอจากโมเดล — นับเองจาก paragraphs ฝั่ง coerceArticle แหละ
+
+export const ARTICLE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    title: { type: 'STRING', description: 'Catchy short title, max 10 words.' },
+    topic: { type: 'STRING', description: 'The specific topic you wrote about, 2–6 words.' },
+    type: { type: 'STRING', description: 'The article type you were asked to write: news | story | dialogue | howto.' },
+    paragraphs: {
+      type: 'ARRAY',
+      minItems: 3,
+      maxItems: 8,
+      items: { type: 'STRING', description: 'One paragraph of plain article text (no markdown).' },
+    },
+    keyVocab: {
+      type: 'ARRAY',
+      minItems: 6,
+      maxItems: 10,
+      items: {
+        type: 'OBJECT',
+        properties: {
+          word: { type: 'STRING', description: 'A useful word or phrase taken from the article.' },
+          pos: { type: 'STRING', description: 'Part of speech abbreviation: n., v., adj., adv., phrase, etc.' },
+          thai: { type: 'STRING', description: 'Accurate Thai gloss of this word AS USED in the article.' },
+          example: { type: 'STRING', description: 'A NEW English sentence using this word in a different context.' },
+          exampleThai: { type: 'STRING', description: 'Accurate Thai translation of the example sentence.' },
+        },
+        required: ['word', 'pos', 'thai', 'example', 'exampleThai'],
+      },
+    },
+  },
+  required: ['title', 'topic', 'type', 'paragraphs', 'keyVocab'],
+} as const
+
+// ---- coerce ----
+
+// ขนาดสูงสุดของแต่ละ field (clamp ก่อนเก็บ DB — กัน payload ผิดปกติเหมือน LIMIT ใน lib/gemini.ts)
+export const ARTICLE_LIMIT = {
+  title: 200,
+  topic: 100,
+  type: 20,
+  paragraph: 2000,
+  maxParagraphs: 8,
+  word: 100,
+  pos: 50,
+  thai: 500,
+  example: 300,
+  exampleThai: 300,
+  maxKeyVocab: 10,
+  // defineWord
+  defineWord: 100,
+  defineSentence: 300,
+}
+
+// แปลง raw JSON ที่ parse แล้ว → Article ที่สะอาด (clamp + ตัดเกิน + ทิ้งของเสีย)
+// คืน null เมื่อโครงสร้างใช้ไม่ได้ (ไม่มี title/paragraphs) — เรื่องที่ตัดกลางคันบันทึกไปก็ได้ของพัง ไม่เอา
+// keyVocab ว่างได้ — เหลือศูนย์ก็ยังอ่านได้ (แตะคำจะวิ่งเข้า defineWord แทน)
+export function coerceArticle(raw: unknown, date: string, level: string): Article | null {
+  const o = (raw ?? {}) as Record<string, unknown>
+
+  const title = clamp(o.title, ARTICLE_LIMIT.title).trim()
+  if (!title) return null
+
+  const paragraphs = (Array.isArray(o.paragraphs) ? o.paragraphs : [])
+    .map((p) => clamp(p, ARTICLE_LIMIT.paragraph).trim())
+    .filter((p) => p.length > 0)
+    .slice(0, ARTICLE_LIMIT.maxParagraphs)
+  if (paragraphs.length === 0) return null
+
+  const keyVocab: ArticleKeyVocab[] = (Array.isArray(o.keyVocab) ? o.keyVocab : [])
+    .map((e) => {
+      const x = (e ?? {}) as Record<string, unknown>
+      return {
+        word: clamp(x.word, ARTICLE_LIMIT.word).trim(),
+        pos: clamp(x.pos, ARTICLE_LIMIT.pos).trim(),
+        thai: clamp(x.thai, ARTICLE_LIMIT.thai).trim(),
+        example: clamp(x.example, ARTICLE_LIMIT.example).trim(),
+        exampleThai: clamp(x.exampleThai, ARTICLE_LIMIT.exampleThai).trim(),
+      }
+    })
+    // word/thai คือใจของ entry — ขาดอย่างใดอย่างหนึ่ง = ใช้ไม่ได้เลย ทิ้ง
+    .filter((e) => e.word.length > 0 && e.thai.length > 0)
+    .slice(0, ARTICLE_LIMIT.maxKeyVocab)
+
+  // นับคำเองจากเนื้อหาจริง — ไม่เชื่อ count ของโมเดล
+  const wordCount = paragraphs.join(' ').split(/\s+/).filter(Boolean).length
+
+  return {
+    id: articleIdFor(date, level),
+    date,
+    level,
+    title,
+    topic: clamp(o.topic, ARTICLE_LIMIT.topic).trim(),
+    type: clamp(o.type, ARTICLE_LIMIT.type).trim(),
+    wordCount,
+    paragraphs,
+    keyVocab,
+  }
+}
+
+// ---- defineWord: แตะคำในบทความที่ไม่ได้อยู่ใน keyVocab ----
+// (lookupOnline เดิมเป็นทิศไทย→อังกฤษ — ทิศนี้กลับกัน: อังกฤษ→ไทยตามบริบทประโยค)
+
+export type WordDefinition = {
+  word: string // echo คำที่ถาม
+  pos: string
+  thai: string
+  example: string
+  exampleThai: string
+}
+
+export const DEFINE_SYSTEM_PROMPT = `You are the dictionary engine for "RiPhSa", a language app for Thai learners of English. The reader tapped an English word they don't know while reading an article.
+
+Rules:
+- Define THAT word exactly as it is used in the given sentence — exactly ONE sense (the matching one).
+- "pos": part of speech abbreviation as used in the sentence.
+- "thai": a concise, accurate Thai gloss for this sense.
+- "example": a NEW English sentence using the word in the SAME sense, different context.
+- "exampleThai": accurate Thai translation of that example.
+- No markdown, no commentary. Output must match the JSON schema exactly.`
+
+export function buildDefineUserPrompt(word: string, sentence: string): string {
+  return `Word: "${word}"\nSentence where it appears: "${sentence}"`
+}
+
+export const DEFINE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    pos: { type: 'STRING', description: 'Part of speech abbreviation: n., v., adj., adv., phrase, etc.' },
+    thai: { type: 'STRING', description: 'Concise Thai gloss of this word in the given context.' },
+    example: { type: 'STRING', description: 'A NEW English sentence using the word in the same sense.' },
+    exampleThai: { type: 'STRING', description: 'Accurate Thai translation of the example.' },
+  },
+  required: ['pos', 'thai', 'example', 'exampleThai'],
+} as const
+
+// คืน WordDefinition หรือ null เมื่อความหมายไทยว่าง (ผู้เรียกแปลงเป็น error ไทย)
+export function coerceDefinition(raw: unknown, wordOrigin: string): WordDefinition | null {
+  const x = (raw ?? {}) as Record<string, unknown>
+  const thai = clamp(x.thai, ARTICLE_LIMIT.thai).trim()
+  if (!thai) return null
+  return {
+    word: wordOrigin,
+    pos: clamp(x.pos, ARTICLE_LIMIT.pos).trim(),
+    thai,
+    example: clamp(x.example, ARTICLE_LIMIT.example).trim(),
+    exampleThai: clamp(x.exampleThai, ARTICLE_LIMIT.exampleThai).trim(),
+  }
+}

@@ -31,3 +31,27 @@ export type Vocab = {
 }
 
 export type LangData = { sentences: Sentence[]; vocab: Vocab[] }
+
+// ---- บทความอ่านรายวัน (สร้างด้วย Gemini วันละ 1 เรื่อง — ดู lib/article.ts) ----
+
+// คำศัพท์เด่นของบทความ — generate มาพร้อมเรื่อง แตะคำในบทความแล้วเห็นความหมายทันทีโดยไม่ใช้ quota
+export type ArticleKeyVocab = {
+  word: string // คำ/วลีที่ปรากฏในเรื่อง
+  pos: string // ชนิดคำ (n./v./adj./phrase...)
+  thai: string // ความหมายไทยของคำนี้ *ในบริบทของบทความ*
+  example: string // ประโยคอังกฤษตัวอย่างอีกบริบทหนึ่ง
+  exampleThai: string // คำแปลไทยของประโยคตัวอย่าง
+}
+
+export type Article = {
+  id: string // `${date}-${level}` เช่น "2026-09-02-easy" — PK คือกลไก "1 เรื่อง/วัน/ระดับ"
+  date: string // "2026-09-02" (เวลา Asia/Bangkok เก็บเป็นข้อความ)
+  level: string // ปัจจุบันมี "easy" เดียว — เก็บไว้เผื่อเพิ่มระดับโดยไม่แก้สคีมา
+  title: string
+  topic: string // หัวข้อชี้เจาะของเรื่องนี้ (ใช้กันเรื่องซ้ำใน prompt รอบถัดไป)
+  type: string // news | story | dialogue | howto (หมุนตามวัน)
+  wordCount: number // นับจาก paragraphs ฝั่ง server (ไม่เชื่อ count ของโมเดล)
+  paragraphs: string[]
+  keyVocab: ArticleKeyVocab[]
+  createdAt?: string
+}

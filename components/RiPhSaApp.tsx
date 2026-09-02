@@ -4,7 +4,7 @@ import { useCallback, useState, useEffect, useMemo } from 'react'
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Plus, Search, Star, LogOut, GraduationCap, Tags, Bookmark, Languages, Database, X } from 'lucide-react'
+import { Plus, Search, Star, LogOut, GraduationCap, Tags, Bookmark, Languages, Database, Newspaper, X } from 'lucide-react'
 import SentenceCard from "@/components/SentenceCard"
 import VocabCard from "@/components/VocabCard"
 import ThemeToggle from "@/components/ThemeToggle"
@@ -13,6 +13,7 @@ import EntryFormDialog, { type EntryFormIntent } from "@/components/EntryFormDia
 import ConfirmDialog from "@/components/ConfirmDialog"
 import ReviewDialog from "@/components/ReviewDialog"
 import LookupDialog from "@/components/LookupDialog"
+import ArticleDialog from "@/components/ArticleDialog"
 import RephraseDialog from "@/components/RephraseDialog"
 import ManageDataDialog from "@/components/ManageDataDialog"
 import CollectionShelves from "@/components/CollectionShelves"
@@ -195,6 +196,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   const [scratchpadOpen, setScratchpadOpen] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [lookupOpen, setLookupOpen] = useState(false) // dialog "หาคำแปล" (การกระทำหลัก)
+  const [articleOpen, setArticleOpen] = useState(false) // dialog "บทความวันนี้" (อ่านรายวัน)
   const [rephraseTarget, setRephraseTarget] = useState<Sentence | null>(null) // dialog "พูดอีกแบบ"
   const [manageDataOpen, setManageDataOpen] = useState(false) // dialog "จัดการข้อมูล" (import/export)
 
@@ -277,7 +279,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       // มี dialog ใดเปิดอยู่ → ปุ่มลัดไม่ทะลุ (กัน n// ไปสั่งอะไรที่อยู่หลัง modal)
-      if (isFormOpen || reviewOpen || confirmDel || lookupOpen || !!rephraseTarget || manageDataOpen) return
+      if (isFormOpen || reviewOpen || confirmDel || lookupOpen || articleOpen || !!rephraseTarget || manageDataOpen) return
       const t = e.target as HTMLElement | null
       const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
       if (typing) return
@@ -291,7 +293,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [activeList, isFormOpen, reviewOpen, confirmDel, lookupOpen, rephraseTarget, manageDataOpen, openAddSentence, openAddVocab])
+  }, [activeList, isFormOpen, reviewOpen, confirmDel, lookupOpen, articleOpen, rephraseTarget, manageDataOpen, openAddSentence, openAddVocab])
 
   // gimmick "Atelier": ฉีดสี accent ตามภาษาที่เลือกลง CSS var --lang-accent (ดาวโปรด/แถบ progress/selection)
   useEffect(() => {
@@ -329,7 +331,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   }
 
   // ฟังก์ชันระบบอ่านออกเสียง (TTS) — cancel เสียงเดิมก่อนเริ่มใหม่ + เลือก voice ตามภาษาที่เลือก
-  const handleSpeak = useCallback((text: string, opts?: { rate?: number; lang?: string }) => {
+  // skipRecent = ไม่บันทึกลง "ล่าสุด" — ใช้กับข้อความยาวระดับบทความ (โดน slice(0,120) แล้วเหลือแค่ chip ขยะ)
+  const handleSpeak = useCallback((text: string, opts?: { rate?: number; lang?: string; skipRecent?: boolean }) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return
     const synth = window.speechSynthesis
     synth.cancel() // ตัดเสียงที่กำลังเล่น/ต่อคิวเดิม กันซ้อนกันเวลากดรัวๆ
@@ -349,6 +352,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     synth.speak(utterance)
     // บันทึก "ล่าสุด" — ข้อความที่เพิ่งเล่น ไว้กดซ้ำได้ทันทีตอนคุยจริง (dedup + cap 12)
     const code = opts?.lang ?? activeCode
+    if (opts?.skipRecent) return
     const trimmed = text.trim()
     if (trimmed) {
       setRecentPlayed((prev) => {
@@ -574,6 +578,19 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           >
             <Languages className="h-4 w-4" />
             <span className="hidden sm:inline text-xs font-medium">หาคำแปล</span>
+          </button>
+          {/* บทความวันนี้ (AI) — อ่านภาษาอังกฤษรายวัน เจนครั้งแรกของวันแล้วเก็บใน DB (ใช้ quota วันละ 1 ครั้ง)
+              (ออฟไลน์ใช้ไม่ได้เหมือนหาคำแปล — ต้องมีเน็ตถึงดึง/เจนได้ → disable กัน dead-end) */}
+          <button
+            type="button"
+            onClick={() => setArticleOpen(true)}
+            disabled={!online}
+            title={online ? "บทความวันนี้ — อ่านภาษาอังกฤษประจำวัน" : "ออฟไลน์ — บทความใช้ไม่ได้ชั่วคราว"}
+            aria-label="บทความวันนี้"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white/10 border border-white/15 px-2.5 sm:px-3 text-zinc-200 hover:bg-white/15 hover:text-white transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <Newspaper className="h-4 w-4" />
+            <span className="hidden sm:inline text-xs font-medium">บทความวันนี้</span>
           </button>
           {/* spacer ดันกลุ่มขวา (lang/toggle/logout) ชิดขวาบน desktop — ซ่อนมือถือ */}
           <div className="hidden sm:block sm:flex-1" />
@@ -1020,6 +1037,14 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         onSpeak={handleSpeak}
         onSaveVocab={saveVocabGuarded}
         onSaveSentence={saveSentenceGuarded}
+      />
+
+      {/* บทความวันนี้ (AI) — อ่านภาษาอังกฤษรายวัน แตะคำดูความหมาย/บันทึกเป็นคำศัพท์ได้ */}
+      <ArticleDialog
+        open={articleOpen}
+        onOpenChange={setArticleOpen}
+        onSpeak={handleSpeak}
+        onSaveVocab={saveVocabGuarded}
       />
 
       {/* พูดอีกแบบ (Gemini) — เปิดจากเมนูการ์ดประโยค; เสนอแบบอื่นที่เป็นธรรมชาติกว่า */}

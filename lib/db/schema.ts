@@ -4,7 +4,8 @@
 // id ในข้อมูลเป็น '1'..'12' ต่อภาษา (ซ้ำข้ามภาษา) จึงต้องใช้ composite key (lang, id)
 // field optional ใน lib/types.ts แมปเป็น: reading → nullable, tags → text[], favorite → boolean default, createdAt → timestamptz default
 
-import { pgTable, text, boolean, timestamp, primaryKey, index } from 'drizzle-orm/pg-core'
+import { pgTable, text, boolean, timestamp, primaryKey, index, integer, jsonb } from 'drizzle-orm/pg-core'
+import type { ArticleKeyVocab } from '@/lib/types'
 
 export const sentences = pgTable(
   'sentences',
@@ -40,4 +41,27 @@ export const vocab = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.lang, t.id] }), index().on(t.lang)],
+)
+
+// บทความอ่านรายวัน — Gemini เขียนวันละ 1 เรื่อง (ภาษาอังกฤษระดับ easy) เก็บถาวรให้อ่านซ้ำได้ฟรี
+// id = `${date}-${level}` เช่น "2026-09-02-easy" (ตัวคั่นเป็น "-" เพราะ assertKey ห้าม ":")
+// → PK (lang, id) คือกลไก "1 เรื่อง/วัน/ระดับ" โดยตัวมันเอง ไม่ต้องมี unique แยก
+// date/level แยกเป็น column (denormalize) เพื่อ order by date ตอนดึงเรื่องล่าสุดกันซ้ำ และรองรับหลายระดับในอนาคต
+// paragraphs/keyVocab เป็น jsonb — เนื้อหามาจากโมเดล โครงสร้างถูก clamp แล้วฝั่ง lib/article.ts ก่อนเขียน
+export const articles = pgTable(
+  'articles',
+  {
+    lang: text('lang').notNull(),
+    id: text('id').notNull(),
+    date: text('date').notNull(), // "2026-09-02" — เวลา Asia/Bangkok เก็บเป็นข้อความ กันบั๊ก timezone
+    level: text('level').notNull().default('easy'),
+    title: text('title').notNull(),
+    topic: text('topic').notNull().default(''),
+    type: text('type').notNull(),
+    wordCount: integer('word_count').notNull().default(0),
+    paragraphs: jsonb('paragraphs').$type<string[]>().notNull(),
+    keyVocab: jsonb('key_vocab').$type<ArticleKeyVocab[]>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.lang, t.id] }), index().on(t.lang, t.date)],
 )
