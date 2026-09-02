@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useState, useEffect, useMemo } from 'react'
+import Link from 'next/link'
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -13,7 +14,6 @@ import EntryFormDialog, { type EntryFormIntent } from "@/components/EntryFormDia
 import ConfirmDialog from "@/components/ConfirmDialog"
 import ReviewDialog from "@/components/ReviewDialog"
 import LookupDialog from "@/components/LookupDialog"
-import ArticleDialog from "@/components/ArticleDialog"
 import RephraseDialog from "@/components/RephraseDialog"
 import ManageDataDialog from "@/components/ManageDataDialog"
 import CollectionShelves from "@/components/CollectionShelves"
@@ -35,6 +35,7 @@ import { useCorpusWrites } from "@/lib/use-corpus-writes"
 import { useOnlineStatus } from "@/lib/use-online-status"
 import { useOfflineSnapshot, useBootSnapshot } from "@/lib/use-offline-snapshot"
 import { clearLocalCorpus } from "@/lib/clear-local-data"
+import { useSpeak, RECENT_PLAYED_KEY, EMPTY_RECENT } from "@/lib/use-speech"
 import { toast } from "@/lib/toast"
 import type { Sentence, Vocab, LangData } from "@/lib/types"
 import { LANGUAGES, LANG_BY_CODE, SCENARIOS, SCENARIO_BY_ID } from "@/lib/languages"
@@ -77,11 +78,6 @@ function sortStr<T>(items: T[], key: (t: T) => string, dir: 'asc' | 'desc'): T[]
 // จำนวนรายการต่อหน้า (pagination) — กันรายการยาวจนเลื่อนไม่จบ
 const PAGE_SIZE = 8
 
-// รายการ "ล่าสุด" บนหน้าหลัก — ข้อความที่เพิ่งกดฟัง ไว้กดซ้ำทันทีตอนคุยจริง (dedup + cap 12)
-// (type RecentPlayed อยู่ที่ components/RecentPlayedBar.tsx)
-const RECENT_PLAYED_KEY = 'riphsa:recent-played'
-const EMPTY_RECENT: RecentPlayed[] = []
-
 // คลังทั้งหมด (seed + ของที่ผู้ใช้เพิ่ม) อยู่ใน DB — Server Component (app/page.tsx) อ่านแล้วส่งเข้ามาเป็น prop `seed`
 // การเขียน (เพิ่ม/แก้/ลบ/โปรด/import) ผ่าน Server Actions (lib/db/actions.ts) → DB → revalidatePath ทำให้ seed refresh
 // ระหว่างรอ server ใช้ useOptimistic แสดงผลลัพธ์ทันที (ชั้น optimistic อยู่ที่ lib/use-corpus-writes.ts)
@@ -90,18 +86,6 @@ const EMPTY_RECENT: RecentPlayed[] = []
 const SCRATCHPAD_KEY = 'riphsa:scratchpad'
 // cap ความยาวโน้ตด่วน — key เดียวใน localStorage ที่ไม่มีขอบเขต กันวางข้อความยักษ์จนบวม
 const SCRATCHPAD_MAX = 10_000
-
-// cache เสียง TTS ระดับ module — getVoices() ครั้งแรกหลังโหลดหน้าอาจว่าง แล้ว browser เติมทีหลัง (voiceschanged)
-let cachedVoices: SpeechSynthesisVoice[] = []
-let voicesWired = false
-function primeVoices(synth: SpeechSynthesis): SpeechSynthesisVoice[] {
-  if (!voicesWired && typeof synth.addEventListener === 'function') {
-    voicesWired = true
-    synth.addEventListener('voiceschanged', () => { cachedVoices = synth.getVoices() })
-  }
-  if (cachedVoices.length === 0) cachedVoices = synth.getVoices()
-  return cachedVoices
-}
 
 // โหมดเรียงลำดับที่รับได้ (guard ค่าจาก Select ที่เป็น string ก่อน cast)
 const SORT_MODES = ['newest', 'oldest', 'az', 'thai'] as const
@@ -196,7 +180,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   const [scratchpadOpen, setScratchpadOpen] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [lookupOpen, setLookupOpen] = useState(false) // dialog "หาคำแปล" (การกระทำหลัก)
-  const [articleOpen, setArticleOpen] = useState(false) // dialog "บทความวันนี้" (อ่านรายวัน)
   const [rephraseTarget, setRephraseTarget] = useState<Sentence | null>(null) // dialog "พูดอีกแบบ"
   const [manageDataOpen, setManageDataOpen] = useState(false) // dialog "จัดการข้อมูล" (import/export)
 
@@ -279,7 +262,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       // มี dialog ใดเปิดอยู่ → ปุ่มลัดไม่ทะลุ (กัน n// ไปสั่งอะไรที่อยู่หลัง modal)
-      if (isFormOpen || reviewOpen || confirmDel || lookupOpen || articleOpen || !!rephraseTarget || manageDataOpen) return
+      if (isFormOpen || reviewOpen || confirmDel || lookupOpen || !!rephraseTarget || manageDataOpen) return
       const t = e.target as HTMLElement | null
       const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
       if (typing) return
@@ -293,7 +276,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [activeList, isFormOpen, reviewOpen, confirmDel, lookupOpen, articleOpen, rephraseTarget, manageDataOpen, openAddSentence, openAddVocab])
+  }, [activeList, isFormOpen, reviewOpen, confirmDel, lookupOpen, rephraseTarget, manageDataOpen, openAddSentence, openAddVocab])
 
   // gimmick "Atelier": ฉีดสี accent ตามภาษาที่เลือกลง CSS var --lang-accent (ดาวโปรด/แถบ progress/selection)
   useEffect(() => {
@@ -330,37 +313,9 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     setViewMode('list')
   }
 
-  // ฟังก์ชันระบบอ่านออกเสียง (TTS) — cancel เสียงเดิมก่อนเริ่มใหม่ + เลือก voice ตามภาษาที่เลือก
-  // skipRecent = ไม่บันทึกลง "ล่าสุด" — ใช้กับข้อความยาวระดับบทความ (โดน slice(0,120) แล้วเหลือแค่ chip ขยะ)
-  const handleSpeak = useCallback((text: string, opts?: { rate?: number; lang?: string; skipRecent?: boolean }) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return
-    const synth = window.speechSynthesis
-    synth.cancel() // ตัดเสียงที่กำลังเล่น/ต่อคิวเดิม กันซ้อนกันเวลากดรัวๆ
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.rate = Math.max(0.5, Math.min(2, opts?.rate ?? 1))
-    // เลือกเสียงตามภาษา — ถ้าระบุ opts.lang (เช่น chip "ล่าสุด" ของภาษาอื่น) ใช้ของภาษานั้น ไม่ใช่ activeLang
-    const tts = opts?.lang ? LANG_BY_CODE[opts.lang]?.tts : activeLang?.tts
-    if (tts) {
-      utterance.lang = tts
-      // เลือก voice ที่ตรีภาษา ถ้ามี — ไม่งั้น browser ใช้ default ซึ่งอาจผิดภาษา
-      // (ผ่าน cache ระดับ module + voiceschanged — กันครั้งแรกหลังโหลดหน้าได้ list ว่าง)
-      const voices = primeVoices(synth)
-      const base = tts.split("-")[0]
-      const match = voices.find((v) => v.lang === tts) ?? voices.find((v) => v.lang.startsWith(base))
-      if (match) utterance.voice = match
-    }
-    synth.speak(utterance)
-    // บันทึก "ล่าสุด" — ข้อความที่เพิ่งเล่น ไว้กดซ้ำได้ทันทีตอนคุยจริง (dedup + cap 12)
-    const code = opts?.lang ?? activeCode
-    if (opts?.skipRecent) return
-    const trimmed = text.trim()
-    if (trimmed) {
-      setRecentPlayed((prev) => {
-        const filtered = prev.filter((r) => !(r.text === trimmed && r.langCode === code))
-        return [{ text: trimmed.slice(0, 120), langCode: code, ts: Date.now() }, ...filtered].slice(0, 12)
-      })
-    }
-  }, [activeLang?.tts, activeCode, setRecentPlayed])
+  // ระบบอ่านออกเสียง (TTS) — hook กลาง (lib/use-speech.ts) ใช้ร่วมกับหน้าบทความ (/article)
+  // ส่ง setter "ล่าสุด" ของหน้านี้เข้าไปด้วย เพื่อให้แถบ RecentPlayedBar (อ่าน state เดียวกัน) อัปเดตทันที
+  const handleSpeak = useSpeak(activeCode, setRecentPlayed)
 
   // กรอง + เรียงลำดับ — ใช้ร่วมกับ search/category/โปรด/แท็ก และ sortMode
   // q = คำค้นที่ normalize แล้ว (ลบวรรคตอน/สระมีอักขระ) เพื่อให้ค้นด้วยเสียงตรงแม้ speech ไม่ส่งเครื่องหมาย
@@ -579,19 +534,24 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             <Languages className="h-4 w-4" />
             <span className="hidden sm:inline text-xs font-medium">หาคำแปล</span>
           </button>
-          {/* บทความวันนี้ (AI) — อ่านภาษาอังกฤษรายวัน เจนครั้งแรกของวันแล้วเก็บใน DB (ใช้ quota วันละ 1 ครั้ง)
-              (ออฟไลน์ใช้ไม่ได้เหมือนหาคำแปล — ต้องมีเน็ตถึงดึง/เจนได้ → disable กัน dead-end) */}
-          <button
-            type="button"
-            onClick={() => setArticleOpen(true)}
-            disabled={!online}
+          {/* บทความวันนี้ (AI) — หน้าแยก /article: อ่านเต็มจอ แตะคำดูความหมายแบบ dialog
+              เจนครั้งแรกของวันแล้วเก็บใน DB (ใช้ quota วันละ 1 ครั้ง)
+              (ออฟไลน์ใช้ไม่ได้ — ต้องมีเน็ตถึงดึง/เจนได้ → กัน navigation กัน dead-end; Link ไม่มี prop disabled) */}
+          <Link
+            href="/article"
+            onClick={(e) => { if (!online) e.preventDefault() }}
+            aria-disabled={!online}
+            tabIndex={online ? 0 : -1}
             title={online ? "บทความวันนี้ — อ่านภาษาอังกฤษประจำวัน" : "ออฟไลน์ — บทความใช้ไม่ได้ชั่วคราว"}
             aria-label="บทความวันนี้"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white/10 border border-white/15 px-2.5 sm:px-3 text-zinc-200 hover:bg-white/15 hover:text-white transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+            className={cn(
+              "inline-flex h-9 items-center gap-1.5 rounded-md bg-white/10 border border-white/15 px-2.5 sm:px-3 text-zinc-200 hover:bg-white/15 hover:text-white transition-colors shrink-0",
+              !online && "opacity-40 cursor-not-allowed hover:bg-white/10 hover:text-zinc-200",
+            )}
           >
             <Newspaper className="h-4 w-4" />
             <span className="hidden sm:inline text-xs font-medium">บทความวันนี้</span>
-          </button>
+          </Link>
           {/* spacer ดันกลุ่มขวา (lang/toggle/logout) ชิดขวาบน desktop — ซ่อนมือถือ */}
           <div className="hidden sm:block sm:flex-1" />
           {/* เลือกภาษา */}
@@ -1037,14 +997,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         onSpeak={handleSpeak}
         onSaveVocab={saveVocabGuarded}
         onSaveSentence={saveSentenceGuarded}
-      />
-
-      {/* บทความวันนี้ (AI) — อ่านภาษาอังกฤษรายวัน แตะคำดูความหมาย/บันทึกเป็นคำศัพท์ได้ */}
-      <ArticleDialog
-        open={articleOpen}
-        onOpenChange={setArticleOpen}
-        onSpeak={handleSpeak}
-        onSaveVocab={saveVocabGuarded}
       />
 
       {/* พูดอีกแบบ (Gemini) — เปิดจากเมนูการ์ดประโยค; เสนอแบบอื่นที่เป็นธรรมชาติกว่า */}

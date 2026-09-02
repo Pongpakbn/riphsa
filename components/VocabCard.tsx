@@ -142,7 +142,7 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
           </div>
         )}
 
-        {/* คำแปล + ตัวอย่าง — ข้อความลอยแบบเดียวกับการ์ดคำศัพท์ในบทความ (ArticleDialog) ไม่ใช่กล่อง+หัวข้อ */}
+        {/* คำแปล + ตัวอย่าง — ข้อความลอยแบบเดียวกับการ์ดคำศัพท์ในบทความ (ArticleReader) ไม่ใช่กล่อง+หัวข้อ */}
         <div className="mt-auto">
           <p className="text-sm md:text-base text-primary wrap-break-word">{item.thai}</p>
           {item.example && (

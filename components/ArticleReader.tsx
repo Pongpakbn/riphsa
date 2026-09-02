@@ -1,0 +1,444 @@
+"use client"
+
+// หน้าอ่านบทความรายวัน — ย้ายมาจาก ArticleDialog (เดิมเปิดเป็น dialog บนหน้าหลัก)
+// แยกเป็นหน้าเพื่อ: พื้นที่อ่านเต็มจอ + ความหมายคำเปิดเป็น dialog กลางจอได้โดยไม่มี dialog ซ้อน
+// แตะคำ → ดูความหมาย (keyVocab ของเรื่อง = ฟรีจาก DB, คำอื่น = defineWord + cache) → บันทึกเป็นคำศัพท์ (tag "reading")
+// TODO(offline): เก็บบทความวันนี้ลง localStorage ตอนโหลดสำเร็จ + สอน SW cache /article (bump VERSION)
+
+import { useEffect, useMemo, useRef, useState } from "react"
+import Link from "next/link"
+import { Volume2, Plus, Check, Loader2, AlertCircle, Newspaper, ArrowLeft } from "lucide-react"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { Card } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import ThemeToggle from "@/components/ThemeToggle"
+import { ensureTodayArticle, defineWord } from "@/lib/article-actions"
+import { upsertVocab } from "@/lib/db/actions"
+import { ARTICLE_LANG, ARTICLE_TYPE_BY_ID, type WordDefinition } from "@/lib/article"
+import { uid, nowISO } from "@/lib/data"
+import { searchNorm } from "@/lib/utils"
+import { useSpeak } from "@/lib/use-speech"
+import { useLocalStorage } from "@/lib/use-local-storage"
+import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
+import { toast } from "@/lib/toast"
+import type { Article, ArticleKeyVocab } from "@/lib/types"
+
+type Status = "loading" | "done" | "error"
+
+// cache ผล defineWord (เหมือน lookup/rephrase cache) — แตะคำเดิมซ้ำ ไม่เรียก Gemini อีก
+const DEFINE_CACHE_KEY = "riphsa:define-cache"
+const DEFINE_CACHE_CAP = 100
+function readDefineCache(): Record<string, WordDefinition> {
+  try {
+    return JSON.parse(localStorage.getItem(DEFINE_CACHE_KEY) ?? "{}")
+  } catch {
+    return {}
+  }
+}
+function isUsableDef(v: unknown): v is WordDefinition {
+  return !!v && typeof v === "object" && typeof (v as WordDefinition).thai === "string" && !!(v as WordDefinition).thai
+}
+function writeDefineCache(key: string, def: WordDefinition) {
+  try {
+    const c = readDefineCache()
+    c[key] = def
+    const keys = Object.keys(c)
+    if (keys.length > DEFINE_CACHE_CAP) delete c[keys[0]] // LRU แบบเรียบง่าย
+    localStorage.setItem(DEFINE_CACHE_KEY, JSON.stringify(c))
+  } catch {
+    /* ล้มเงียบ — cache ไม่ใช่ critical */
+  }
+}
+
+// คำที่เคยบันทึกจากบทความ (key = searchNorm) — ให้ปุ่มเป็น "บันทึกแล้ว" ข้าม session
+// (หน้านี้ไม่มีคลังในมือจะเช็คซ้ำแบบ saveVocabGuarded ของหน้าหลัก — marker ครอบเฉพาะคำที่เคยบันทึกจากบทความเท่านั้น)
+const SAVED_WORDS_KEY = "riphsa:saved-words"
+
+// แยกย่อหน้าเป็น word/ช่องว่าง — จับทั้ง don't และ well-known (อักขระคำ + ' และ - ภายในคำ)
+const WORD_RE = /[\p{L}'][\p{L}'-]*/gu
+type Token = { word: string } | { text: string }
+function tokenize(paragraph: string): Token[] {
+  const tokens: Token[] = []
+  let last = 0
+  for (const m of paragraph.matchAll(WORD_RE)) {
+    const i = m.index ?? 0
+    if (i > last) tokens.push({ text: paragraph.slice(last, i) })
+    tokens.push({ word: m[0] })
+    last = i + m[0].length
+  }
+  if (last < paragraph.length) tokens.push({ text: paragraph.slice(last) })
+  return tokens
+}
+
+// ประโยคที่คำนี้อยู่ (ส่งเป็นบริบทให้ defineWord — สั้นกว่าทั้งย่อหน้า แม่นกว่า)
+function sentenceAround(paragraph: string, word: string): string {
+  const parts = paragraph.split(/(?<=[.!?])\s+/)
+  const w = searchNorm(word)
+  return parts.find((s) => searchNorm(s).includes(w)) ?? parts[0] ?? paragraph
+}
+
+// วันที่แบบไทยจาก "2026-09-02" (ตีความเป็นเที่ยงคืน BKK กันเพี้ยนข้ามวัน)
+const thaiDate = (date: string) =>
+  new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric" }).format(
+    new Date(`${date}T00:00:00+07:00`),
+  )
+
+// คำที่แตะ — entry มาจาก keyVocab (ทันที) หรือ def มาจาก defineWord/cache
+type ActiveWord = {
+  word: string
+  entry?: ArticleKeyVocab
+  def?: WordDefinition
+  loading?: boolean
+  error?: string
+}
+
+export default function ArticleReader() {
+  const [status, setStatus] = useState<Status>("loading")
+  const [article, setArticle] = useState<Article | null>(null)
+  const [errorMsg, setErrorMsg] = useState("")
+  const [active, setActive] = useState<ActiveWord | null>(null)
+  const [savedWords, setSavedWords] = useLocalStorage<string[]>(SAVED_WORDS_KEY, [])
+  const mounted = useRef(true)
+
+  // TTS — ใช้ hook กลาง (เสียงอังกฤษตามภาษาบทความ), คำ/ย่อหน้าบันทึก chips "ล่าสุด" ให้หน้าหลัก
+  const speak = useSpeak(ARTICLE_LANG)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
+  // runId: ออกจากหน้าเร็วก่อน response ถึง → ตอบมาทีหลังก็ทิ้ง
+  const runId = useRef(0)
+
+  // ดึงบทความของวัน — ส่วนใหญ่เป็น DB read ฟรี จึงไม่ pre-check budget ฝั่ง client
+  // (server เช็คเองตอนเจนจริง — กันผู้ใช้อ่านของเดิมโดยไม่จำเป็น)
+  const fetchArticle = () => {
+    const id = ++runId.current
+    ensureTodayArticle().then((out) => {
+      if (!mounted.current || id !== runId.current) return
+      if ("error" in out) {
+        setErrorMsg(out.error)
+        setStatus("error")
+        return
+      }
+      setArticle(out.article)
+      setStatus("done")
+      // นับ usage เฉพาะครั้งที่เพิ่งเจนจริง — อ่านของเดิมจาก DB ฟรี
+      if (out.generated) recordAiCall()
+    })
+  }
+
+  useEffect(() => {
+    fetchArticle()
+  }, [])
+
+  const retryFetch = () => {
+    setStatus("loading")
+    setErrorMsg("")
+    fetchArticle()
+    // หมายเหตุ: ถ้าครั้งก่อนเจนสำเร็จแต่ response หายกลางทาง รอบนี้จะเจอใน DB = ทันที ไม่เผา quota ซ้ำ
+  }
+
+  // ---- แตะคำ ----
+
+  const vocabMap = useMemo(() => {
+    const m = new Map<string, ArticleKeyVocab>()
+    for (const v of article?.keyVocab ?? []) m.set(searchNorm(v.word), v)
+    return m
+  }, [article])
+
+  const tokenized = useMemo(() => (article ? article.paragraphs.map(tokenize) : []), [article])
+
+  const savedSet = useMemo(() => new Set(savedWords), [savedWords])
+  const markSaved = (k: string) =>
+    setSavedWords((prev) => (Array.isArray(prev) ? prev : []).includes(k) ? prev : [...(Array.isArray(prev) ? prev : []), k])
+
+  // หา entry ที่ตรงคำเดี่ยว หรือวลีที่เริ่มจากคำนี้ ("take" → "take off" ถ้าวลีอยู่ในย่อหน้าจริง)
+  const lookupEntry = (word: string, paragraph: string): ArticleKeyVocab | undefined => {
+    const direct = vocabMap.get(searchNorm(word))
+    if (direct) return direct
+    const p = searchNorm(paragraph)
+    for (const v of article?.keyVocab ?? []) {
+      if (!v.word.includes(" ")) continue
+      const nv = searchNorm(v.word)
+      if (nv.startsWith(`${searchNorm(word)} `) && p.includes(nv)) return v
+    }
+    return undefined
+  }
+
+  const tapWord = (word: string, paragraph: string) => {
+    // 1. keyVocab ของเรื่อง → ทันที 0 API calls (มาพร้อมบทความตั้งแต่ตอนเจน)
+    const entry = lookupEntry(word, paragraph)
+    if (entry) {
+      setActive({ word: entry.word, entry })
+      return
+    }
+    // 2. cache คำที่เคยแตะ (รวมของบทความก่อน ๆ)
+    const ckey = searchNorm(word)
+    const cached = readDefineCache()[ckey]
+    if (isUsableDef(cached)) {
+      setActive({ word: cached.word, def: cached })
+      return
+    }
+    // 3. budget ก่อนแตะ Gemini (นับ usage ตอนสำเร็จ เหมือน OnlineLookup)
+    const budget = checkAiBudget()
+    if (!budget.ok) {
+      setActive({ word, error: budget.message })
+      return
+    }
+    setActive({ word, loading: true })
+    defineWord(word, sentenceAround(paragraph, word)).then((out) => {
+      if ("error" in out) {
+        setActive((a) => (a && a.word === word && !a.entry ? { ...a, loading: false, error: out.error } : a))
+        return
+      }
+      writeDefineCache(ckey, out)
+      recordAiCall()
+      setActive((a) => (a && a.word === word && !a.entry ? { ...a, loading: false, def: out } : a))
+    })
+  }
+
+  // บันทึกเข้าคลังตรง ๆ ผ่าน action เดิม (validate + auth ฝั่ง server) — ไม่มี optimistic ของหน้าหลัก
+  // เพราะหน้านี้ไม่ได้ถือคลัง ผลลัพธ์แจ้งด้วย toast แทน
+  const saveWord = async (e: { word: string; pos: string; thai: string; example: string }) => {
+    try {
+      await upsertVocab(ARTICLE_LANG, {
+        id: uid(),
+        word: e.word,
+        pos: e.pos,
+        thai: e.thai,
+        example: e.example,
+        tags: ["reading"],
+        createdAt: nowISO(),
+      })
+      markSaved(searchNorm(e.word))
+      toast(`บันทึก "${e.word}" เข้าคลังแล้ว`)
+    } catch {
+      toast("บันทึกไม่สำเร็จ — ลองอีกครั้ง", { tone: "error" })
+    }
+  }
+
+  // ข้อมูลที่ dialog ความหมายใช้แสดง (รวมรูป keyVocab กับ defineWord ให้เป็นรูปเดียว)
+  const activeInfo = active
+    ? active.entry
+      ? { word: active.entry.word, pos: active.entry.pos, thai: active.entry.thai, example: active.entry.example, exampleThai: active.entry.exampleThai }
+      : active.def
+        ? { word: active.def.word, pos: active.def.pos, thai: active.def.thai, example: active.def.example, exampleThai: active.def.exampleThai }
+        : null
+    : null
+
+  const ttsBtn = (text: string, label = "ฟังเสียง") => (
+    <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0" onClick={() => speak(text)} aria-label={label}>
+      <Volume2 className="h-3.5 w-3.5" />
+    </Button>
+  )
+
+  const saveBtn = (word: string, pos: string, thai: string, example: string) => {
+    const k = searchNorm(word)
+    const done = savedSet.has(k)
+    return (
+      <Button
+        type="button"
+        variant={done ? "secondary" : "outline"}
+        size="sm"
+        className="rounded-md gap-1 h-7 text-xs"
+        onClick={() => saveWord({ word, pos, thai, example })}
+        disabled={done}
+      >
+        {done ? <><Check className="h-3 w-3" /> บันทึกแล้ว</> : <><Plus className="h-3 w-3" /> บันทึกเป็นคำศัพท์</>}
+      </Button>
+    )
+  }
+
+  const typeLabel = article ? ARTICLE_TYPE_BY_ID[article.type]?.label ?? article.type : ""
+
+  return (
+    <div className="relative min-h-screen bg-background text-foreground">
+      {/* พื้นผิวกระดาษเรียบ (paper grain บางๆ) — เดียวกับหน้าหลัก */}
+      <div aria-hidden className="paper-grain pointer-events-none fixed inset-0 z-0 opacity-[0.04]" />
+
+      {/* header ดำ sticky สไตล์เดียวกับหน้าหลัก — กลับ + ชื่อหน้า + ธีม */}
+      <header className="sticky top-0 z-40 bg-zinc-900 text-zinc-100 border-b border-black/40">
+        <div className="w-full px-4 md:px-8 lg:px-12 flex items-center gap-2 sm:gap-3 h-14">
+          <Link
+            href="/"
+            title="กลับหน้าหลัก"
+            aria-label="กลับหน้าหลัก"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md text-zinc-300 hover:bg-white/10 hover:text-white transition-colors px-2.5 sm:px-3"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span className="hidden sm:inline text-xs font-medium">หน้าหลัก</span>
+          </Link>
+          <h1 className="font-display text-lg font-bold tracking-tight text-white">บทความวันนี้</h1>
+          {article && <span className="text-xs text-zinc-400">{thaiDate(article.date)}</span>}
+          <div className="flex-1" />
+          <ThemeToggle />
+        </div>
+      </header>
+
+      <main className="relative z-10 mx-auto w-full max-w-2xl px-4 md:px-6 py-6 flex flex-col gap-4">
+        {status === "loading" && (
+          <div className="flex flex-col items-center gap-2 py-20">
+            <p className="text-sm text-muted-foreground flex items-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin" /> กำลังเขียนบทความให้...
+            </p>
+            <p className="text-[11px] text-muted-foreground">บทความแรกของวันใช้เวลาประมาณ 10–20 วินาที วันนี้อ่านซ้ำกี่รอบก็เรื่องเดิม</p>
+          </div>
+        )}
+
+        {status === "error" && (
+          <div className="flex flex-col items-center gap-2 py-20">
+            <p role="alert" className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1.5 justify-center py-1 text-center">
+              <AlertCircle className="h-4 w-4 shrink-0" /> {errorMsg}
+            </p>
+            <Button type="button" variant="outline" className="rounded-xl gap-1.5" onClick={retryFetch}>
+              <Newspaper className="h-4 w-4 text-(--lang-accent)" /> ลองอีกครั้ง
+            </Button>
+          </div>
+        )}
+
+        {status === "done" && article && (
+          <>
+            {/* หัวเรื่อง + ข้อมูลเรื่อง + อ่านทั้งเรื่อง */}
+            <div className="flex flex-col gap-1.5">
+              <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground leading-snug">{article.title}</h2>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                {typeLabel && (
+                  <span className="inline-block font-semibold px-2 py-0.5 rounded-md bg-muted text-muted-foreground">{typeLabel}</span>
+                )}
+                <span className="tabular-nums">{article.wordCount} คำ</span>
+                <span className="flex-1" />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-md gap-1.5 h-7 text-xs"
+                  onClick={() => speak([article.title, ...article.paragraphs].join(" "), { skipRecent: true })}
+                >
+                  <Volume2 className="h-3.5 w-3.5" /> อ่านทั้งบทความ
+                </Button>
+              </div>
+            </div>
+
+            {/* เนื้อเรื่อง — แตะคำโดดๆ ได้ (คำ keyVocab มีจุดใต้คำเป็นเบาะแส) */}
+            <div className="flex flex-col gap-5">
+              {tokenized.map((tokens, pi) => {
+                const paragraph = article.paragraphs[pi] ?? ""
+                return (
+                  <div key={pi} className="flex items-start gap-1.5">
+                    <p className="flex-1 min-w-0 text-base md:text-lg leading-relaxed text-foreground">
+                      {tokens.map((t, ti) =>
+                        "word" in t ? (
+                          <button
+                            key={ti}
+                            type="button"
+                            onClick={() => tapWord(t.word, paragraph)}
+                            className={
+                              vocabMap.has(searchNorm(t.word))
+                                ? "underline decoration-dotted decoration-border underline-offset-4 hover:bg-muted/70 hover:decoration-(--lang-accent) transition-colors"
+                                : "hover:bg-muted/70 hover:underline decoration-(--lang-accent) underline-offset-2 transition-colors"
+                            }
+                          >
+                            {t.word}
+                          </button>
+                        ) : (
+                          <span key={ti}>{t.text}</span>
+                        ),
+                      )}
+                    </p>
+                    {/* TTS ต่อย่อหน้า — กดฟังซ้ำทีละท่อนสะดวก */}
+                    {ttsBtn(paragraph, `ฟังย่อหน้าที่ ${pi + 1}`)}
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* คำศัพท์น่ารู้ของเรื่อง — มาพร้อมบทความ ดู/ฟัง/บันทึกได้เลยโดยไม่ใช้ quota */}
+            {article.keyVocab.length > 0 && (
+              <section className="flex flex-col gap-2 pt-2 border-t border-border/40">
+                <h3 className="text-xs font-semibold text-muted-foreground pt-2">คำศัพท์น่ารู้ในบทความ ({article.keyVocab.length})</h3>
+                {article.keyVocab.map((v, i) => (
+                  <div key={i} className="rounded-xl border border-border/60 bg-muted/20 p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="font-display text-base font-semibold text-foreground">{v.word}</p>
+                          {v.pos && <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{v.pos}</span>}
+                        </div>
+                        <p className="text-sm text-primary mt-0.5">{v.thai}</p>
+                        {v.example && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {v.example}
+                            {v.exampleThai && <span className="block">{v.exampleThai}</span>}
+                          </p>
+                        )}
+                      </div>
+                      {ttsBtn(v.word)}
+                    </div>
+                    <div className="mt-2 flex justify-end">
+                      {saveBtn(v.word, v.pos, v.thai, v.example)}
+                    </div>
+                  </div>
+                ))}
+              </section>
+            )}
+          </>
+        )}
+      </main>
+
+      {/* ความหมายของคำที่แตะ — dialog เล็กกลางจอ (คลิกนอก/Esc/X ปิดได้) */}
+      <Dialog open={!!active} onOpenChange={(o) => { if (!o) setActive(null) }}>
+        <DialogContent className="sm:max-w-sm rounded-2xl max-w-[92vw]">
+          <div className="flex flex-col gap-3">
+            {active && (
+              <>
+                <div className="flex items-center gap-1.5 flex-wrap pr-8">
+                  <DialogTitle className="font-display text-lg font-bold text-foreground">{active.word}</DialogTitle>
+                  {activeInfo?.pos && (
+                    <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{activeInfo.pos}</span>
+                  )}
+                </div>
+
+                {active.loading ? (
+                  <p className="text-sm text-muted-foreground flex items-center gap-2 py-4">
+                    <Loader2 className="h-4 w-4 animate-spin" /> กำลังหาความหมาย...
+                  </p>
+                ) : active.error ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <p role="alert" className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1.5 text-center">
+                      <AlertCircle className="h-4 w-4 shrink-0" /> {active.error}
+                    </p>
+                    <Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => setActive(null)}>
+                      ปิด
+                    </Button>
+                  </div>
+                ) : activeInfo ? (
+                  <>
+                    <p className="text-base text-primary">{activeInfo.thai}</p>
+                    {activeInfo.example && (
+                      <Card className="rounded-xl p-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm text-foreground">{activeInfo.example}</p>
+                            {activeInfo.exampleThai && <p className="text-xs text-muted-foreground mt-0.5">{activeInfo.exampleThai}</p>}
+                          </div>
+                          {ttsBtn(activeInfo.example, "ฟังประโยคตัวอย่าง")}
+                        </div>
+                      </Card>
+                    )}
+                    <div className="flex justify-end">
+                      {saveBtn(activeInfo.word, activeInfo.pos, activeInfo.thai, activeInfo.example)}
+                    </div>
+                  </>
+                ) : null}
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
