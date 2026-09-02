@@ -16,13 +16,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { VoiceInput } from "@/components/VoiceInput"
 import Flag from "@/components/Flag"
 import type { Sentence, Vocab } from "@/lib/types"
 import { uid, nowISO } from "@/lib/data"
 import { generateReading, canAutoRead } from "@/lib/reading"
-import type { Scenario } from "@/lib/languages"
 
 // "เจตจำนง" ของการเปิด Dialog — บอกว่าจะเปิดเพื่อเพิ่ม/แก้อะไร
 export type EntryFormIntent =
@@ -32,10 +30,10 @@ export type EntryFormIntent =
   | { kind: "edit-vocab"; item: Vocab }
 
 // ฟอร์มว่างสำหรับโหมดเพิ่ม (id เป็น undefined = ยังไม่ได้แก้ → ปุ่มแสดง "เพิ่ม")
-const emptySentenceForm = { sentence: "", reading: "", thai: "", note: "", category: "daily", tags: "" }
+const emptySentenceForm = { sentence: "", reading: "", thai: "", note: "", tags: "" }
 const emptyVocabForm = { word: "", reading: "", pos: "", thai: "", example: "", tags: "" }
 
-type SentenceForm = { id?: string; sentence: string; reading: string; thai: string; note: string; category: string; tags: string }
+type SentenceForm = { id?: string; sentence: string; reading: string; thai: string; note: string; tags: string }
 type VocabForm = { id?: string; word: string; reading: string; pos: string; thai: string; example: string; tags: string }
 
 // แปลง "a, b, c" → ['a','b','c'] (trim + ตัดซ้ำ + ตัดค่าว่าง)
@@ -50,7 +48,7 @@ function initialTab(intent: EntryFormIntent | null): "add-sentence" | "add-vocab
 function initialSentenceForm(intent: EntryFormIntent | null): SentenceForm {
   if (intent?.kind === "edit-sentence") {
     const it = intent.item
-    return { id: it.id, sentence: it.sentence, reading: it.reading ?? "", thai: it.thai, note: it.note, category: it.category, tags: visibleTags(it.tags).join(", ") }
+    return { id: it.id, sentence: it.sentence, reading: it.reading ?? "", thai: it.thai, note: it.note, tags: visibleTags(it.tags).join(", ") }
   }
   if (intent?.kind === "add-sentence") return { ...emptySentenceForm, sentence: intent.prefill ?? "" }
   return { ...emptySentenceForm }
@@ -70,7 +68,6 @@ type EntryFormDialogProps = {
   open: boolean // controlled — parent คุมเปิด/ปิด (คง instance ไว้ตอนปิดเพื่อแอนิเมชัน)
   activeCode: string
   activeLang?: { cc: string; label: string; tts: string }
-  categories: Scenario[]
   intent: EntryFormIntent | null
   pending: boolean // server action กำลังรอ → disable ปุ่มบันทึก
   onSaveSentence: (item: Sentence) => Promise<boolean> // resolve false = ซ้ำ หรือ server บันทึกล้ม → ไม่ปิดฟอร์ม (เก็บของที่พิมพ์ไว้)
@@ -84,7 +81,6 @@ export default function EntryFormDialog({
   open,
   activeCode,
   activeLang,
-  categories,
   intent,
   pending,
   onSaveSentence,
@@ -141,7 +137,8 @@ export default function EntryFormDialog({
       reading,
       thai: sentenceForm.thai.trim(),
       note: sentenceForm.note.trim(),
-      category: sentenceForm.category,
+      // category ไม่มีใน UI แล้ว — โหมดแก้คงค่าเดิม, รายการใหม่เป็น "daily" (ชั้น "ประโยคประจำวัน" ยังอ่าน field นี้)
+      category: source?.category ?? "daily",
       tags: parseTags(sentenceForm.tags),
       createdAt: source?.createdAt ?? nowISO(),
       favorite: source?.favorite ?? false,
@@ -234,22 +231,6 @@ export default function EntryFormDialog({
             <div className="flex flex-col gap-1.5">
               <label htmlFor="add-thai" className="text-xs font-semibold text-muted-foreground">คำแปลภาษาไทย <span className="font-normal">— จำเป็น</span></label>
               <Input id="add-thai" placeholder="เช่น ฉันอายุ 11 ปี" className="text-sm" value={sentenceForm.thai} onChange={(e) => setSentenceForm({ ...sentenceForm, thai: e.target.value })} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-muted-foreground">สถานการณ์</span>
-              <Select
-                value={sentenceForm.category}
-                onValueChange={(v) => { if (typeof v === "string") setSentenceForm({ ...sentenceForm, category: v }) }}
-              >
-                <SelectTrigger className="w-full" aria-label="สถานการณ์">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="add-note" className="text-xs font-semibold text-muted-foreground">โน้ตช่วยจำ (เพิ่มเติม)</label>

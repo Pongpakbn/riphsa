@@ -316,7 +316,7 @@ export default function ArticleReader() {
                   variant="outline"
                   size="sm"
                   className="rounded-md gap-1.5 h-7 text-xs"
-                  onClick={() => speak([article.title, ...article.paragraphs].join(" "), { skipRecent: true })}
+                  onClick={() => speak([article.title, ...article.paragraphs].join(" "))}
                 >
                   <Volume2 className="h-3.5 w-3.5" /> อ่านทั้งบทความ
                 </Button>

@@ -18,7 +18,6 @@ import RephraseDialog from "@/components/RephraseDialog"
 import ManageDataDialog from "@/components/ManageDataDialog"
 import CollectionShelves from "@/components/CollectionShelves"
 import Pagination from "@/components/Pagination"
-import RecentPlayedBar, { type RecentPlayed } from "@/components/RecentPlayedBar"
 import ScratchpadCard from "@/components/ScratchpadCard"
 import SpeakResultPanel from "@/components/SpeakResultPanel"
 import VaultListState from "@/components/VaultListState"
@@ -35,17 +34,17 @@ import { useCorpusWrites } from "@/lib/use-corpus-writes"
 import { useOnlineStatus } from "@/lib/use-online-status"
 import { useOfflineSnapshot, useBootSnapshot } from "@/lib/use-offline-snapshot"
 import { clearLocalCorpus } from "@/lib/clear-local-data"
-import { useSpeak, RECENT_PLAYED_KEY, EMPTY_RECENT } from "@/lib/use-speech"
+import { useSpeak } from "@/lib/use-speech"
 import { toast } from "@/lib/toast"
 import type { Sentence, Vocab, LangData } from "@/lib/types"
-import { LANGUAGES, LANG_BY_CODE, SCENARIOS, SCENARIO_BY_ID } from "@/lib/languages"
+import { LANGUAGES, LANG_BY_CODE } from "@/lib/languages"
 import { normalizeLangData } from "@/lib/data"
 import { logout } from "@/app/login/actions"
 
 // ชนิดข้อมูล (Sentence, Vocab, LangData) อยู่ใน lib/types.ts — import มาใช้ร่วมกับ component
 
-// รายการภาษา + สถานการณ์ ย้ายไปรวมที่ lib/languages.ts
-// เพื่อให้ RiPhSaApp, การ์ด, ฟอร์ม และโหมดทบทวนใช้ร่วมกัน
+// รายการภาษา ย้ายไปรวมที่ lib/languages.ts
+// เพื่อให้ RiPhSaApp, การ์ด และโหมดทบทวนใช้ร่วมกัน
 
 // items สำหรับ Select.Root เพื่อให้ trigger แสดง flag + label ของภาษาที่เลือกอัตโนมัติ
 const SELECT_ITEMS = LANGUAGES.map((l) => ({
@@ -168,7 +167,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   const [openNonce, setOpenNonce] = useState(0)
 
   // state ตัวกรอง/เรียง/มุมมอง
-  const [activeCategory, setActiveCategory] = useState('all')
   const [activeList, setActiveList] = useState<'sentences' | 'vocab'>('sentences')
   const [sortMode, setSortMode] = useState<SortMode>('newest')
   const [onlyFavorite, setOnlyFavorite] = useState(false)
@@ -189,7 +187,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   // หน้าปัจจุบัน (pagination) — reset กลับหน้า 1 ทุกครั้งที่ตัวกรอง/ภาษา/คลัง/คำค้นเปลี่ยน
   // ปรับตอน render (เทียบ filterKey กับรอบก่อนหน้า) แทน effect — หลีก setState-in-effect/cascading render
   const [page, setPage] = useState(1)
-  const filterKey = `${searchQuery}|${activeCode}|${activeCategory}|${activeList}|${sortMode}|${onlyFavorite}|${onlyToReview}|${activeTag ?? ''}`
+  const filterKey = `${searchQuery}|${activeCode}|${activeList}|${sortMode}|${onlyFavorite}|${onlyToReview}|${activeTag ?? ''}`
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey)
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey)
@@ -198,9 +196,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
 
   // โน้ตด่วน (scratchpad) — เก็บถาวรใน localStorage แยกจากคลังข้อมูลหลัก
   const [scratchpad, setScratchpad] = useLocalStorage<string>(SCRATCHPAD_KEY, '')
-
-  // รายการ "ล่าสุด" — ข้อความที่เพิ่งกดฟัง (บันทึกใน handleSpeak) ไว้กดซ้ำได้ทันที
-  const [recentPlayed, setRecentPlayed] = useLocalStorage<RecentPlayed[]>(RECENT_PLAYED_KEY, EMPTY_RECENT)
 
   // ข้อมูลของภาษาที่กำลังดู — normalize เติม field ใหม่ (favorite/tags/createdAt) ให้ครบ
   // มาจาก optimistic layer (single lang) แล้ว normalize ทีเดียว
@@ -286,7 +281,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
 
   // เจาะเข้า list view ตามคอลเลกชัน — reset ตัวกรองแล้วตั้งค่าให้ตรงชั้นนั้น
   const drillIntoCollection = (id: CollectionId) => {
-    setActiveCategory('all')
     setActiveTag(null)
     setOnlyFavorite(false)
     setOnlyToReview(false)
@@ -302,8 +296,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         setActiveTag('movie-quote')
         break
       case 'daily':
+        // ตัวกรองตาม category เลิกใช้แล้ว → เจาะเข้ามาแล้วเห็นประโยคทั้งหมด (ชั้นเองยังคัดเฉพาะ daily อยู่)
         setActiveList('sentences')
-        setActiveCategory('daily')
         break
       case 'to-review':
         // ข้ามสอง type → คง activeList เดิม แล้วเปิดเฉพาะกรอง toReview
@@ -314,10 +308,9 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   }
 
   // ระบบอ่านออกเสียง (TTS) — hook กลาง (lib/use-speech.ts) ใช้ร่วมกับหน้าบทความ (/article)
-  // ส่ง setter "ล่าสุด" ของหน้านี้เข้าไปด้วย เพื่อให้แถบ RecentPlayedBar (อ่าน state เดียวกัน) อัปเดตทันที
-  const handleSpeak = useSpeak(activeCode, setRecentPlayed)
+  const handleSpeak = useSpeak(activeCode)
 
-  // กรอง + เรียงลำดับ — ใช้ร่วมกับ search/category/โปรด/แท็ก และ sortMode
+  // กรอง + เรียงลำดับ — ใช้ร่วมกับ search/โปรด/แท็ก และ sortMode
   // q = คำค้นที่ normalize แล้ว (ลบวรรคตอน/สระมีอักขระ) เพื่อให้ค้นด้วยเสียงตรงแม้ speech ไม่ส่งเครื่องหมาย
   // debounce คำค้น 250ms ก่อน filter (คลังใหญ่ขึ้น → O(n) scan ต่อ keystroke หนัก) แล้ว normalize ครั้งเดียวต่อ query
   const debouncedQuery = useDebounced(searchQuery, 250)
@@ -351,15 +344,13 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     fav: boolean
     toReview: boolean
     tags: string[]
-    category?: string
   }) => {
     if (q && !opts.haystack.includes(q)) return false
     if (onlyFavorite && !opts.fav) return false
     if (onlyToReview && !opts.toReview) return false
     if (activeTag && !opts.tags.includes(activeTag)) return false
-    if (opts.category !== undefined && activeCategory !== 'all' && opts.category !== activeCategory) return false
     return true
-  }, [q, onlyFavorite, onlyToReview, activeTag, activeCategory])
+  }, [q, onlyFavorite, onlyToReview, activeTag])
 
   const filteredSentences = useMemo(() => {
     const filtered = current.sentences.filter((s) =>
@@ -368,7 +359,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         fav: s.favorite ?? false,
         toReview: s.toReview ?? false,
         tags: s.tags ?? [],
-        category: s.category,
       }),
     )
     return applySort(filtered, sortMode, { createdAt: (s) => s.createdAt ?? '', text: (s) => s.sentence, thai: (s) => s.thai })
@@ -435,16 +425,12 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   const trimmedQuery = debouncedQuery.trim()
   if (trimmedQuery) filterChips.push({ key: 'q', label: `ค้นหา: “${trimmedQuery}”`, icon: Search, clear: () => setSearchQuery('') })
   if (activeTag) filterChips.push({ key: 'tag', label: `#${activeTag}`, icon: Tags, clear: () => setActiveTag(null) })
-  if (activeCategory !== 'all') {
-    filterChips.push({ key: 'category', label: `หมวด: ${SCENARIO_BY_ID[activeCategory]?.label ?? activeCategory}`, clear: () => setActiveCategory('all') })
-  }
   if (onlyFavorite) filterChips.push({ key: 'fav', label: 'รายการโปรด', icon: Star, clear: () => setOnlyFavorite(false) })
   if (onlyToReview) filterChips.push({ key: 'review', label: 'คั่นหน้าทบทวน', icon: Bookmark, clear: () => setOnlyToReview(false) })
 
   const clearAllFilters = () => {
     setSearchQuery('')
     setActiveTag(null)
-    setActiveCategory('all')
     setOnlyFavorite(false)
     setOnlyToReview(false)
   }
@@ -647,11 +633,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           )}
         </div>
 
-        {/* แถบ "ล่าสุด" — ข้อความที่เพิ่งกดฟัง กดซ้ำได้ทันที ตอบ core loop "ใช้ตอนคุยจริง" */}
-        {viewMode === 'list' && recentPlayed.length > 0 && (
-          <RecentPlayedBar items={recentPlayed} onSpeak={handleSpeak} onClear={() => setRecentPlayed(EMPTY_RECENT)} />
-        )}
-
         {/* desktop: การ์ดซ้าย / ตัวเลือก+ปุ่มขวา (sticky) — มือถือ 1 คอลัมน์ (controls อยู่บน การ์ดล่าง) */}
         <SpeakResultContext.Provider value={setSpeakResult}>
         {viewMode === 'list' ? (
@@ -738,28 +719,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             </div>
           </div>
 
-          {/* chip กรองตามสถานการณ์ — แสดงเฉพาะคลังประโยคที่มีข้อมูล */}
-          {activeList === 'sentences' && current.sentences.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {[{ id: 'all', label: 'ทั้งหมด' }, ...SCENARIOS].map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setActiveCategory(s.id)}
-                  aria-pressed={activeCategory === s.id}
-                  className={cn(
-                    "text-xs font-medium px-3 py-1.5 rounded-full border transition-colors",
-                    activeCategory === s.id
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-background text-muted-foreground border-border/60 hover:border-border",
-                  )}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          )}
-
           {/* ผลฝึกพูดล่าสุด — โผล่ที่นี่แทน overlay ติดปุ่ม (กดปุ่มไมค์ในการ์ดแล้วผลจะมาแสดงตรงนี้) */}
           {speakResult && <SpeakResultPanel result={speakResult} onDismiss={() => setSpeakResult(null)} />}
           </aside>
@@ -826,12 +785,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                   <div key={item.id} className="animate-rise h-full" style={{ animationDelay: `${Math.min(i, 6) * 55}ms` }}>
                     <SentenceCard
                       item={item}
-                      scenarioLabel={SCENARIO_BY_ID[item.category]?.label}
                       tts={activeLang?.tts ?? 'en-US'}
                       onSpeak={handleSpeak}
                       onEdit={openEditSentence}
                       onDelete={requestDeleteSentence}
-                      onPickCategory={setActiveCategory}
                       onToggleFavorite={toggleSentenceFav}
                       onToggleToReview={toggleSentenceReview}
                       onTagClick={(t) => setActiveTag(t)}
@@ -943,7 +900,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         onOpenChange={setIsFormOpen}
         activeCode={activeCode}
         activeLang={activeLang}
-        categories={SCENARIOS}
         intent={dialogIntent}
         pending={pending}
         onSaveSentence={saveSentenceGuarded}

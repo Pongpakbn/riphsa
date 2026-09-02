@@ -1,4 +1,4 @@
-// คลังภาษา + สถานการณ์ รวมศูนย์ — ใช้ร่วมระหว่าง RiPhSaApp, การ์ด, ฟอร์ม และโหมดทบทวน
+// คลังภาษารวมศูนย์ — ใช้ร่วมระหว่าง RiPhSaApp, การ์ด และโหมดทบทวน
 
 export type Language = {
   code: string
@@ -28,20 +28,4 @@ export const LANGUAGES: Language[] = [
 // lookup code → ภาษา (สำหรับ flag/label/tts/accent ของภาษาที่กำลังดู)
 export const LANG_BY_CODE: Record<string, Language> = Object.fromEntries(
   LANGUAGES.map((l) => [l.code, l]),
-)
-
-// รายการสถานการณ์ (scenarios) — กลุ่มประโยคตามบริบทการสื่อสารจริง
-export type Scenario = { id: string; label: string }
-
-export const SCENARIOS: Scenario[] = [
-  { id: 'intro', label: 'แนะนำตัว' },
-  { id: 'restaurant', label: 'ร้านอาหาร' },
-  { id: 'work', label: 'ประชุม/งาน' },
-  { id: 'travel', label: 'ท่องเที่ยว' },
-  { id: 'shopping', label: 'ช้อปปิ้ง' },
-  { id: 'daily', label: 'ทั่วไป' },
-]
-
-export const SCENARIO_BY_ID: Record<string, Scenario> = Object.fromEntries(
-  SCENARIOS.map((s) => [s.id, s]),
 )

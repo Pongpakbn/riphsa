@@ -16,19 +16,17 @@ import { useLongPress, SLOW_SPEAK_RATE } from "@/lib/use-long-press"
 
 type SentenceCardProps = {
   item: Sentence
-  scenarioLabel?: string // label ของสถานการณ์ (ถ้า undefined = ไม่แสดง badge)
   tts: string // รหัส BCP-47 สำหรับปุ่มอ่าน/พูดตาม
   onSpeak: (text: string, opts?: { rate?: number }) => void
   onEdit: (item: Sentence) => void
   onDelete: (id: string) => void
-  onPickCategory: (category: string) => void
   onToggleFavorite: (id: string) => void
   onToggleToReview: (id: string) => void
   onTagClick?: (tag: string) => void
   onRephrase?: (item: Sentence) => void // เปิด dialog "พูดอีกแบบ" (Gemini)
 }
 
-export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit, onDelete, onPickCategory, onToggleFavorite, onToggleToReview, onTagClick, onRephrase }: SentenceCardProps) {
+export default function SentenceCard({ item, tts, onSpeak, onEdit, onDelete, onToggleFavorite, onToggleToReview, onTagClick, onRephrase }: SentenceCardProps) {
   const favorite = item.favorite ?? false
   const toReview = item.toReview ?? false
   const tags = visibleTags(item.tags)
@@ -60,17 +58,8 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
             {item.reading && (
               <p className="font-display text-sm text-muted-foreground italic">{item.reading}</p>
             )}
-            {(scenarioLabel || tags.length > 0) && (
+            {tags.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
-                {scenarioLabel && (
-                  <button
-                    type="button"
-                    onClick={() => onPickCategory(item.category)}
-                    className="w-fit text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                  >
-                    {scenarioLabel}
-                  </button>
-                )}
                 {tags.map((t) => (
                   <button
                     key={t}
