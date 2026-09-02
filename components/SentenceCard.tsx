@@ -54,7 +54,7 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
             desktop (md+): คง layout เดิม — เนื้อหาซ้าย ปุ่มขวาบน */}
         <div className="flex flex-col gap-2.5 md:flex-row md:justify-between md:items-start md:gap-3">
           <div className="flex flex-col gap-1.5 min-w-0">
-            <h3 className="font-display text-lg md:text-2xl font-semibold tracking-tight text-foreground wrap-break-word leading-snug">
+            <h3 className="font-display text-lg md:text-2xl font-semibold tracking-tight text-foreground wrap-anywhere leading-snug">
               {item.sentence}
             </h3>
             {item.reading && (
@@ -161,9 +161,9 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
 
         {/* คำแปลไทย + โน้ต — ข้อความลอยแบบเดียวกับ VocabCard/การ์ดในบทความ ให้การ์ดทั้งคลังเป็นชุดเดียวกัน */}
         <div className="mt-auto">
-          <p className="text-sm md:text-base text-primary wrap-break-word">{item.thai}</p>
+          <p className="text-sm md:text-base text-primary wrap-anywhere">{item.thai}</p>
           {item.note && (
-            <p className="mt-1 text-xs text-muted-foreground leading-relaxed wrap-break-word">{item.note}</p>
+            <p className="mt-1 text-xs text-muted-foreground leading-relaxed wrap-anywhere">{item.note}</p>
           )}
         </div>
       </CardContent>

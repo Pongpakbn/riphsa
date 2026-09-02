@@ -365,12 +365,12 @@ export default function ArticleReader() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="font-display text-base font-semibold text-foreground">{v.word}</p>
+                          <p className="font-display text-base font-semibold text-foreground wrap-anywhere min-w-0">{v.word}</p>
                           {v.pos && <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{v.pos}</span>}
                         </div>
-                        <p className="text-sm text-primary mt-0.5">{v.thai}</p>
+                        <p className="text-sm text-primary mt-0.5 wrap-anywhere">{v.thai}</p>
                         {v.example && (
-                          <p className="text-xs text-muted-foreground mt-1">
+                          <p className="text-xs text-muted-foreground mt-1 wrap-anywhere">
                             {v.example}
                             {v.exampleThai && <span className="block">{v.exampleThai}</span>}
                           </p>
@@ -396,7 +396,7 @@ export default function ArticleReader() {
             {active && (
               <>
                 <div className="flex items-center gap-1.5 flex-wrap pr-8">
-                  <DialogTitle className="font-display text-lg font-bold text-foreground">{active.word}</DialogTitle>
+                  <DialogTitle className="font-display text-lg font-bold text-foreground wrap-anywhere min-w-0 leading-snug">{active.word}</DialogTitle>
                   {activeInfo?.pos && (
                     <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{activeInfo.pos}</span>
                   )}
@@ -417,13 +417,13 @@ export default function ArticleReader() {
                   </div>
                 ) : activeInfo ? (
                   <>
-                    <p className="text-base text-primary">{activeInfo.thai}</p>
+                    <p className="text-base text-primary wrap-anywhere">{activeInfo.thai}</p>
                     {activeInfo.example && (
                       <Card className="rounded-xl p-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm text-foreground">{activeInfo.example}</p>
-                            {activeInfo.exampleThai && <p className="text-xs text-muted-foreground mt-0.5">{activeInfo.exampleThai}</p>}
+                            <p className="text-sm text-foreground wrap-anywhere">{activeInfo.example}</p>
+                            {activeInfo.exampleThai && <p className="text-xs text-muted-foreground mt-0.5 wrap-anywhere">{activeInfo.exampleThai}</p>}
                           </div>
                           {ttsBtn(activeInfo.example, "ฟังประโยคตัวอย่าง")}
                         </div>

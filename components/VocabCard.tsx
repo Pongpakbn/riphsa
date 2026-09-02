@@ -51,7 +51,7 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
         <div className="flex flex-col gap-2.5 md:flex-row md:justify-between md:items-start md:gap-3">
           <div className="flex flex-col gap-0.5 min-w-0">
             <div className="flex items-baseline gap-2 min-w-0">
-              <h3 className="font-display text-xl md:text-2xl font-semibold tracking-tight text-foreground wrap-break-word leading-snug">{item.word}</h3>
+              <h3 className="font-display text-xl md:text-2xl font-semibold tracking-tight text-foreground wrap-anywhere min-w-0 leading-snug">{item.word}</h3>
               <span className="text-xs italic text-muted-foreground bg-muted px-2 py-0.5 rounded-md font-mono shrink-0">{item.pos}</span>
             </div>
             {item.reading && (
@@ -144,10 +144,10 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
 
         {/* คำแปล + ตัวอย่าง — ข้อความลอยแบบเดียวกับการ์ดคำศัพท์ในบทความ (ArticleReader) ไม่ใช่กล่อง+หัวข้อ */}
         <div className="mt-auto">
-          <p className="text-sm md:text-base text-primary wrap-break-word">{item.thai}</p>
+          <p className="text-sm md:text-base text-primary wrap-anywhere">{item.thai}</p>
           {item.example && (
             <div className="mt-1 flex items-start justify-between gap-2">
-              <p className="text-xs md:text-sm text-muted-foreground italic wrap-break-word">{item.example}</p>
+              <p className="text-xs md:text-sm text-muted-foreground italic wrap-anywhere min-w-0">{item.example}</p>
               <Button
                 size="icon"
                 variant="ghost"
