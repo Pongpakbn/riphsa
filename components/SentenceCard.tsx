@@ -159,17 +159,11 @@ export default function SentenceCard({ item, scenarioLabel, tts, onSpeak, onEdit
           </div>
         </div>
 
-        {/* คำแปลไทย */}
+        {/* คำแปลไทย + โน้ต — ข้อความลอยแบบเดียวกับ VocabCard/การ์ดในบทความ ให้การ์ดทั้งคลังเป็นชุดเดียวกัน */}
         <div className="mt-auto">
-          <div className="bg-muted/50 p-2.5 rounded-xl border border-border/30">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">แปล</p>
-            <p className="text-sm md:text-base font-semibold text-foreground">{item.thai}</p>
-          </div>
+          <p className="text-sm md:text-base text-primary wrap-break-word">{item.thai}</p>
           {item.note && (
-            <div className="mt-1.5 p-2 rounded-lg bg-background/40 border border-border/20">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">โน้ต</p>
-              <p className="text-xs text-foreground/80 leading-relaxed">{item.note}</p>
-            </div>
+            <p className="mt-1 text-xs text-muted-foreground leading-relaxed wrap-break-word">{item.note}</p>
           )}
         </div>
       </CardContent>

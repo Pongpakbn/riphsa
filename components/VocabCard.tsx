@@ -142,27 +142,22 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
           </div>
         )}
 
+        {/* คำแปล + ตัวอย่าง — ข้อความลอยแบบเดียวกับการ์ดคำศัพท์ในบทความ (ArticleDialog) ไม่ใช่กล่อง+หัวข้อ */}
         <div className="mt-auto">
-          <div className="p-2.5 rounded-xl bg-muted/50 border border-border/30">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">แปล</p>
-            <p className="text-sm md:text-base font-semibold text-foreground">{item.thai}</p>
-          </div>
+          <p className="text-sm md:text-base text-primary wrap-break-word">{item.thai}</p>
           {item.example && (
-            <div className="mt-1.5 p-2 rounded-xl bg-background/50 border border-border/20">
-              <div className="flex items-center justify-between gap-2 mb-0.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">ตัวอย่าง</p>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-6 w-6"
-                  title="อ่านออกเสียงตัวอย่าง"
-                  aria-label={`อ่านออกเสียงตัวอย่าง: ${item.example}`}
-                  onClick={() => onSpeak(item.example)}
-                >
-                  <Volume2 className="h-3.5 w-3.5 text-muted-foreground" />
-                </Button>
-              </div>
-              <p className="text-xs md:text-sm text-foreground/85 italic">{item.example}</p>
+            <div className="mt-1 flex items-start justify-between gap-2">
+              <p className="text-xs md:text-sm text-muted-foreground italic wrap-break-word">{item.example}</p>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-6 w-6 shrink-0"
+                title="อ่านออกเสียงตัวอย่าง"
+                aria-label={`อ่านออกเสียงตัวอย่าง: ${item.example}`}
+                onClick={() => onSpeak(item.example)}
+              >
+                <Volume2 className="h-3.5 w-3.5 text-muted-foreground" />
+              </Button>
             </div>
           )}
         </div>
