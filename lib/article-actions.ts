@@ -58,7 +58,9 @@ export async function ensureTodayArticle(): Promise<TodayArticleResult> {
   let existing: Article | null
   try {
     existing = await getArticleStrict(ARTICLE_LANG, id)
-  } catch {
+  } catch (err) {
+    // log จริงไว้ดูใน server log (เช่น Vercel) — ที่เจอบ่อยสุด: ยังไม่ได้ db:push จนไม่มีตาราง articles
+    console.error('[article] อ่านบทความของวันไม่สำเร็จ:', err)
     return { error: 'โหลดบทความไม่สำเร็จ — ลองอีกครั้ง' }
   }
   if (existing) return { article: existing, generated: false }
@@ -112,7 +114,8 @@ export async function ensureTodayArticle(): Promise<TodayArticleResult> {
     if (saved) return { article: saved, generated: true }
     // re-SELECT ไม่เจอแต่ insert ไม่ throw — กรณีแปลกๆ: ใช้ของที่ coerce ไว้ ไม่ต้องพังต่อหน้า user
     return { article, generated: true }
-  } catch {
+  } catch (err) {
+    console.error('[article] บันทึกบทความไม่สำเร็จ:', err)
     return { error: 'บันทึกบทความไม่สำเร็จ — ลองอีกครั้ง' }
   }
 

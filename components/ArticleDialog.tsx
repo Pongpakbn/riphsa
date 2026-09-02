@@ -256,7 +256,8 @@ export default function ArticleDialog({ open, onOpenChange, onSpeak, onSaveVocab
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl rounded-2xl max-w-[92vw]">
+      {/* scrollbar-none = เลื่อนได้แต่ซ่อนแถบ scrollbar (utility เดียวกับแถวชั้นหนังสือ) — บทความยาวเลื่อนอ่านเนียนกว่า */}
+      <DialogContent className="sm:max-w-xl rounded-2xl max-w-[92vw] scrollbar-none">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 pr-12">
             <Newspaper className="h-5 w-5 text-(--lang-accent)" />
