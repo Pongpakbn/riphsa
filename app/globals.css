@@ -26,6 +26,9 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  /* "คำแปล" — semantic ของตัวเอง แยกจาก primary (หมึก) ที่โดนใช้เป็นสีลิงก์/ปุ่มอยู่แล้ว
+     เดิมคำแปลไทยทุกการ์ดใช้ text-primary จน primary ทำหน้าที่เกินตัว */
+  --color-translation: var(--translation);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -63,6 +66,7 @@
   --border: oklch(0.90 0.006 80);
   --input: oklch(0.90 0.006 80);
   --ring: oklch(0.45 0.016 70);
+  --translation: oklch(0.45 0.055 50); /* หมึกสีน้ำตาลอุ่น (sepia) สำหรับคำแปลไทย */
   --radius: 0.625rem;
   --lang-accent: oklch(0.77 0.15 75); /* accent เริ่มต้น = amber(en); ถูกเขียนที่จาก --lang-accent ตอนรันตามภาษา */
   /* accent เวอร์ชันเข้ม สำหรับ "ตัวบอกสถานะ" (ดาวโปรด/คั่นหน้า/แถบ progress) บนพื้นสว่าง —
@@ -92,6 +96,7 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 14%);
   --ring: oklch(0.70 0.012 90);
+  --translation: oklch(0.82 0.05 85); /* คำแปล: น้ำตาลอุ่นอ่อน อ่านชัดบนหมึกลึก */
   --lang-accent-ink: var(--lang-accent); /* พื้นเข้ม: accent สว่างแล้ว ใช้ตรงๆ */
 }
 
@@ -99,6 +104,10 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* ห้ามใส่ scrollbar-gutter: stable ถาวรที่ html — แม้มันจะกันเด้งตอน popup ล็อก scroll
+     แต่แลกมาด้วยร่องว่าง ~8px ค้างไว้แม้หน้าไม่มีอะไรให้เลื่อน (เช่น layout ที่ lock ความสูง)
+     ให้ตัว scroll lock ของ base-ui จัดการเอง: มันเซ็ต gutter ชั่วคราวเฉพาะช่วงล็อกบนหน้าที่มี scrollbar
+     (เปิด popup หน้าพอดีจอ = ไม่มี scrollbar ให้ซ่อนอยู่แล้ว จึงไม่ต้องจองอะไรเลย) */
   /* scrollbar หน้าหลัก: บาง + จาง (translucent) — โทนตาม theme, ส่วน dialog เก็บของเดิม */
   html,
   body {

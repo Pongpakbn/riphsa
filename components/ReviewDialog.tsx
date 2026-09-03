@@ -5,7 +5,7 @@
 // นำคลังที่มีอยู่กลับมา "ใช้งาน" แทนที่จะอ่านผ่านๆ — เติมวงจร "ทบทวน/ฝึก" ที่เป็นเป้าหมายของแอป
 // ขอบเขต "คั่นหน้า" เชื่อมกับ flag toReview ของการ์ด → ทบทวนได้ตามที่คั่นไว้จริง
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Volume2, ChevronLeft, ChevronRight, Eye, RotateCcw, GraduationCap, Star, Bookmark } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -117,6 +117,32 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
   const progress = deck.length ? Math.round(((index + (revealed ? 1 : 0.5)) / deck.length) * 100) : 0
   const speakMeta = speakResult ? speakScoreMeta(speakResult.score, t) : null
 
+  // คีย์ลัดระหว่าง session: Space = เฉลย (แล้วกดอีก = ถัดไป), ←→ = เปลี่ยนการ์ด — มือไม่ต้องออกจากคีย์บอร์ด
+  // preventDefault ที่ keydown กัน Space ไปกดปุ่มที่กำลังโฟกัสอยู่ด้วย (ป้องกัน advance สองจังหวะ)
+  // (ลำดับ hook คงที่ — effect คืน callback เดิมเมื่อ dependency ไม่เกี่ยว)
+  useEffect(() => {
+    if (!open || phase !== "session") return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return
+      if (e.key === " ") {
+        e.preventDefault()
+        if (revealed) goNext()
+        else setRevealed(true)
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault()
+        goNext()
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault()
+        goPrev()
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, phase, revealed, index, deck.length])
+
   return (
     <Dialog
       open={open}
@@ -125,7 +151,9 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
         onOpenChange(o)
       }}
     >
-      <DialogContent className="sm:max-w-md rounded-2xl max-w-[92vw]">
+      {/* เต็มจอบนมือถือ (เป็น "โหมดฝึก" ไม่ใช่ popup จิ๋ว — เหตุผลเดียวกับที่ article ย้ายออกจาก dialog)
+          + กว้างขึ้นบน desktop (2xl) ให้การ์ด/ปุ่มอ่านสบาย */}
+      <DialogContent className="max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:p-4 sm:max-w-2xl rounded-2xl max-w-[92vw]">
 
         {phase === "setup" && (
           <div className="flex flex-col gap-4">
@@ -185,12 +213,12 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
 
         {phase === "session" && card && (
           <SpeakResultContext.Provider value={setSpeakResult}>
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 flex-1">
             {/* ชื่อ dialog ต้องมีตลอดทุก phase — session ใช้แบบซ่อน (sr-only) กัน dialog ไร้ชื่อกลางรอบ */}
             <DialogTitle className="sr-only">{t("review.sessionTitle", { lang: langLabel ? ` ${langLabel}` : "", n: index + 1, total: deck.length })}</DialogTitle>
 
-            {/* ความคืบหน้า */}
-            <div className="flex items-center gap-3">
+            {/* ความคืบหน้า — เผื่อทางขวาไม่ให้แท่ง progress ไปทับปุ่มปิด (X) ที่ลอย absolute มุมบนขวา */}
+            <div className="flex items-center gap-3 pr-8">
               <span className="text-xs font-semibold tabular-nums text-muted-foreground shrink-0">{index + 1}/{deck.length}</span>
               <div
                 className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden"
@@ -204,15 +232,15 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
               </div>
             </div>
 
-            {/* การ์ด */}
-            <div className="rounded-2xl border border-border/60 bg-muted/30 p-5 min-h-44 flex flex-col items-center justify-center text-center gap-2">
+            {/* การ์ด — flex-1 ให้กินพื้นที่เหลือของ dialog เต็มจอ (มือถือ) และตัวใหญ่ขึ้นให้อ่านสบาย */}
+            <div className="rounded-2xl border border-border/60 bg-muted/30 p-5 min-h-44 flex flex-1 flex-col items-center justify-center text-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {card.type === "sentence" ? t("review.cardTypeSentence") : t("review.cardTypeVocab")}
               </span>
-              <p className="text-lg md:text-xl font-bold text-foreground">{card.cue}</p>
+              <p className="text-xl md:text-2xl font-bold text-foreground wrap-anywhere">{card.cue}</p>
               {revealed ? (
                 <div className="mt-2 flex flex-col items-center gap-1">
-                  <p className="font-display text-lg md:text-xl font-semibold text-primary">{card.target}</p>
+                  <p className="font-display text-xl md:text-2xl font-semibold text-primary wrap-anywhere">{card.target}</p>
                   {card.reading && <p className="text-sm italic text-muted-foreground">{card.reading}</p>}
                   {card.hint && <span className="text-[11px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded-md">{card.hint}</span>}
                 </div>
@@ -273,6 +301,11 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
                 {index + 1 >= deck.length ? t("review.finish") : t("review.next")} <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
+
+            {/* คีย์ลัดของ session — แสดงเฉพาะจอที่มีคีย์บอร์ดจริง (hidden บนจอเล็ก) */}
+            <p className="hidden sm:block text-center text-[11px] text-muted-foreground">
+              {t("review.kbdHint")}
+            </p>
           </div>
           </SpeakResultContext.Provider>
         )}

@@ -4,7 +4,8 @@ import { useCallback, useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Plus, Search, Star, LogOut, GraduationCap, Tags, Bookmark, Languages, Database, Newspaper, X } from 'lucide-react'
+import { Menu, MenuTrigger, MenuContent, MenuItem } from "@/components/ui/menu"
+import { Plus, Search, Star, LogOut, Tags, Bookmark, Languages, Database, Newspaper, X, Settings } from 'lucide-react'
 import SentenceCard from "@/components/SentenceCard"
 import VocabCard from "@/components/VocabCard"
 import ThemeToggle from "@/components/ThemeToggle"
@@ -17,7 +18,8 @@ import LookupDialog from "@/components/LookupDialog"
 import RephraseDialog from "@/components/RephraseDialog"
 import ManageDataDialog from "@/components/ManageDataDialog"
 import CollectionShelves from "@/components/CollectionShelves"
-import LibraryToggle from "@/components/LibraryToggle"
+import VaultTabs from "@/components/VaultTabs"
+import VaultToolbar from "@/components/VaultToolbar"
 import Pagination from "@/components/Pagination"
 import ScratchpadCard from "@/components/ScratchpadCard"
 import SpeakResultPanel from "@/components/SpeakResultPanel"
@@ -29,14 +31,12 @@ import { type ShelfItem } from "@/lib/collections"
 import { useI18n } from "@/components/I18nProvider"
 import type { TKey } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
-import { SORT_MODES, type SortMode } from "@/lib/vault-query"
 import { useVaultSearch } from "@/lib/use-vault-search"
 import { useVaultQuery } from "@/lib/use-vault-query"
 import { useGuardedSaves } from "@/lib/use-guarded-saves"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { useLangCorpus } from "@/lib/use-lang-corpus"
 import { useCorpusWrites } from "@/lib/use-corpus-writes"
-import { getDict } from "@/lib/i18n"
 import { useOnlineStatus } from "@/lib/use-online-status"
 import { useOfflineSnapshot, useBootSnapshot } from "@/lib/use-offline-snapshot"
 import { clearLocalCorpus } from "@/lib/clear-local-data"
@@ -81,7 +81,7 @@ const SCRATCHPAD_KEY = 'riphsa:scratchpad'
 const SCRATCHPAD_MAX = 10_000
 
 export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: LangData; defaultLang: string; seedFailed?: boolean }) {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   // state ค้นหา + ภาษาปัจจุบัน
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCode, setActiveCode] = useState(defaultLang)
@@ -117,6 +117,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   const [lookupOpen, setLookupOpen] = useState(false) // dialog "หาคำแปล" (การกระทำหลัก)
   const [rephraseTarget, setRephraseTarget] = useState<Sentence | null>(null) // dialog "พูดอีกแบบ"
   const [manageDataOpen, setManageDataOpen] = useState(false) // dialog "จัดการข้อมูล" (import/export)
+  const [confirmLogout, setConfirmLogout] = useState(false) // ยืนยันก่อนออกจากระบบ (เพราะล้างข้อมูลในเครื่องด้วย)
 
   // ผลฝึกพูดล่าสุด — SpeakButton ส่งขึ้นผ่าน SpeakResultContext → แสดงใน column ขวา (aside)
   const [speakResult, setSpeakResult] = useState<SpeakResult | null>(null)
@@ -178,7 +179,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       // มี dialog ใดเปิดอยู่ → ปุ่มลัดไม่ทะลุ (กัน n// ไปสั่งอะไรที่อยู่หลัง modal)
-      if (isFormOpen || reviewOpen || confirmDel || lookupOpen || !!rephraseTarget || manageDataOpen) return
+      if (isFormOpen || reviewOpen || confirmDel || confirmLogout || lookupOpen || !!rephraseTarget || manageDataOpen) return
       const t = e.target as HTMLElement | null
       const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
       if (typing) return
@@ -192,13 +193,40 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [activeList, isFormOpen, reviewOpen, confirmDel, lookupOpen, rephraseTarget, manageDataOpen, openAddSentence, openAddVocab])
+  }, [activeList, isFormOpen, reviewOpen, confirmDel, confirmLogout, lookupOpen, rephraseTarget, manageDataOpen, openAddSentence, openAddVocab])
 
   // gimmick "Atelier": ฉีดสี accent ตามภาษาที่เลือกลง CSS var --lang-accent (ดาวโปรด/แถบ progress/selection)
   useEffect(() => {
     const accent = LANG_BY_CODE[activeCode]?.accent
     if (accent) document.documentElement.style.setProperty('--lang-accent', accent)
   }, [activeCode])
+
+  // มือถือ (เท่านั้น — desktop เลย์เอาต์ lock ความสูง ไม่มี window scroll): ซ่อน header ตอนเลื่อนลง
+  // คืนพื้นที่อ่านเต็มจอ แล้วโผล่กลับทันทีเมื่อเลื่อนขึ้น — search ยังเข้าถึงง่าย เพราะ
+  // "อยากค้น = เลื่อนขึ้น" เป็น gesture ธรรมชาติอยู่แล้ว (เดิม sticky 2 บรรทัดกิน ~110px ตลอดเวลา)
+  // กันสั่นด้วย dead-zone 8px + rAF throttle; ใกล้ขอบบน (< 80px) โชว์เสมอ
+  // กำลังพิมพ์ใน header (โฟกัสช่องค้น/ไมค์) → ไม่ซ่อน กัน header หายกลางพิมพ์
+  const [headerHidden, setHeaderHidden] = useState(false)
+  useEffect(() => {
+    let lastY = window.scrollY
+    let ticking = false
+    const onScroll = () => {
+      if (ticking) return
+      ticking = true
+      window.requestAnimationFrame(() => {
+        ticking = false
+        const y = window.scrollY
+        const focusInHeader = !!document.activeElement?.closest?.("header")
+        if (y < 80 || y < lastY - 8 || (y > lastY + 8 && !focusInHeader)) {
+          const hide = y >= 80 && y > lastY + 8
+          setHeaderHidden((prev) => (prev === hide ? prev : hide))
+        }
+        lastY = y
+      })
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [])
 
   // เจาะเข้า list view ตามคอลเลกชัน (drillIntoCollection) ย้ายไปอยู่ใน lib/use-vault-query.ts
 
@@ -257,8 +285,14 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
 
       {/* ================= HEADER สีเข้ม (GitHub-style, sticky) — brand + ค้นหา =================
           มือถือ: 2 บรรทัด (brand+ปุ่ม / search เต็ม) — กัน horizontal scroll
-          desktop (sm+): 1 บรรทัดเหมือนเดิม */}
-      <header className="sticky top-0 z-40 bg-zinc-900 text-zinc-100 border-b border-black/40">
+                  เลื่อนลง = ซ่อนออกจากจอ (คืนพื้นที่ให้การ์ด) / เลื่อนขึ้น = โผล่กลับทันที
+          desktop (sm+): 1 บรรทัดเหมือนเดิม (max-lg ของ -translate-y-full ไม่มีผล) */}
+      <header
+        className={cn(
+          "sticky top-0 z-40 bg-zinc-900 text-zinc-100 border-b border-black/40 transition-transform duration-200 motion-reduce:transition-none",
+          headerHidden && "max-lg:-translate-y-full",
+        )}
+      >
         <div className="w-full px-4 md:px-8 lg:px-12 flex flex-wrap items-center gap-2 py-2 sm:gap-3 sm:flex-nowrap sm:py-0 sm:h-14">
           <h1 className="font-display text-lg font-bold tracking-tight text-white shrink-0">riphsa</h1>
           {/* search: มือถือ → ขึ้นบรรทัดใหม่เต็มความกว้าง (order-last + basis-full);
@@ -317,10 +351,83 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             <Newspaper className="h-4 w-4" />
             <span className="hidden sm:inline text-xs font-medium">{t('header.article')}</span>
           </Link>
-          {/* spacer ดันกลุ่มขวา (lang/toggle/logout) ชิดขวาบน desktop — ซ่อนมือถือ */}
+          {/* spacer ดันกลุ่มขวา (toggle/เมนู) ชิดขวาบน desktop — ซ่อนมือถือ */}
           <div className="hidden sm:block sm:flex-1" />
-          {/* เลือกภาษา */}
-          <div className="w-32 sm:w-44 shrink-0">
+          <ThemeToggle />
+          <LanguageToggle />
+          {/* เมนู "การตั้งค่าและข้อมูล" — รวม จัดการข้อมูล + ออกจากระบบ ไว้ที่เดียวพร้อม label จริง
+              (เดิมเป็น icon เปล่า 2 ตัวติดกัน: Database ไม่สื่อ "สำรองข้อมูล" และ Logout กดพลาดง่าย
+              โดย logout ล้างข้อมูลในเครื่องด้วย → ยืนยันผ่าน ConfirmDialog ก่อนเสมอ)
+              (scroll lock ตอนเปิด = ค่า default ของ Menu — ความไม่เด้งคุมด้วย scrollbar-gutter: stable ใน globals.css) */}
+          <Menu>
+            <MenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('header.settingsAria')}
+                  title={t('header.settingsAria')}
+                  className="h-9 w-9 rounded-full text-zinc-300 hover:bg-white/10 hover:text-white transition-colors"
+                />
+              }
+            >
+              <Settings className="h-4 w-4" />
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuItem onClick={() => setManageDataOpen(true)} className="text-muted-foreground">
+                <Database className="h-4 w-4" /> {t('manageData.title')}
+              </MenuItem>
+              <MenuItem
+                onClick={() => setConfirmLogout(true)}
+                className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+              >
+                <LogOut className="h-4 w-4" /> {t('header.logoutAria')}
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        </div>
+      </header>
+
+      {/* ================= เนื้อหาหลัก ================= */}
+      {/* มือถือ: ปล่อย flow ตามธรรมชาติ + scroll ทั้งหน้า (min-h) เพื่อให้การ์ด+controls อ่านได้ครบ
+          pb-24 = เว้นโซน FAB ล่างขวาไว้ที่เดียว (เดิมกระจาย pb-20 ใน aside/section/ชั้นหนังสือ + pr ใน pagination)
+          desktop (lg): lock ความสูง + scroll เฉพาะพื้นที่การ์ด/aside (h + overflow-hidden) */}
+      <main className="relative z-10 w-full px-4 md:px-8 lg:px-12 py-4 md:py-6 pb-24 lg:pb-6 flex flex-col gap-4 min-h-[60vh] lg:min-h-0 lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
+
+        {/* แถบสถานะ — ออฟไลน์ / กำลังดูฉบับ snapshot (DB ล่มขณะ online) */}
+        {!online && <OfflineBanner kind="offline" />}
+        {usingSnapshot && <OfflineBanner kind="stale" savedAt={bootSnapshot?.savedAt} />}
+
+        {/* แถบควบคุมคลัง — แท็บ ประโยค/คำศัพท์/ชั้นหนังสือ รวมสองแกน (คลัง × มุมมอง) เป็นแถวเดียว
+            (เดิมเป็น pill สองแถวหน้าตาเหมือนกัน แยกไม่ออกว่าตัวไหนสลับมุมมอง/ตัวไหนสลับคลัง)
+            ปลายขวา = ปุ่มเพิ่มรายการ (desktop — มือถือใช้ FAB) พร้อมป้ายคีย์ลัด N + ตัวเลือกภาษา */}
+        <div className="flex flex-wrap items-center gap-2">
+          <VaultTabs
+            activeList={activeList}
+            viewMode={viewMode}
+            sentences={current.sentences.length}
+            vocab={current.vocab.length}
+            onPickList={(id) => { setViewMode('list'); setActiveList(id) }}
+            onPickShelves={() => setViewMode('shelves')}
+          />
+          {/* กลุ่มขวาของแถว: ปุ่มเพิ่ม (desktop) + ตัวเลือกภาษา (ขวาสุด) — ml-auto ดันชิดขวาเสมอ
+              และตอนจอแคบจนต้อง wrap ก็ตกไปบรรทัดใหม่เป็นกลุ่มชิดขวา ไม่หลุดไปซ้าย */}
+          <div className="ml-auto flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => (activeList === 'vocab' ? openAddVocab() : openAddSentence())}
+            aria-label={activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria')}
+            title={t('header.fabTitle', { label: activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria') })}
+            className="hidden lg:inline-flex h-8 rounded-full px-3 text-xs font-semibold gap-1.5 shrink-0"
+          >
+            <Plus className="h-3.5 w-3.5" /> {t('header.add')}
+            <kbd className="rounded border border-border/60 bg-muted px-1 font-mono text-[10px] leading-none text-muted-foreground">N</kbd>
+          </Button>
+          {/* ตัวเลือกภาษา — ย้ายมาแถวแท็บคลัง (ขวาสุด) เพราะภาษา = คลังที่กำลังดู อยู่ใกล้สิ่งที่มันควบคุม
+              พร้อมกันนั้น header โล่งขึ้น (เหลือ search + ปุ่มใช้บ่อย) — trigger เปลี่ยนเป็นสไตล์พื้นสว่าง
+              จับคู่กับ select เรียงลำดับใน toolbar แทนแบบ onDark ของ header เดิม */}
+          <div className="w-36 sm:w-44 shrink-0">
             <Select
               value={activeCode}
               onValueChange={(v) => {
@@ -330,7 +437,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
               }}
               items={SELECT_ITEMS}
             >
-              <SelectTrigger variant="onDark" className="w-full">
+              <SelectTrigger
+                className="w-full dark:border-white/15 dark:bg-white/10 dark:text-zinc-100 dark:hover:bg-white/15 dark:focus-visible:border-white/30 dark:focus-visible:ring-white/20 dark:[&_svg]:text-zinc-400"
+                aria-label={t('header.langSelectPlaceholder')}
+              >
                 <SelectValue placeholder={t('header.langSelectPlaceholder')} />
               </SelectTrigger>
               <SelectContent align="end">
@@ -351,97 +461,34 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
               </SelectContent>
             </Select>
           </div>
-          <ThemeToggle />
-          <LanguageToggle />
-          <button
-            type="button"
-            onClick={() => setManageDataOpen(true)}
-            aria-label={t('header.manageDataAria')}
-            title={t('header.manageDataAria')}
-            className="h-9 w-9 inline-flex items-center justify-center rounded-md text-zinc-300 hover:bg-white/10 hover:text-white transition-colors"
-          >
-            <Database className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              // เคลียร์ของสำเนาบนเครื่อง (snapshot + cache ของ SW) คู่กับ logout —
-              // กันเปิดคลังเก่าได้จาก cache บนเครื่องที่ใช้ร่วมกันทั้งที่ออกจากระบบแล้ว
-              void clearLocalCorpus()
-              logout().catch(() => toast(t("toasts.logoutFailed"), { tone: "error" }))
-            }}
-            aria-label={t('header.logoutAria')}
-            className="h-9 w-9 inline-flex items-center justify-center rounded-md text-zinc-300 hover:bg-white/10 hover:text-white transition-colors"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
-      </header>
-
-      {/* ================= เนื้อหาหลัก ================= */}
-      {/* มือถือ: ปล่อย flow ตามธรรมชาติ + scroll ทั้งหน้า (min-h) เพื่อให้การ์ด+controls อ่านได้ครบ
-          desktop (lg): lock ความสูง + scroll เฉพาะพื้นที่การ์ด/aside (h + overflow-hidden) */}
-      <main className="relative z-10 w-full px-4 md:px-8 lg:px-12 py-4 md:py-6 flex flex-col gap-4 min-h-[60vh] lg:min-h-0 lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
-
-        {/* แถบสถานะ — ออฟไลน์ / กำลังดูฉบับ snapshot (DB ล่มขณะ online) */}
-        {!online && <OfflineBanner kind="offline" />}
-        {usingSnapshot && <OfflineBanner kind="stale" savedAt={bootSnapshot?.savedAt} />}
-
-        {/* toggle มุมมอง + toggle คลัง (มือถือ: คลังอยู่แถวนี้เลย — ไม่ต้องเลื่อนผ่านการ์ด; desktop คลังอยู่ใน aside) */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-full border border-border/60 p-1 bg-card">
-            {([
-              { id: 'list', key: 'viewMode.list' },
-              { id: 'shelves', key: 'viewMode.shelves' },
-            ] as const).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setViewMode(opt.id)}
-                aria-pressed={viewMode === opt.id}
-                className={cn(
-                  "h-8 rounded-full px-3 font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5",
-                  viewMode === opt.id
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {t(opt.key)}
-                {/* ป้ายรอง = อีกภาษาหนึ่ง (คงดีไซน์สองภาษาเดิม — สลับตามภาษา UI ที่เลือก) */}
-                <span className={cn("hidden sm:inline font-normal", viewMode === opt.id ? "text-primary-foreground/70" : "text-muted-foreground")}>{getDict(locale === 'th' ? 'en' : 'th')[opt.key]}</span>
-              </button>
-            ))}
           </div>
-          {viewMode === 'list' && (
-            <LibraryToggle
-              className="lg:hidden w-full sm:w-auto"
-              active={activeList}
-              sentences={current.sentences.length}
-              vocab={current.vocab.length}
-              onPick={setActiveList}
-            />
-          )}
         </div>
 
-        {/* desktop: การ์ดซ้าย / ตัวเลือก+ปุ่มขวา (sticky) — มือถือ 1 คอลัมน์ (controls อยู่บน การ์ดล่าง) */}
+        {/* toolbar ตัวกรอง (เรียงลำดับ/โปรด/คั่นหน้า/ทบทวน) — มือถือวางเหนือการ์ดเสมอ
+            (เดิมอยู่ท้ายหน้าหลังผ่านการ์ด+pagination ทั้งหมด จนปุ่มทบทวนซึ่งเป็น core loop หายจากสายตา)
+            desktop อยู่ใน aside ขวา — VaultToolbar ชุดที่สองด้านล่าง */}
+        {viewMode === 'list' && (
+          <VaultToolbar
+            className="lg:hidden"
+            sortMode={sortMode}
+            onSortChange={setSortMode}
+            onlyFavorite={onlyFavorite}
+            onToggleFavorite={() => setOnlyFavorite((v) => !v)}
+            onlyToReview={onlyToReview}
+            onToggleToReview={() => setOnlyToReview((v) => !v)}
+            onReview={() => setReviewOpen(true)}
+            reviewDisabled={current.sentences.length + current.vocab.length === 0}
+          />
+        )}
+
+        {/* desktop: การ์ดซ้าย / ตัวเลือก+ปุ่มขวา (sticky) — มือถือ 1 คอลัมน์ (toolbar+แท็บอยู่บน การ์ดล่าง) */}
         <SpeakResultContext.Provider value={setSpeakResult}>
         {viewMode === 'list' ? (
         <div className="grid gap-6 lg:grid-cols-[1fr_24rem] lg:items-stretch lg:flex-1 lg:min-h-0">
-          {/* ห้ามใส่ lg:sticky/lg:top-* ที่นี่ — ใน layout ความสูงคงที่ + main overflow-hidden มันไม่มี scroll ให้ติด
-              แต่จะไปกด aside ลง (offset เท่ากับค่า top) จน toggle ไม่ชิดขอบบนเท่ากับการ์ดด้านซ้าย
-              มือถือ: aside อยู่หลังการ์ด (order-2) → ผู้ใช้เห็นเนื้อหาก่อน controls ต่างๆ */}
-          {/* pb = เว้นโซน FAB ล่างขวา (fixed bottom-6 right-6 h-12 = สูง 72px): มือถือ aside ปิดท้ายหน้า
-              desktop aside เป็น scroll container ที่ FAB ลอยทับเป๊ะ — ไม่เว้นแล้ว control ตัวสุดท้ายเลื่อนไปใต้ปุ่ม */}
-          <aside className="flex flex-col gap-4 order-2 lg:order-0 lg:col-start-2 lg:row-start-1 lg:self-start lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto pb-20 lg:pb-16">
-
-          {/* toggle คลัง ประโยค/คำศัพท์ — desktop เท่านั้น (มือถือโผล่แถวเหนือการ์ด ดู LibraryToggle ด้านบน) */}
-          <LibraryToggle
-            className="hidden lg:block"
-            active={activeList}
-            sentences={current.sentences.length}
-            vocab={current.vocab.length}
-            onPick={setActiveList}
-          />
+          {/* aside ขวา — desktop เท่านั้น (มือถือ: toolbar/แท็บยกขึ้นบนแล้ว, scratchpad ตามหลังการ์ด, ผลฝึกพูดเป็นแผงลอยล่างจอ)
+              ห้ามใส่ lg:sticky/lg:top-* ที่นี่ — ใน layout ความสูงคงที่ + main overflow-hidden มันไม่มี scroll ให้ติด
+              แต่จะไปกด aside ลง (offset เท่ากับค่า top) จน toolbar ไม่ชิดขอบบนเท่ากับการ์ดด้านซ้าย */}
+          <aside className="hidden lg:flex flex-col gap-4 lg:col-start-2 lg:row-start-1 lg:self-start lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto">
 
           {/* Quick Note / Scratchpad — ย่อได้ (ปิดเริ่มต้น) แปะโน้ตด่วนแล้วส่งไปเพิ่มเป็นประโยคได้ */}
           <ScratchpadCard
@@ -453,68 +500,24 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             onClear={clearScratchpad}
           />
 
-          {/* toolbar: 2 แถว — เรียงลำดับ (บน), โปรด|คั่นหน้า|ทบทวน (ล่าง)
-              กรองแท็กไม่มี dropdown/ชิปบนการ์ดแล้ว — activeTag ตั้งจากการเจาะชั้น "บทพูดจากหนัง" แล้วเคลียร์ผ่าน chip ด้านบน */}
-          <div className="flex flex-col gap-2">
-            {/* เรียงลำดับ */}
-            <div className="flex gap-2">
-              <div className="flex-1 min-w-0">
-                <Select value={sortMode} onValueChange={(v) => { if (typeof v === 'string' && (SORT_MODES as readonly string[]).includes(v)) setSortMode(v as SortMode) }}>
-                  <SelectTrigger className="w-full" aria-label={t('filters.sortAria')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="newest">{t('filters.sortNewest')}</SelectItem>
-                    <SelectItem value="oldest">{t('filters.sortOldest')}</SelectItem>
-                    <SelectItem value="az">{t('filters.sortAz')}</SelectItem>
-                    <SelectItem value="thai">{t('filters.sortThaiAz')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            {/* โปรด + ทบทวน — ซ้ายขวา */}
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setOnlyFavorite((v) => !v)}
-                aria-pressed={onlyFavorite}
-                className={cn(
-                  "h-9 flex-1 inline-flex items-center justify-center gap-1.5 px-3 rounded-md border text-xs font-medium transition-colors",
-                  onlyFavorite ? "bg-primary/10 border-primary/40 text-primary" : "bg-background border-border/60 text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Star className={cn("h-3.5 w-3.5", onlyFavorite && "fill-(--lang-accent-ink) text-(--lang-accent-ink)")} /> {t('filters.favorite')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setOnlyToReview((v) => !v)}
-                aria-pressed={onlyToReview}
-                className={cn(
-                  "h-9 flex-1 inline-flex items-center justify-center gap-1.5 px-3 rounded-md border text-xs font-medium transition-colors",
-                  onlyToReview ? "bg-primary/10 border-primary/40 text-primary" : "bg-background border-border/60 text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Bookmark className={cn("h-3.5 w-3.5", onlyToReview && "fill-(--lang-accent-ink) text-(--lang-accent-ink)")} /> {t('filters.bookmark')}
-              </button>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-9 flex-1 rounded-md text-xs font-medium gap-1.5"
-                onClick={() => setReviewOpen(true)}
-                disabled={current.sentences.length + current.vocab.length === 0}
-                title={t('filters.reviewTitle')}
-              >
-                <GraduationCap className="h-3.5 w-3.5" /> {t('filters.review')}
-              </Button>
-            </div>
-          </div>
+          {/* toolbar ตัวกรองของ desktop (มือถือใช้ชุดเดียวกันเหนือการ์ด) — ดู components/VaultToolbar.tsx */}
+          <VaultToolbar
+            sortMode={sortMode}
+            onSortChange={setSortMode}
+            onlyFavorite={onlyFavorite}
+            onToggleFavorite={() => setOnlyFavorite((v) => !v)}
+            onlyToReview={onlyToReview}
+            onToggleToReview={() => setOnlyToReview((v) => !v)}
+            onReview={() => setReviewOpen(true)}
+            reviewDisabled={current.sentences.length + current.vocab.length === 0}
+          />
 
           {/* ผลฝึกพูดล่าสุด — โผล่ที่นี่แทน overlay ติดปุ่ม (กดปุ่มไมค์ในการ์ดแล้วผลจะมาแสดงตรงนี้) */}
           {speakResult && <SpeakResultPanel result={speakResult} onDismiss={() => setSpeakResult(null)} />}
           </aside>
 
-          {/* การ์ดทางซ้าย — pb-20 (มือถือ) เว้นโซน FAB ล่างขวา กันปุ่มเลขหน้า/การ์ดแถวสุดท้ายโดนทับ */}
-          <section className="flex flex-col gap-4 min-w-0 min-h-0 order-1 lg:order-0 lg:col-start-1 lg:row-start-1 pb-20 lg:pb-0">
+          {/* การ์ดทางซ้าย (มือถือ: ตามด้วย scratchpad ท้าย section — เว้นระยะ FAB จัดการที่ <main> แล้ว) */}
+          <section className="flex flex-col gap-4 min-w-0 min-h-0 order-1 lg:order-0 lg:col-start-1 lg:row-start-1">
             {/* chip ตัวกรองที่กำลังใช้ — กด chip = ปิดตัวกรองนั้นทันที (พร้อมจำนวนผลลัพธ์) */}
             {filterChips.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -558,7 +561,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
               ) : isLoadingThisLang ? (
                 <VaultListState kind="sentences" state="loading" langLabel={activeLang?.label ?? ''} />
               ) : !q && current.sentences.length === 0 ? (
-                <VaultListState kind="sentences" state="empty-corpus" langLabel={activeLang?.label ?? ''} langCc={activeLang?.cc} onAddFirst={openAddSentence} />
+                <VaultListState kind="sentences" state="empty-corpus" langLabel={activeLang?.label ?? ''} langCc={activeLang?.cc} onAddFirst={openAddSentence} showCta={online} onFindTranslation={() => setLookupOpen(true)} />
               ) : filteredSentences.length === 0 ? (
                 <VaultListState
                   kind="sentences"
@@ -597,7 +600,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
               ) : isLoadingThisLang ? (
                 <VaultListState kind="vocab" state="loading" langLabel={activeLang?.label ?? ''} />
               ) : !q && current.vocab.length === 0 ? (
-                <VaultListState kind="vocab" state="empty-corpus" langLabel={activeLang?.label ?? ''} langCc={activeLang?.cc} onAddFirst={openAddVocab} />
+                <VaultListState kind="vocab" state="empty-corpus" langLabel={activeLang?.label ?? ''} langCc={activeLang?.cc} onAddFirst={openAddVocab} showCta={online} onFindTranslation={() => setLookupOpen(true)} />
               ) : filteredVocab.length === 0 ? (
                 <VaultListState
                   kind="vocab"
@@ -629,6 +632,18 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
 
             {/* pagination ล่าง */}
             <Pagination current={activePaged.current} pageCount={activePaged.pageCount} onPageChange={setPage} />
+
+            {/* Quick Note / Scratchpad ของมือถือ — ตามหลังการ์ด+pagination (desktop อยู่ใน aside ขวา) */}
+            <div className="lg:hidden">
+              <ScratchpadCard
+                open={scratchpadOpen}
+                onToggleOpen={() => setScratchpadOpen((o) => !o)}
+                value={scratchpad}
+                onChange={(v) => setScratchpad(v.slice(0, SCRATCHPAD_MAX))}
+                onSend={addFromScratchpad}
+                onClear={clearScratchpad}
+              />
+            </div>
           </section>
         </div>
         ) : langLoadFailed ? (
@@ -639,7 +654,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           <VaultListState kind="sentences" scope="all" state="loading" langLabel={activeLang?.label ?? ''} />
         ) : !q && current.sentences.length === 0 && current.vocab.length === 0 ? (
           // คลังว่างจริงๆ → การ์ดชวนเพิ่มรายการแรก แทนกล่อง dashed 6 ชั้นที่กดอะไรไม่ได้
-          <VaultListState kind="sentences" scope="all" state="empty-corpus" langLabel={activeLang?.label ?? ''} langCc={activeLang?.cc} onAddFirst={openAddSentence} />
+          <VaultListState kind="sentences" scope="all" state="empty-corpus" langLabel={activeLang?.label ?? ''} langCc={activeLang?.cc} onAddFirst={openAddSentence} showCta={online} onFindTranslation={() => setLookupOpen(true)} />
         ) : settledQuery.trim() && shelvesData.sentences.length === 0 && shelvesData.vocab.length === 0 ? (
           // ค้นไม่ตรงเลยทุกชั้น (รอคำค้นนิ่งก่อนสลับ view — กันปุ่มโผล่ใต้นิ้วที่กำลังแตะ) → เหลือแค่การ์ดแนะนำหาคำแปล
           <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/15 text-center space-y-4">
@@ -669,13 +684,22 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
 
       </main>
 
-      {/* Floating Action Button (+) — แสดงทุกขนาดจอ */}
+      {/* ผลฝึกพูดล่าสุดของมือถือ — แผงลอยล่างจอใกล้นิ้ว ติด FAB แบบเว้นช่องให้ปุ่ม (desktop แสดงใน aside ขวาแทน)
+          (เดิมมือถือผลไปโผล่ใน aside ท้ายหน้า หลังการ์ดทั้งหมด — พูดเสร็จแล้วมองไม่เห็น feedback) */}
+      {speakResult && (
+        <div className="lg:hidden fixed bottom-4 left-4 right-20 z-40">
+          <SpeakResultPanel result={speakResult} onDismiss={() => setSpeakResult(null)} className="rounded-xl bg-card shadow-lg" />
+        </div>
+      )}
+
+      {/* Floating Action Button (+) — มือถือ/แท็บเล็ตเท่านั้น (desktop ใช้ปุ่ม "เพิ่ม" ในแถวแท็บ + คีย์ลัด N แทน
+          → ไม่มีปุ่มลอยทับ pagination บน desktop อีกต่อไป) */}
       <Button
         aria-label={activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria')}
         title={t('header.fabTitle', { label: activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria') })}
         size="icon"
         onClick={() => (activeList === 'vocab' ? openAddVocab() : openAddSentence())}
-        className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-50"
+        className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-50 lg:hidden"
       >
         <Plus className="h-6 w-6" />
       </Button>
@@ -743,6 +767,22 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         confirmLabel={t('confirmDeleteLabel')}
         destructive
         onConfirm={confirmDelete}
+      />
+
+      {/* Dialog ยืนยันการออกจากระบบ — เพราะ logout ล้างข้อมูลในเครื่อง (snapshot + cache) ด้วย
+          กันพลาดนิ้วจากเมนู header แล้วเสียฉบับออฟไลน์ทั้งหมดไปเงียบๆ */}
+      <ConfirmDialog
+        open={confirmLogout}
+        onOpenChange={setConfirmLogout}
+        title={t('header.logoutConfirmTitle')}
+        description={t('header.logoutConfirmDesc')}
+        confirmLabel={t('header.logoutConfirmLabel')}
+        destructive
+        onConfirm={() => {
+          setConfirmLogout(false)
+          void clearLocalCorpus()
+          logout().catch(() => toast(t("toasts.logoutFailed"), { tone: "error" }))
+        }}
       />
 
     </div>

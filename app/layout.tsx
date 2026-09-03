@@ -9,17 +9,23 @@ import { getLocale, getT } from "@/lib/i18n/server";
 // ฟอนต์จริงของ design system "Language Atelier" — next/font ดาวน์โหลดตอน build แล้วเสิร์ฟ same-origin
 // ที่ /_next/static/media/ (browser ไม่ยิงไป Google เลย = ไม่มี external request ตอน runtime)
 // Fraunces: variable font (wght 100–900) → ไม่ต้องระบุ weight; latin-ext จำเป็นเพราะ pinyin มี tone mark (ǐ ǎ ǒ)
-// IBM Plex Sans Thai: ไม่ใช่ variable → ระบุ weight ที่ใช้จริง (font-normal..font-bold)
+// IBM Plex Sans Thai: ไม่ใช่ variable → ระบุ weight ที่ใช้จริง (font-normal..font-bold); ไม่เอา latin-ext
+//   (UI เป็นไทย+latin ธรรมดา — tone mark pinyin เป็นเรื่องของ Fraunces ฝั่ง display อยู่แล้ว)
+// preload: false ทั้งคู่ — default (true) จะ inject <link rel="preload"> ให้ทุกไฟล์ (ทุก weight×subset)
+// ทั้งที่ browser ใช้จริงเฉพาะไฟล์ที่มี glyph ถูก render ตาม unicode-range → โหลดมาทิ้ง + warning
+// "preloaded but not used" ใน console; ปิดแล้วโหลดตาม CSS ปกติ (same-origin + SW cache กันไว้อยู่แล้ว)
 const fraunces = Fraunces({
   subsets: ["latin", "latin-ext"],
   display: "swap",
   variable: "--font-fraunces",
+  preload: false,
 });
 const plexThai = IBM_Plex_Sans_Thai({
   weight: ["400", "500", "600", "700"],
-  subsets: ["thai", "latin", "latin-ext"],
+  subsets: ["thai", "latin"],
   display: "swap",
   variable: "--font-plex-thai",
+  preload: false,
 });
 // description ตามภาษา UI ของผู้ใช้ (อ่าน cookie) — เหลือชื่อแอปเป็น brand เดิมทั้งสองภาษา
 export async function generateMetadata(): Promise<Metadata> {

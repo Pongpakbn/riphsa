@@ -4,15 +4,16 @@ import { speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/SpeakB
 import { useI18n } from "@/components/I18nProvider"
 import { cn } from "@/lib/utils"
 
-// ผลฝึกพูดล่าสุด — โผล่ใน aside แทน overlay ติดปุ่ม (กดปุ่มไมค์ในการ์ดแล้วผลจะมาแสดงตรงนี้)
-export default function SpeakResultPanel({ result, onDismiss }: {
+// ผลฝึกพูดล่าสุด — desktop โผล่ใน aside แทน overlay ติดปุ่ม; มือถือเป็นแผงลอยล่างจอ (ผ่าน className)
+export default function SpeakResultPanel({ result, onDismiss, className }: {
   result: SpeakResult
   onDismiss: () => void
+  className?: string
 }) {
   const { t } = useI18n()
   const meta = speakScoreMeta(result.score, t)
   return (
-    <div className="rounded-md border border-border/60 bg-muted/30 p-3">
+    <div className={cn("rounded-md border border-border/60 bg-muted/30 p-3", className)}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t("speak.resultTitle")}</span>
         <button type="button" onClick={onDismiss} aria-label={t("speak.closeResultAria")} className="text-muted-foreground hover:text-foreground leading-none">✕</button>

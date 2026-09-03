@@ -18,7 +18,7 @@ export default function ScratchpadCard({ open, onToggleOpen, value, onChange, on
 }) {
   const { t } = useI18n()
   return (
-    <div className="bg-muted/30 p-3 sm:p-4 rounded-md border border-border/60">
+    <div className="bg-muted/30 p-3 sm:p-4 rounded-xl border border-border/60">
       <div className="flex items-center justify-between px-0.5">
         <button
           type="button"

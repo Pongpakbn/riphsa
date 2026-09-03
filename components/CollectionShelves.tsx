@@ -42,7 +42,7 @@ const EMPTY_MESSAGE: Partial<Record<CollectionId, TKey>> = {
 export default function CollectionShelves({ data, accent, searching, onDrillIn, onSpineClick, onSpineRemove }: CollectionShelvesProps) {
   const { locale, t } = useI18n()
   return (
-    <section className="flex flex-col gap-6 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1 pb-20 lg:pb-0">
+    <section className="flex flex-col gap-6 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
       {COLLECTIONS.map((c) => {
         const items = c.select(data)
         const shown = items.slice(0, MAX_TILES)

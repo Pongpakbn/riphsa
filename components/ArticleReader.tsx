@@ -414,7 +414,7 @@ export default function ArticleReader() {
                           <p className="font-display text-base font-semibold text-foreground wrap-anywhere min-w-0">{v.word}</p>
                           {v.pos && <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{v.pos}</span>}
                         </div>
-                        <p className="text-sm text-primary mt-0.5 wrap-anywhere">{v.thai}</p>
+                        <p className="text-sm text-translation mt-0.5 wrap-anywhere">{v.thai}</p>
                         {v.example && (
                           <p className="text-xs text-muted-foreground mt-1 wrap-anywhere">
                             {v.example}
@@ -463,7 +463,7 @@ export default function ArticleReader() {
                   </div>
                 ) : activeInfo ? (
                   <>
-                    <p className="text-base text-primary wrap-anywhere">{activeInfo.thai}</p>
+                    <p className="text-base text-translation wrap-anywhere">{activeInfo.thai}</p>
                     {activeInfo.example && (
                       <Card className="rounded-xl p-2.5">
                         <div className="flex items-start justify-between gap-2">

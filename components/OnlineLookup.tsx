@@ -288,7 +288,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
                   {hero.pos && (
                     <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{hero.pos}</span>
                   )}
-                  <p className="text-sm text-primary wrap-break-word">{hero.thai}</p>
+                  <p className="text-sm text-translation wrap-break-word">{hero.thai}</p>
                 </div>
               </div>
               {ttsBtn(hero.translation)}
@@ -350,7 +350,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
                               )}
                             </div>
                             {sense.reading && <p className="text-sm italic text-muted-foreground mt-0.5 wrap-break-word">{sense.reading}</p>}
-                            <p className="text-sm text-primary mt-1 wrap-break-word">{sense.thai}</p>
+                            <p className="text-sm text-translation mt-1 wrap-break-word">{sense.thai}</p>
                           </div>
                           {ttsBtn(sense.translation)}
                         </div>

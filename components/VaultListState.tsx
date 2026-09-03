@@ -3,7 +3,7 @@
 // การ์ด state ของกริดรายการ (ประโยค/คำศัพท์) — โหลดพัง / กำลังโหลด / คลังว่าง / ค้นไม่ตรง (+ปุ่มหาคำแปล)
 // แยกจาก RiPhSaApp เพราะเดิมโครงนี้ copy 2 ชุด (sentences+vocab) และปุ่ม CTA copy อีก 3 ที่ — แก้ที่เดียวจบ
 
-import { Languages } from "lucide-react"
+import { Languages, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import Flag from "@/components/Flag"
 import { useI18n } from "@/components/I18nProvider"
@@ -81,9 +81,28 @@ export default function VaultListState({
           {(scope === "all" ? t("vault.emptyAll") : t("vault.emptyList", { kind: noun ?? "" }))}{" "}
           {langCc && <Flag cc={langCc} className="mx-0.5" />} {langLabel}
         </p>
-        <button type="button" onClick={onAddFirst} className="mt-2 text-sm font-medium text-primary hover:underline">
-          {scope === "all" ? t("vault.addFirstAll") : t("vault.addFirstList", { kind: noun ?? "" })}
-        </button>
+        {/* CTA เป็นปุ่มจริง (เดิมเป็น text link เล็กๆ กดยาก/มองไม่เห็น) + ทางเลือก "หาคำแปล"
+            เพราะ lookup คือ onboarding path ที่ง่ายกว่าพิมพ์เองสำหรับผู้ใช้ใหม่ */}
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-xl gap-1.5"
+            onClick={onAddFirst}
+          >
+            <Plus className="h-4 w-4" /> {scope === "all" ? t("vault.addFirstAll") : t("vault.addFirstList", { kind: noun ?? "" })}
+          </Button>
+          {showCta && (
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-xl gap-1.5"
+              onClick={onFindTranslation}
+            >
+              <Languages className="h-4 w-4 text-(--lang-accent)" /> {t("vault.findCta")}
+            </Button>
+          )}
+        </div>
       </div>
     )
   }

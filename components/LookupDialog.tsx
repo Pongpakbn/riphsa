@@ -1,7 +1,9 @@
 "use client"
 
-// Dialog "หาคำแปล" แบบ translate — พิมพ์ภาษาไทยเลย หยุดพิมพ์ ~0.9 วิ หรือกด Enter แปลให้ทันที
+// Dialog "หาคำแปล" แบบ translate — พิมพ์ภาษาไทยเลย หยุดพิมพ์ ~0.9 วิ (คำสั้น) หรือกด Enter แปลให้ทันที
 // ไม่มีปุ่มแปล — โหมด คำ/ประโยค เดาจากคำค้น (ไทยไม่มีช่องว่าง → ใช้ความยาวเป็นสัญญาณหลัก)
+// auto เฉพาะข้อความสั้นระดับ "คำ" เท่านั้น: ประโยคยาวต้องกด Enter — พิมพ์ประโยคทีละนิดหยุดคิดเกิน debounce
+// จะยิงแปล "ครึ่งประโยค" เผาโควต้า AI โดยผู้ใช้ไม่รู้ตัว (คำสั้นพิมพ์เสร็จไว ความเสี่ยงต่ำ)
 // สลับโหมดเองได้ด้วย chip ข้างหัวเมื่อเดาไม่ตรงใจ
 // ผลแสดงคำแปลหลักก่อน (hero) ส่วนความหมายอื่น/ประโยคตัวอย่างย่อไว้ — ดู components/OnlineLookup.tsx
 // OnlineLookup mount ครั้งเดียวต่อภาษา (key=langCode) → แปลคำใหม่ระหว่างทาง ผลเก่ายังแสดง (dimmed) ไม่กระพริบ
@@ -57,12 +59,13 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
     }
   }
 
-  // auto-translate: หยุดพิมพ์ 0.9 วิ → submit เอง (useDebounced เดียวกับช่อง search แต่หนักกว่าเพราะเสีย quota)
+  // auto-translate: หยุดพิมพ์ 0.9 วิ → submit เอง "เฉพาะคำสั้น" (useDebounced เดียวกับช่อง search แต่หนักกว่าเพราะเสีย quota)
+  // ประโยคยาวรอ Enter — ระหว่างรอ ผลเก่ายังแสดงตามดีไซน์ dimmed ปกติ
   const debouncedText = useDebounced(text, 900)
   const [lastDebounced, setLastDebounced] = useState("")
   if (debouncedText !== lastDebounced) {
     setLastDebounced(debouncedText)
-    setSubmitted(debouncedText.trim())
+    if (guessMode(debouncedText) === "word") setSubmitted(debouncedText.trim())
   }
 
   const mode: Mode = manualMode ?? guessMode(submitted)
