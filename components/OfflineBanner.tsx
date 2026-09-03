@@ -7,11 +7,13 @@
 // แถบคงอยู่ตลอด (คือสภาวะ ไม่ใช่แจ้งเตือน) — ไม่มีปุ่มปิด
 
 import { WifiOff, CloudOff } from "lucide-react"
+import { useI18n } from "@/components/I18nProvider"
+import { formatTime } from "@/lib/i18n/format"
 
 export default function OfflineBanner({ kind, savedAt }: { kind: "offline" | "stale"; savedAt?: number }) {
-  const time = savedAt
-    ? new Date(savedAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })
-    : ""
+  const { locale, t } = useI18n()
+  // วงเล็บเวลาต่างกันตามภาษา: ไทยมี " น." ต่อท้าย — สร้างส่วนนี้แยกแล้วแทรกเข้า template
+  const time = savedAt ? t("offline.savedAtSuffix", { time: formatTime(locale, savedAt) }) : ""
   return (
     <div
       role="status"
@@ -24,8 +26,8 @@ export default function OfflineBanner({ kind, savedAt }: { kind: "offline" | "st
       )}
       <p className="text-xs text-foreground leading-snug">
         {kind === "offline"
-          ? "ออฟไลน์ — อ่าน ค้น ทบทวน และฟังเสียงได้ตามปกติ แต่หาคำแปลและบันทึกใช้ชั่วคราวไม่ได้"
-          : `โหลดคลังล่าสุดไม่สำเร็จ — แสดงฉบับที่บันทึกไว้${time ? ` (${time} น.)` : ""}`}
+          ? t("offline.bannerOffline")
+          : t("offline.bannerStale", { time })}
       </p>
     </div>
   )

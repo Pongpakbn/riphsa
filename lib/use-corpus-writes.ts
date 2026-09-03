@@ -3,9 +3,11 @@
 // hook: ชั้นเขียนคลังแบบ optimistic — ทุก mutation ใช้โครงเดียวกัน (runWrite):
 // addOptimistic → Server Action → refreshAfterWrite → toast สำเร็จ/พัง
 // แยกจาก RiPhSaApp เพื่อลดขนาดไฟล์หลัก + กัน 7 callback ที่ copy-paste โครงเดียวกันเกิด drift
+// รับ t เป็นพารามิเตอร์ — lib ห้าม import จาก components/ (useI18n) จึงให้ผู้เรียกส่ง translator มาแทน
 
 import { useOptimistic, useState, useTransition } from 'react'
 import { toast } from '@/lib/toast'
+import type { TFunction, TKey } from '@/lib/i18n'
 import { markEffectivelyOffline, markOnline } from '@/lib/use-online-status'
 import {
   upsertSentence, deleteSentence as deleteSentenceAction,
@@ -56,7 +58,7 @@ export type ConfirmDel = { kind: "delete-sentence" | "delete-vocab"; id: string 
 
 // ระหว่างรอ server ใช้ useOptimistic แสดงผลลัพธ์ทันที → UI ไม่กระตุก
 // base ต้องเป็น "คลังจริงของภาษาที่ดูอยู่" (จาก useLangCorpus) เพื่อให้ reconcile ตอน transition จบถูกต้อง
-export function useCorpusWrites(base: LangData, activeCode: string, refreshAfterWrite: () => Promise<void>) {
+export function useCorpusWrites(base: LangData, activeCode: string, refreshAfterWrite: () => Promise<void>, t: TFunction) {
   const [pending, startTransition] = useTransition()
   const [optimisticData, addOptimistic] = useOptimistic<LangData, OptimisticOp>(base, applyOptimistic)
 
@@ -70,7 +72,7 @@ export function useCorpusWrites(base: LangData, activeCode: string, refreshAfter
   // (browser บอก online ได้ทั้งที่เน็ตตายจริง — lie-fi) / สำเร็จ → เคลียร์ latch
   // คืน Promise<boolean>: true = server บันทึกสำเร็จจริง, false = พัง (toast แจ้งแล้ว)
   // → ผู้เรียกที่ "ปิดฟอร์ม/ติ๊กบันทึกแล้ว" ต้องรอค่านี้ ไม่งั้น latch สำเร็จทั้งที่ write ล้ม (เหลือ retry ทางไหนไม่ได้)
-  const runWrite = (op: OptimisticOp, action: () => Promise<void>, okMsg: string | undefined, errMsg: string): Promise<boolean> =>
+  const runWrite = (op: OptimisticOp, action: () => Promise<void>, okKey: TKey | undefined, errKey: TKey): Promise<boolean> =>
     new Promise((resolve) => {
       startTransition(async () => {
         try {
@@ -78,20 +80,20 @@ export function useCorpusWrites(base: LangData, activeCode: string, refreshAfter
           await action()
           await refreshAfterWrite()
           markOnline()
-          if (okMsg) toast(okMsg)
+          if (okKey) toast(t(okKey))
           resolve(true)
         } catch (err) {
           if (err instanceof TypeError) markEffectivelyOffline() // fetch พัง = network-level
-          toast(errMsg, { tone: "error" })
+          toast(t(errKey), { tone: "error" })
           resolve(false)
         }
       })
     })
 
   const saveSentence = (item: Sentence): Promise<boolean> =>
-    runWrite({ kind: 'upsert-sentence', item }, () => upsertSentence(activeCode, item), 'บันทึกประโยคแล้ว', 'บันทึกประโยคไม่สำเร็จ')
+    runWrite({ kind: 'upsert-sentence', item }, () => upsertSentence(activeCode, item), 'toasts.savedSentence', 'toasts.saveSentenceFailed')
   const saveVocab = (item: Vocab): Promise<boolean> =>
-    runWrite({ kind: 'upsert-vocab', item }, () => upsertVocab(activeCode, item), 'บันทึกคำศัพท์แล้ว', 'บันทึกคำศัพท์ไม่สำเร็จ')
+    runWrite({ kind: 'upsert-vocab', item }, () => upsertVocab(activeCode, item), 'toasts.savedVocab', 'toasts.saveVocabFailed')
 
   const requestDeleteSentence = (id: string) => setConfirmDel({ kind: 'delete-sentence', id })
   const requestDeleteVocab = (id: string) => setConfirmDel({ kind: 'delete-vocab', id })
@@ -101,19 +103,19 @@ export function useCorpusWrites(base: LangData, activeCode: string, refreshAfter
     runWrite(
       kind === 'delete-sentence' ? { kind: 'delete-sentence', id } : { kind: 'delete-vocab', id },
       () => (kind === 'delete-sentence' ? deleteSentenceAction(activeCode, id) : deleteVocabAction(activeCode, id)),
-      kind === 'delete-sentence' ? 'ลบประโยคแล้ว' : 'ลบคำศัพท์แล้ว',
-      'ลบไม่สำเร็จ',
+      kind === 'delete-sentence' ? 'toasts.deletedSentence' : 'toasts.deletedVocab',
+      'toasts.deleteFailed',
     )
   }
 
   const toggleSentenceFav = (id: string) =>
-    runWrite({ kind: 'fav-sentence', id }, () => toggleSentenceFavorite(activeCode, id), undefined, 'สลับรายการโปรดไม่สำเร็จ')
+    runWrite({ kind: 'fav-sentence', id }, () => toggleSentenceFavorite(activeCode, id), undefined, 'toasts.toggleFavoriteFailed')
   const toggleVocabFav = (id: string) =>
-    runWrite({ kind: 'fav-vocab', id }, () => toggleVocabFavorite(activeCode, id), undefined, 'สลับรายการโปรดไม่สำเร็จ')
+    runWrite({ kind: 'fav-vocab', id }, () => toggleVocabFavorite(activeCode, id), undefined, 'toasts.toggleFavoriteFailed')
   const toggleSentenceReview = (id: string) =>
-    runWrite({ kind: 'review-sentence', id }, () => toggleSentenceToReview(activeCode, id), undefined, 'สลับคั่นหน้าทบทวนไม่สำเร็จ')
+    runWrite({ kind: 'review-sentence', id }, () => toggleSentenceToReview(activeCode, id), undefined, 'toasts.toggleReviewFailed')
   const toggleVocabReview = (id: string) =>
-    runWrite({ kind: 'review-vocab', id }, () => toggleVocabToReview(activeCode, id), undefined, 'สลับคั่นหน้าทบทวนไม่สำเร็จ')
+    runWrite({ kind: 'review-vocab', id }, () => toggleVocabToReview(activeCode, id), undefined, 'toasts.toggleReviewFailed')
 
   return {
     optimisticData,

@@ -50,7 +50,13 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
       const resolved =
         typeof next === 'function' ? (next as (p: T) => T)(getSnapshot()) : next
       const raw = JSON.stringify(resolved)
-      window.localStorage.setItem(key, raw)
+      try {
+        window.localStorage.setItem(key, raw)
+      } catch {
+        // quota เต็ม / Safari private mode — ล้มเงียบๆ ตาม pattern writeSnapshot (ค่าไม่ถูกเก็บจริง)
+        // และไม่ dispatch event เพื่อไม่ให้ snapshot ค้างเป็นค่าที่ไม่มีอยู่จริง
+        return
+      }
       // เหตุการณ์ storage ไม่เกิดในแท็บเดียวกัน → ต้อง dispatch เอง
       // เพื่อให้ useSyncExternalStore รับรู้และ re-render
       window.dispatchEvent(new StorageEvent('storage', { key, newValue: raw }))

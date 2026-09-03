@@ -7,6 +7,7 @@ import { History } from "lucide-react"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { LANG_BY_CODE } from "@/lib/languages"
 import Flag from "@/components/Flag"
+import { useI18n } from "@/components/I18nProvider"
 
 type RecentItem = { q: string; langCode: string; mode: "word" | "sentence"; ts: number }
 
@@ -19,6 +20,7 @@ export default function RecentLookupChips({
   langCode: string // โชว์เฉพาะของภาษาที่เปิดอยู่ — กดแล้วแปลในภาษาเดียวกับที่เคยแปลไว้
   onPick: (q: string, mode: "word" | "sentence") => void
 }) {
+  const { t } = useI18n()
   const [recent] = useLocalStorage<RecentItem[]>(RECENT_KEY, [])
   // localStorage ถูกแก้เป็น valid-JSON-but-wrong-shape ได้ — guard container + กรองรายการที่ใช้ได้จริง
   const items = (Array.isArray(recent) ? recent : []).filter(
@@ -30,7 +32,7 @@ export default function RecentLookupChips({
   return (
     <div className="w-full">
       <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1 mb-1.5 justify-center">
-        <History className="h-3 w-3" /> แปลล่าสุด
+        <History className="h-3 w-3" /> {t("lookup.recentTitle")}
       </p>
       <div className="flex flex-wrap gap-1 justify-center">
         {items.slice(0, 6).map((r, i) => {

@@ -15,6 +15,7 @@ import { sentences, vocab } from './schema'
 import { getLangCorpusStrict, getAllCorpusStrict } from './queries'
 import { assertAuthed } from '@/lib/auth-guard'
 import { LIMIT, cleanStr, assertKey, safeToDate, sanitizeSentence, sanitizeVocab } from './validate'
+import { hasNormalizedWord } from '@/lib/data'
 import { LANGUAGES } from '@/lib/languages'
 import type { LangData, Sentence, Vocab } from '@/lib/types'
 
@@ -22,7 +23,7 @@ import type { LangData, Sentence, Vocab } from '@/lib/types'
 const LANG_CODES = new Set(LANGUAGES.map((l) => l.code))
 
 // ---- helper: type แอป → row DB (createdAt string → Date) ----
-// หมายเหตุ: upsert ใช้ UPDATE .set() ที่จงใจไม่รวม favorite/toReview/createdAt — เพื่อ preserve ค่าเดิมตอนแก้เนื้อหา
+// หมายเหตุ: upsert ชนของเดิม (ON CONFLICT) แก้เฉพาะเนื้อหา — ไม่แตะ favorite/toReview/createdAt เพื่อ preserve ค่าเดิมตอนแก้เนื้อหา
 function sentenceToRow(lang: string, s: Sentence) {
   return {
     lang,
@@ -57,23 +58,22 @@ function vocabToRow(lang: string, v: Vocab) {
 
 // ---- sentence CRUD ----
 // internal: upsert ไม่ revalidate (ใช้ใน importCorpus ที่เขียนหลายรายการ → revalidate ครั้งเดียวตอนท้าย)
+// INSERT ... ON CONFLICT DO UPDATE statement เดียว — เดิม SELECT แล้วค่อยเลือก insert/update มี race
+// ตอนกดบันทึกซ้ำเร็วๆ (สองทางเห็น "ยังไม่มี" พร้อมกัน → ตัวหลังชน PK) — โครงเดียวกับ sBulk ใน importCorpus
 async function _upsertSentence(lang: string, s: Sentence) {
   const clean = sanitizeSentence(s)
-  const db = getDb()
-  const [existing] = await db
-    .select({ id: sentences.id })
-    .from(sentences)
-    .where(and(eq(sentences.lang, lang), eq(sentences.id, clean.id)))
-    .limit(1)
-
-  if (existing) {
-    await db
-      .update(sentences)
-      .set({ sentence: clean.sentence, reading: clean.reading || null, thai: clean.thai, note: clean.note ?? '', category: clean.category, tags: clean.tags ?? [] })
-      .where(and(eq(sentences.lang, lang), eq(sentences.id, clean.id)))
-  } else {
-    await db.insert(sentences).values(sentenceToRow(lang, clean))
-  }
+  await getDb().insert(sentences).values(sentenceToRow(lang, clean)).onConflictDoUpdate({
+    target: [sentences.lang, sentences.id],
+    set: {
+      sentence: sql`excluded.sentence`,
+      reading: sql`excluded.reading`,
+      thai: sql`excluded.thai`,
+      note: sql`excluded.note`,
+      category: sql`excluded.category`,
+      tags: sql`excluded.tags`,
+      // ไม่ set favorite/toReview/createdAt — preserve ของเดิม
+    },
+  })
 }
 
 // clamp + validate key แล้วคืน "ค่าที่สะอาด" กลับไปใช้จริง
@@ -109,23 +109,20 @@ export async function deleteSentence(lang: string, id: string) {
 }
 
 // ---- vocab CRUD ----
+// โครงเดียวกับ _upsertSentence — statement เดียว ไม่มี read-then-write race
 async function _upsertVocab(lang: string, v: Vocab) {
   const clean = sanitizeVocab(v)
-  const db = getDb()
-  const [existing] = await db
-    .select({ id: vocab.id })
-    .from(vocab)
-    .where(and(eq(vocab.lang, lang), eq(vocab.id, clean.id)))
-    .limit(1)
-
-  if (existing) {
-    await db
-      .update(vocab)
-      .set({ word: clean.word, reading: clean.reading || null, pos: clean.pos, thai: clean.thai, example: clean.example, tags: clean.tags ?? [] })
-      .where(and(eq(vocab.lang, lang), eq(vocab.id, clean.id)))
-  } else {
-    await db.insert(vocab).values(vocabToRow(lang, clean))
-  }
+  await getDb().insert(vocab).values(vocabToRow(lang, clean)).onConflictDoUpdate({
+    target: [vocab.lang, vocab.id],
+    set: {
+      word: sql`excluded.word`,
+      reading: sql`excluded.reading`,
+      pos: sql`excluded.pos`,
+      thai: sql`excluded.thai`,
+      example: sql`excluded.example`,
+      tags: sql`excluded.tags`,
+    },
+  })
 }
 
 export async function upsertVocab(lang: string, v: Vocab) {
@@ -204,6 +201,18 @@ export async function loadLangCorpus(lang: string): Promise<LangData> {
   await assertAuthed()
   const lc = langOrThrow(lang)
   return getLangCorpusStrict(lc)
+}
+
+// ---- guard ซ้ำให้หน้า article (read) ----
+// หน้า article ไม่ได้ถือคลังทั้งก้อนเหมือนหน้าหลัก (useGuardedSaves) → ถามคำถามเดียว "คำนี้มีในคลังแล้วหรือยัง"
+// ดึงเฉพาะคอลัมน์ id+word แล้วเทียบ normalized ฝั่ง JS (searchNorm ทำใน SQL ไม่ได้) — ไม่ใช่ action เขียน จึงไม่ revalidate
+export async function vocabWordExists(lang: string, word: string): Promise<boolean> {
+  await assertAuthed()
+  const lc = langOrThrow(lang)
+  const w = cleanStr(word, LIMIT.word).trim()
+  if (!w) return false
+  const rows = await getDb().select({ id: vocab.id, word: vocab.word }).from(vocab).where(eq(vocab.lang, lc))
+  return hasNormalizedWord(w, rows)
 }
 
 // ---- ส่งออก/นำเข้าคลังทั้งหมด (Export/Import JSON) ----

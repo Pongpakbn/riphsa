@@ -1,6 +1,6 @@
 "use client"
 
-// component "การ์ดประโยค" — แสดงประโยค 1 ประโยคพร้อมคำแปล/โน้ต/แท็ก + ปุ่ม ดาว/อ่านเสียง/พูดตาม/แก้/ลบ
+// component "การ์ดประโยค" — แสดงประโยค 1 ประโยคพร้อมคำแปล/โน้ต + ปุ่ม ดาว/อ่านเสียง/พูดตาม/แก้/ลบ
 // (บทเรียน: รับค่าผ่าน props + เรียก callback กลับไปยัง parent แทนการจัดการ state เอง)
 
 import { Volume2, Pencil, Trash2, MoreVertical, Star, Bookmark, Copy, Shuffle } from 'lucide-react'
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@/components/ui/menu"
 import SpeakButton from "@/components/SpeakButton"
-import { visibleTags } from "@/lib/collections"
+import { useI18n } from "@/components/I18nProvider"
 import type { Sentence } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { toast } from "@/lib/toast"
@@ -22,14 +22,13 @@ type SentenceCardProps = {
   onDelete: (id: string) => void
   onToggleFavorite: (id: string) => void
   onToggleToReview: (id: string) => void
-  onTagClick?: (tag: string) => void
   onRephrase?: (item: Sentence) => void // เปิด dialog "พูดอีกแบบ" (Gemini)
 }
 
-export default function SentenceCard({ item, tts, onSpeak, onEdit, onDelete, onToggleFavorite, onToggleToReview, onTagClick, onRephrase }: SentenceCardProps) {
+export default function SentenceCard({ item, tts, onSpeak, onEdit, onDelete, onToggleFavorite, onToggleToReview, onRephrase }: SentenceCardProps) {
+  const { t } = useI18n()
   const favorite = item.favorite ?? false
   const toReview = item.toReview ?? false
-  const tags = visibleTags(item.tags)
   const handleFav = () => onToggleFavorite(item.id)
   const handleReview = () => onToggleToReview(item.id)
 
@@ -39,9 +38,9 @@ export default function SentenceCard({ item, tts, onSpeak, onEdit, onDelete, onT
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(item.sentence)
-      toast("คัดลอกประโยคแล้ว")
+      toast(t("toasts.copySentence"))
     } catch {
-      toast("คัดลอกไม่สำเร็จ", { tone: "error" })
+      toast(t("toasts.copyFail"), { tone: "error" })
     }
   }
 
@@ -58,20 +57,6 @@ export default function SentenceCard({ item, tts, onSpeak, onEdit, onDelete, onT
             {item.reading && (
               <p className="font-display text-sm text-muted-foreground italic">{item.reading}</p>
             )}
-            {tags.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {tags.map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => onTagClick?.(t)}
-                    className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground hover:bg-muted/70 transition-colors"
-                  >
-                    #{t}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
           <div className="flex items-center gap-1 justify-end flex-wrap md:items-start md:flex-nowrap shrink-0">
             {/* คั่นหน้าเพื่อทบทวน */}
@@ -79,7 +64,7 @@ export default function SentenceCard({ item, tts, onSpeak, onEdit, onDelete, onT
               size="icon"
               variant="ghost"
               className="relative h-8 w-8 rounded-full shrink-0"
-              aria-label={toReview ? "เอาออกจากคำที่จะทบทวน" : "ส่งไปคำที่จะทบทวน"}
+              aria-label={toReview ? t("cards.removeReviewAria") : t("cards.addReviewAria")}
               aria-pressed={toReview}
               onClick={handleReview}
             >
@@ -90,7 +75,7 @@ export default function SentenceCard({ item, tts, onSpeak, onEdit, onDelete, onT
               size="icon"
               variant="ghost"
               className="relative h-8 w-8 rounded-full shrink-0"
-              aria-label={favorite ? "เอาออกจากรายการโปรด" : "ตั้งเป็นรายการโปรด"}
+              aria-label={favorite ? t("cards.removeFavAria") : t("cards.addFavAria")}
               aria-pressed={favorite}
               onClick={handleFav}
             >
@@ -100,8 +85,8 @@ export default function SentenceCard({ item, tts, onSpeak, onEdit, onDelete, onT
               size="icon"
               variant="ghost"
               className="h-8 w-8 rounded-full shrink-0"
-              title="อ่านออกเสียง (กดค้าง = ช้า 0.7×)"
-              aria-label={`อ่านออกเสียง: ${item.sentence}`}
+              title={t("cards.speakTitle", { rate: SLOW_SPEAK_RATE })}
+              aria-label={t("cards.speakAria", { text: item.sentence })}
               onClick={() => { if (!lp.didLongPress()) onSpeak(item.sentence) }}
               onPointerDown={lp.onPointerDown}
               onPointerUp={lp.onPointerUp}
@@ -119,7 +104,7 @@ export default function SentenceCard({ item, tts, onSpeak, onEdit, onDelete, onT
                     size="icon"
                     variant="ghost"
                     className="h-8 w-8 rounded-full shrink-0"
-                    aria-label="ตัวเลือกเพิ่มเติม"
+                    aria-label={t("cards.moreAria")}
                   />
                 }
               >
@@ -127,21 +112,21 @@ export default function SentenceCard({ item, tts, onSpeak, onEdit, onDelete, onT
               </MenuTrigger>
               <MenuContent>
                 <MenuItem onClick={copy} className="text-muted-foreground">
-                  <Copy className="h-4 w-4" /> คัดลอก
+                  <Copy className="h-4 w-4" /> {t("cards.copy")}
                 </MenuItem>
                 {onRephrase && (
                   <MenuItem onClick={() => onRephrase(item)} className="text-muted-foreground">
-                    <Shuffle className="h-4 w-4" /> พูดอีกแบบ
+                    <Shuffle className="h-4 w-4" /> {t("cards.rephrase")}
                   </MenuItem>
                 )}
                 <MenuItem onClick={() => onEdit(item)} className="text-muted-foreground">
-                  <Pencil className="h-4 w-4" /> แก้ไข
+                  <Pencil className="h-4 w-4" /> {t("cards.edit")}
                 </MenuItem>
                 <MenuItem
                   onClick={() => onDelete(item.id)}
                   className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                 >
-                  <Trash2 className="h-4 w-4" /> ลบ
+                  <Trash2 className="h-4 w-4" /> {t("cards.delete")}
                 </MenuItem>
               </MenuContent>
             </Menu>

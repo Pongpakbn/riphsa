@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from "react"
 import { Moon, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useI18n } from "@/components/I18nProvider"
 
 const STORAGE_KEY = "riphsa:theme"
 const EVENT = "riphsa:theme-change"
@@ -31,6 +32,7 @@ function subscribe(onChange: () => void) {
 
 export default function ThemeToggle() {
   const theme = useSyncExternalStore(subscribe, getTheme, getServerTheme)
+  const { t } = useI18n()
 
   const toggle = () => {
     const next: Theme = theme === "dark" ? "light" : "dark"
@@ -49,7 +51,7 @@ export default function ThemeToggle() {
       variant="ghost"
       size="icon"
       className="h-9 w-9 rounded-full text-zinc-300 hover:bg-white/10 hover:text-white"
-      aria-label="สลับธีมสว่าง/มืด"
+      aria-label={t("themeToggle.aria")}
       onClick={toggle}
     >
       {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}

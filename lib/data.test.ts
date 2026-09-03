@@ -4,6 +4,9 @@ import {
   normalizeVocab,
   normalizeLangData,
   uid,
+  isDuplicateSentence,
+  isDuplicateVocab,
+  hasNormalizedWord,
 } from '@/lib/data'
 import type { Sentence, Vocab } from '@/lib/types'
 
@@ -84,5 +87,56 @@ describe('uid', () => {
   it('คืน string ที่ไม่ว่าง', () => {
     expect(typeof uid()).toBe('string')
     expect(uid().length).toBeGreaterThan(0)
+  })
+})
+
+describe('isDuplicateSentence / isDuplicateVocab (กันบันทึกซ้ำ)', () => {
+  const sentences: Sentence[] = [
+    { ...baseSentence, id: '1', sentence: 'Hello there!' },
+    { ...baseSentence, id: '2', sentence: 'Good morning' },
+  ]
+  const vocab: Vocab[] = [
+    { ...baseVocab, id: '1', word: 'coffee' },
+    { ...baseVocab, id: '2', word: 'tea' },
+  ]
+
+  it('ซ้ำเป๊ะ → ซ้ำ', () => {
+    expect(isDuplicateSentence({ ...baseSentence, id: '9', sentence: 'Good morning' }, sentences)).toBe(true)
+    expect(isDuplicateVocab({ ...baseVocab, id: '9', word: 'coffee' }, vocab)).toBe(true)
+  })
+
+  it('เทียบแบบ normalized — ต่างตัวพิมพ์/วรรคตอนก็ถือว่าซ้ำ', () => {
+    expect(isDuplicateSentence({ ...baseSentence, id: '9', sentence: 'hello there' }, sentences)).toBe(true)
+    expect(isDuplicateVocab({ ...baseVocab, id: '9', word: 'Coffee' }, vocab)).toBe(true)
+  })
+
+  it('ของใหม่ → ไม่ซ้ำ', () => {
+    expect(isDuplicateSentence({ ...baseSentence, id: '9', sentence: 'Good evening' }, sentences)).toBe(false)
+    expect(isDuplicateVocab({ ...baseVocab, id: '9', word: 'milk' }, vocab)).toBe(false)
+  })
+
+  it('โหมดแก้ (id เดิม) → ตัวเองไม่นับเป็นซ้ำ', () => {
+    expect(isDuplicateSentence({ ...baseSentence, id: '1', sentence: 'HELLO THERE!!' }, sentences)).toBe(false)
+    expect(isDuplicateVocab({ ...baseVocab, id: '1', word: 'COFFEE' }, vocab)).toBe(false)
+  })
+})
+
+describe('hasNormalizedWord (guard ซ้ำแบบเบา — ใช้กับ {id, word} เท่านั้น)', () => {
+  const rows = [
+    { id: '1', word: 'coffee' },
+    { id: '2', word: 'tea' },
+  ]
+
+  it('ต่างตัวพิมพ์/วรรคตอน → ถือว่ามีแล้ว', () => {
+    expect(hasNormalizedWord('Coffee!', rows)).toBe(true)
+  })
+
+  it('ไม่มีคำนี้ → false', () => {
+    expect(hasNormalizedWord('milk', rows)).toBe(false)
+  })
+
+  it('excludeId ข้ามรายการตัวเอง', () => {
+    expect(hasNormalizedWord('COFFEE', rows, '1')).toBe(false)
+    expect(hasNormalizedWord('COFFEE', rows, '2')).toBe(true)
   })
 })

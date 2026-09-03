@@ -10,6 +10,7 @@ import { Volume2, ChevronLeft, ChevronRight, Eye, RotateCcw, GraduationCap, Star
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import SpeakButton, { SpeakResultContext, speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/SpeakButton"
+import { useI18n } from "@/components/I18nProvider"
 import { SLOW_SPEAK_RATE } from "@/lib/use-long-press"
 import { cn } from "@/lib/utils"
 import type { Sentence, Vocab } from "@/lib/types"
@@ -58,6 +59,7 @@ function buildDeck(sentences: Sentence[], vocab: Vocab[], scope: Scope): ReviewC
 }
 
 export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sentences, vocab, onSpeak }: ReviewDialogProps) {
+  const { t } = useI18n()
   const [phase, setPhase] = useState<Phase>("setup")
   const [scope, setScope] = useState<Scope>("all")
   const [deck, setDeck] = useState<ReviewCard[]>([])
@@ -73,9 +75,9 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
   const available = scope === "favorites" ? totalFav : scope === "review" ? totalReview : totalAll
 
   const scopeOptions: { id: Scope; label: string; icon: typeof Star; count: number; emptyHint: string }[] = [
-    { id: "all", label: "ทั้งหมด", icon: GraduationCap, count: totalAll, emptyHint: "ยังไม่มีข้อมูลในคลังภาษานี้" },
-    { id: "favorites", label: "โปรด", icon: Star, count: totalFav, emptyHint: "ยังไม่มีรายการโปรด" },
-    { id: "review", label: "คั่นหน้า", icon: Bookmark, count: totalReview, emptyHint: "ยังไม่มีรายการที่คั่นหน้าไว้" },
+    { id: "all", label: t("review.scopeAll"), icon: GraduationCap, count: totalAll, emptyHint: t("review.emptyAll") },
+    { id: "favorites", label: t("review.scopeFavorites"), icon: Star, count: totalFav, emptyHint: t("review.emptyFavorites") },
+    { id: "review", label: t("review.scopeReview"), icon: Bookmark, count: totalReview, emptyHint: t("review.emptyReview") },
   ]
 
   const start = () => {
@@ -113,7 +115,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
 
   const card = deck[index]
   const progress = deck.length ? Math.round(((index + (revealed ? 1 : 0.5)) / deck.length) * 100) : 0
-  const speakMeta = speakResult ? speakScoreMeta(speakResult.score) : null
+  const speakMeta = speakResult ? speakScoreMeta(speakResult.score, t) : null
 
   return (
     <Dialog
@@ -129,10 +131,10 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-2">
               <GraduationCap className="h-5 w-5 text-primary" />
-              <DialogTitle className="text-lg font-bold">ทบทวน{langLabel ? ` ${langLabel}` : ""}</DialogTitle>
+              <DialogTitle className="text-lg font-bold">{t("review.titlePrefix")}{langLabel ? ` ${langLabel}` : ""}</DialogTitle>
             </div>
             <p className="text-sm text-muted-foreground -mt-2">
-              พลิกการ์ดจากคำแปล → ทายในใจ → เฉลยแล้วฝึกออกเสียง เลือกขอบเขตที่จะทบทวนได้
+              {t("review.intro")}
             </p>
 
             {/* ขอบเขต: ทั้งหมด / โปรด / คั่นหน้า (toReview) */}
@@ -162,20 +164,20 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
             <div className="grid grid-cols-2 gap-2 text-center">
               <div className="rounded-xl border border-border/60 p-3">
                 <p className="font-display text-3xl font-semibold tabular-nums">{sentences.length}</p>
-                <p className="text-xs text-muted-foreground">ประโยค</p>
+                <p className="text-xs text-muted-foreground">{t("review.statSentences")}</p>
               </div>
               <div className="rounded-xl border border-border/60 p-3">
                 <p className="font-display text-3xl font-semibold tabular-nums">{vocab.length}</p>
-                <p className="text-xs text-muted-foreground">คำศัพท์</p>
+                <p className="text-xs text-muted-foreground">{t("review.statVocab")}</p>
               </div>
             </div>
 
             <Button className="w-full rounded-xl" onClick={start} disabled={available === 0}>
-              เริ่มทบทวน ({available})
+              {t("review.start", { n: available })}
             </Button>
             {available === 0 && (
               <p className="text-xs text-center text-muted-foreground -mt-2">
-                {scopeOptions.find((o) => o.id === scope)?.emptyHint ?? "ยังไม่มีข้อมูลในคลังภาษานี้"}
+                {scopeOptions.find((o) => o.id === scope)?.emptyHint ?? t("review.emptyAll")}
               </p>
             )}
           </div>
@@ -185,7 +187,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
           <SpeakResultContext.Provider value={setSpeakResult}>
           <div className="flex flex-col gap-4">
             {/* ชื่อ dialog ต้องมีตลอดทุก phase — session ใช้แบบซ่อน (sr-only) กัน dialog ไร้ชื่อกลางรอบ */}
-            <DialogTitle className="sr-only">ทบทวน{langLabel ? ` ${langLabel}` : ""} — การ์ดที่ {index + 1} จาก {deck.length}</DialogTitle>
+            <DialogTitle className="sr-only">{t("review.sessionTitle", { lang: langLabel ? ` ${langLabel}` : "", n: index + 1, total: deck.length })}</DialogTitle>
 
             {/* ความคืบหน้า */}
             <div className="flex items-center gap-3">
@@ -193,7 +195,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
               <div
                 className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden"
                 role="progressbar"
-                aria-label="ความคืบหน้าการทบทวน"
+                aria-label={t("review.progressAria")}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={progress}
@@ -205,7 +207,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
             {/* การ์ด */}
             <div className="rounded-2xl border border-border/60 bg-muted/30 p-5 min-h-44 flex flex-col items-center justify-center text-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                {card.type === "sentence" ? "ประโยค" : "คำศัพท์"}
+                {card.type === "sentence" ? t("review.cardTypeSentence") : t("review.cardTypeVocab")}
               </span>
               <p className="text-lg md:text-xl font-bold text-foreground">{card.cue}</p>
               {revealed ? (
@@ -215,7 +217,7 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
                   {card.hint && <span className="text-[11px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded-md">{card.hint}</span>}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground mt-1">ทายในใจแล้วกดเฉลย</p>
+                <p className="text-xs text-muted-foreground mt-1">{t("review.guessHint")}</p>
               )}
             </div>
 
@@ -223,12 +225,12 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
             <div className="flex flex-col gap-2">
               {!revealed ? (
                 <Button variant="secondary" className="w-full rounded-xl" onClick={() => setRevealed(true)}>
-                  <Eye className="h-4 w-4" /> เฉลย
+                  <Eye className="h-4 w-4" /> {t("review.reveal")}
                 </Button>
               ) : (
                 <div className="flex gap-2 items-stretch">
                   <Button variant="outline" className="flex-1 rounded-xl" onClick={() => onSpeak(card.target)}>
-                    <Volume2 className="h-4 w-4" /> ฟังเสียง
+                    <Volume2 className="h-4 w-4" /> {t("common.listen")}
                   </Button>
                   {/* ฟังช้าแบบเห็นได้ — การ์ดใน list view มี gesture กดค้าง แต่ตรงนี้มีที่ให้ปุ่มจริง
                       (keyboard/touch เข้าถึงได้ ไม่ต้องรู้ gesture ลับ) */}
@@ -236,8 +238,8 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
                     variant="outline"
                     className="rounded-xl tabular-nums"
                     onClick={() => onSpeak(card.target, { rate: SLOW_SPEAK_RATE })}
-                    aria-label={`ฟังเสียงช้า ${SLOW_SPEAK_RATE} เท่า`}
-                    title={`ฟังเสียงช้า ${SLOW_SPEAK_RATE} เท่า`}
+                    aria-label={t("review.listenSlowAria", { rate: SLOW_SPEAK_RATE })}
+                    title={t("review.listenSlowAria", { rate: SLOW_SPEAK_RATE })}
                   >
                     {SLOW_SPEAK_RATE}×
                   </Button>
@@ -265,10 +267,10 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
             {/* ก่อนหน้า / ถัดไป */}
             <div className="flex gap-2">
               <Button variant="ghost" className="rounded-xl" onClick={goPrev} disabled={index === 0}>
-                <ChevronLeft className="h-4 w-4" /> ก่อนหน้า
+                <ChevronLeft className="h-4 w-4" /> {t("review.prev")}
               </Button>
               <Button className="flex-1 rounded-xl" onClick={goNext}>
-                {index + 1 >= deck.length ? "เสร็จสิ้น" : "ถัดไป"} <ChevronRight className="h-4 w-4" />
+                {index + 1 >= deck.length ? t("review.finish") : t("review.next")} <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -281,11 +283,11 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
               <GraduationCap className="h-7 w-7 text-(--lang-accent-ink)" />
             </div>
             <div>
-              <DialogTitle className="text-lg font-bold">ทบทวนครบแล้ว!</DialogTitle>
-              <p className="text-sm text-muted-foreground">ทบทวนไป {deck.length} รายการในภาษา{langLabel}</p>
+              <DialogTitle className="text-lg font-bold">{t("review.doneTitle")}</DialogTitle>
+              <p className="text-sm text-muted-foreground">{t("review.doneDesc", { n: deck.length, lang: langLabel ?? "" })}</p>
             </div>
             <Button variant="outline" className="w-full rounded-xl" onClick={reset}>
-              <RotateCcw className="h-4 w-4" /> ทบทวนอีกครั้ง
+              <RotateCcw className="h-4 w-4" /> {t("review.again")}
             </Button>
           </div>
         )}

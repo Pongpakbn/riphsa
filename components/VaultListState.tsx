@@ -6,6 +6,7 @@
 import { Languages } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import Flag from "@/components/Flag"
+import { useI18n } from "@/components/I18nProvider"
 
 type VaultListStateKind = "sentences" | "vocab"
 
@@ -28,11 +29,6 @@ type VaultListStateProps = {
   onFindTranslation?: () => void
 }
 
-const NOUN: Record<VaultListStateKind, string> = {
-  sentences: "ประโยค",
-  vocab: "คำศัพท์",
-}
-
 export default function VaultListState({
   kind,
   state,
@@ -47,15 +43,20 @@ export default function VaultListState({
   onAddFirst,
   onFindTranslation,
 }: VaultListStateProps) {
-  const noun = scope === "all" ? "" : NOUN[kind]
-  const addFirstLabel = scope === "all" ? "กดเพื่อเพิ่มรายการแรก" : `กดเพื่อเพิ่ม${NOUN[kind]}แรก`
+  const { t } = useI18n()
+  // คำนาม "ประโยค/คำศัพท์" ตามภาษา UI — scope "all" ไม่ผูกคำนาม (ข้อความพูดถึงทั้งคลัง)
+  const noun = scope === "all" ? undefined : t(kind === "sentences" ? "common.nounSentences" : "common.nounVocab")
 
   if (state === "load-failed") {
     return (
       <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-destructive/40 col-span-full">
-        <p className="text-sm text-muted-foreground">โหลดคลัง{noun}ภาษา {langLabel} ไม่สำเร็จ</p>
+        <p className="text-sm text-muted-foreground">
+          {scope === "all"
+            ? t("vault.loadFailedAll", { lang: langLabel })
+            : t("vault.loadFailedList", { kind: noun ?? "", lang: langLabel })}
+        </p>
         <button type="button" onClick={onRetry} className="mt-2 text-sm font-medium text-primary hover:underline">
-          ลองใหม่
+          {t("common.retry")}
         </button>
       </div>
     )
@@ -65,7 +66,9 @@ export default function VaultListState({
     return (
       <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
         <p className="text-sm text-muted-foreground animate-pulse">
-          {scope === "all" ? `กำลังโหลดคลังภาษา ${langLabel}...` : `กำลังโหลด${NOUN[kind]}${langLabel}...`}
+          {scope === "all"
+            ? t("vault.loadingAll", { lang: langLabel })
+            : t("vault.loadingList", { kind: noun ?? "", lang: langLabel })}
         </p>
       </div>
     )
@@ -75,14 +78,11 @@ export default function VaultListState({
     return (
       <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
         <p className="text-sm text-muted-foreground">
-          {scope === "all" ? (
-            <>ยังไม่มีรายการในคลังภาษา {langCc && <Flag cc={langCc} className="mx-0.5" />} {langLabel}</>
-          ) : (
-            <>ยังไม่มี{noun}ภาษา {langCc && <Flag cc={langCc} className="mx-0.5" />} {langLabel}</>
-          )}
+          {(scope === "all" ? t("vault.emptyAll") : t("vault.emptyList", { kind: noun ?? "" }))}{" "}
+          {langCc && <Flag cc={langCc} className="mx-0.5" />} {langLabel}
         </p>
         <button type="button" onClick={onAddFirst} className="mt-2 text-sm font-medium text-primary hover:underline">
-          {addFirstLabel}
+          {scope === "all" ? t("vault.addFirstAll") : t("vault.addFirstList", { kind: noun ?? "" })}
         </button>
       </div>
     )
@@ -92,11 +92,11 @@ export default function VaultListState({
   return (
     <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full space-y-4">
       <p className="text-sm text-muted-foreground text-center">
-        ไม่พบ{noun}ที่ตรงกับ “{query}”
+        {t("vault.noMatch", { kind: noun ?? "", query: query ?? "" })}
       </p>
       {suggestions && suggestions.length > 0 && (
         <div className="flex flex-wrap items-center justify-center gap-1.5">
-          <span className="text-xs text-muted-foreground">เหมือนว่าจะหมายถึง:</span>
+          <span className="text-xs text-muted-foreground">{t("vault.suggestLabel")}</span>
           {suggestions.map((s) => (
             <button
               key={s}
@@ -117,7 +117,7 @@ export default function VaultListState({
             className="rounded-xl gap-1.5"
             onClick={onFindTranslation}
           >
-            <Languages className="h-4 w-4 text-(--lang-accent)" /> หาคำแปลเลย
+            <Languages className="h-4 w-4 text-(--lang-accent)" /> {t("vault.findCta")}
           </Button>
         </div>
       )}

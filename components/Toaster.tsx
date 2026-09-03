@@ -10,6 +10,7 @@ import { useSyncExternalStore } from "react"
 import { Check, AlertTriangle, X } from "lucide-react"
 import { subscribe, getSnapshot, dismiss, type ToastItem } from "@/lib/toast"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/components/I18nProvider"
 
 export default function Toaster() {
   const items = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
@@ -27,6 +28,7 @@ export default function Toaster() {
 
 function ToastRow({ item }: { item: ToastItem }) {
   const isError = item.tone === "error"
+  const { t } = useI18n()
   return (
     <div
       className="animate-rise pointer-events-auto flex w-full max-w-sm items-center gap-2.5 overflow-hidden rounded-xl border border-border bg-card px-3 py-2.5 shadow-md"
@@ -52,7 +54,7 @@ function ToastRow({ item }: { item: ToastItem }) {
       <p className="min-w-0 flex-1 text-sm leading-snug text-foreground/90">{item.message}</p>
       <button
         type="button"
-        aria-label="ปิดข้อความ"
+        aria-label={t("common.closeToast")}
         onClick={() => dismiss(item.id)}
         className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
       >

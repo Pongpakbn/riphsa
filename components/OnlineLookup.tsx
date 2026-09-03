@@ -15,6 +15,7 @@ import { uid, nowISO } from "@/lib/data"
 import { canAutoRead, generateReading } from "@/lib/reading"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
+import { useI18n } from "@/components/I18nProvider"
 import type { Sentence, Vocab } from "@/lib/types"
 
 type Status = "loading" | "done" | "error"
@@ -46,6 +47,7 @@ type OnlineLookupProps = {
 }
 
 export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak, onSaveVocab, onSaveSentence }: OnlineLookupProps) {
+  const { t } = useI18n()
   const [status, setStatus] = useState<Status>(autoFetch ? "loading" : "done")
   const [result, setResult] = useState<LookupResult | null>(null)
   const [fromCache, setFromCache] = useState(false)
@@ -101,7 +103,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
       setCache((prev) => { const next = { ...prev }; delete next[cacheKey]; return next })
     }
     // budget guard — กันเผาโควต้า (นับเฉพาะครั้งที่แปลสำเร็จ ตอนท้าย)
-    const budget = checkAiBudget()
+    const budget = checkAiBudget(t)
     if (!budget.ok) {
       setErrorMsg(budget.message)
       setStatus("error")
@@ -206,12 +208,12 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
       onClick={onClick}
       disabled={saved(id)}
     >
-      {saved(id) ? <><Check className="h-3 w-3" /> บันทึกแล้ว</> : <><Plus className="h-3 w-3" /> {label}</>}
+      {saved(id) ? <><Check className="h-3 w-3" /> {t("common.saved")}</> : <><Plus className="h-3 w-3" /> {label}</>}
     </Button>
   )
 
   const ttsBtn = (text: string) => (
-    <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0" onClick={() => onSpeak(text)} aria-label="ฟังเสียง">
+    <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0" onClick={() => onSpeak(text)} aria-label={t("common.listen")}>
       <Volume2 className="h-3.5 w-3.5" />
     </Button>
   )
@@ -228,7 +230,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
         {ttsBtn(ex.text)}
       </div>
       <div className="mt-1.5 flex justify-end">
-        {saveBtn(`sense-${sIdx}-ex-${eIdx}`, () => saveExample(sIdx, eIdx), "บันทึกประโยค")}
+        {saveBtn(`sense-${sIdx}-ex-${eIdx}`, () => saveExample(sIdx, eIdx), t("lookup.saveSentence"))}
       </div>
     </div>
   )
@@ -245,7 +247,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
       {/* กำลังแปลคำใหม่ — ผลเก่ายังแสดง (จางลง) ข้างล่าง */}
       {status === "loading" && (
         <p aria-live="polite" className="text-xs text-muted-foreground flex items-center gap-1.5 self-end">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> กำลังแปล...
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("lookup.translating")}
         </p>
       )}
 
@@ -256,7 +258,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
             <AlertCircle className="h-3.5 w-3.5 shrink-0" /> {errorMsg}
           </p>
           <Button type="button" variant="outline" className="rounded-xl gap-1.5" onClick={handleLookup}>
-            <Languages className="h-4 w-4 text-(--lang-accent)" /> ลองแปลใหม่
+            <Languages className="h-4 w-4 text-(--lang-accent)" /> {t("lookup.retry")}
           </Button>
         </div>
       )}
@@ -269,7 +271,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
         >
           {fromCache && status === "done" && (
             <p className="text-[11px] text-muted-foreground flex items-center gap-1 self-end mb-2">
-              <Clock className="h-3 w-3" /> จากที่เคยแปล
+              <Clock className="h-3 w-3" /> {t("lookup.fromCache")}
             </p>
           )}
 
@@ -292,7 +294,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
               {ttsBtn(hero.translation)}
             </div>
             <div className="mt-3 flex justify-end">
-              {saveBtn("sense-0", () => saveSense(0), "บันทึกเป็นคำศัพท์")}
+              {saveBtn("sense-0", () => saveSense(0), t("common.saveAsVocab"))}
             </div>
           </div>
 
@@ -306,7 +308,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
                 className="flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${examplesOpen ? "rotate-180" : ""}`} />
-                ประโยคตัวอย่าง ({hero.examples.length})
+                {t("lookup.examples", { n: hero.examples.length })}
               </button>
               {examplesOpen && (
                 <div className="mt-2 flex flex-col gap-2">
@@ -328,7 +330,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
                 className="flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${othersOpen ? "rotate-180" : ""}`} />
-                ความหมายอื่น ({otherSenses.length})
+                {t("lookup.otherSenses", { n: otherSenses.length })}
               </button>
               {othersOpen && (
                 <div className="mt-2 flex flex-col gap-2">
@@ -353,7 +355,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
                           {ttsBtn(sense.translation)}
                         </div>
                         <div className="mt-2 flex justify-end">
-                          {saveBtn(`sense-${sIdx}`, () => saveSense(sIdx), "บันทึกเป็นคำศัพท์")}
+                          {saveBtn(`sense-${sIdx}`, () => saveSense(sIdx), t("common.saveAsVocab"))}
                         </div>
                         {sense.examples.length > 0 && (
                           <div className="mt-2 flex flex-col gap-2">
@@ -372,16 +374,16 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
         </div>
       ) : status === "loading" ? (
         <p className="text-sm text-muted-foreground flex items-center justify-center gap-2 py-6">
-          <Loader2 className="h-4 w-4 animate-spin" /> กำลังแปล... <span className="text-[11px]">ใช้เวลาประมาณ 1–3 วินาที</span>
+          <Loader2 className="h-4 w-4 animate-spin" /> {t("lookup.translating")} <span className="text-[11px]">{t("lookup.translatingTimeHint")}</span>
         </p>
       ) : status === "done" ? (
         // done แต่ senses ว่าง (coerceResult กรองทิ้งหมด) — เดิม render null เปล่าๆ เงียบๆ
         <div className="flex flex-col items-center gap-2 py-4">
           <p className="text-sm text-muted-foreground text-center">
-            ไม่พบคำแปล — ลองพิมพ์ใหม่ หรือสลับโหมด คำ/ประโยค ด้วย chip ด้านบน
+            {t("lookup.noResults")}
           </p>
           <Button type="button" variant="outline" className="rounded-xl gap-1.5" onClick={handleLookup}>
-            <Languages className="h-4 w-4 text-(--lang-accent)" /> ลองแปลใหม่
+            <Languages className="h-4 w-4 text-(--lang-accent)" /> {t("lookup.retry")}
           </Button>
         </div>
       ) : null}

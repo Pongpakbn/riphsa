@@ -1,0 +1,143 @@
+import { describe, it, expect } from 'vitest'
+import {
+  PAGE_SIZE,
+  SORT_MODES,
+  applySort,
+  passesFilters,
+  filterVaultList,
+  paginate,
+  SENTENCE_SORT_KEYS,
+  type VaultFilters,
+} from '@/lib/vault-query'
+import type { Sentence } from '@/lib/types'
+
+const NO_FILTERS: VaultFilters = { q: '', onlyFavorite: false, onlyToReview: false, activeTag: null }
+
+const s = (over: Partial<Sentence>): Sentence => ({
+  id: 'x', sentence: '', thai: '', note: '', category: 'daily', ...over,
+})
+
+describe('SORT_MODES / applySort', () => {
+  const items = [
+    s({ id: '1', sentence: 'banana', thai: 'กล้วย', createdAt: '2024-01-03T00:00:00.000Z' }),
+    s({ id: '2', sentence: 'Apple', thai: 'แอปเปิล', createdAt: '2024-01-01T00:00:00.000Z' }),
+    s({ id: '3', sentence: 'cherry', thai: 'เชอร์รี่', createdAt: '2024-01-02T00:00:00.000Z' }),
+  ]
+
+  it('newest = ใหม่สุดก่อน (createdAt desc)', () => {
+    expect(applySort(items, 'newest', SENTENCE_SORT_KEYS).map((x) => x.id)).toEqual(['1', '3', '2'])
+  })
+
+  it('oldest = เก่าสุดก่อน', () => {
+    expect(applySort(items, 'oldest', SENTENCE_SORT_KEYS).map((x) => x.id)).toEqual(['2', '3', '1'])
+  })
+
+  it('az เรียงตามตัวอักษรไม่สนตัวพิมพ์ใหญ่-เล็ก (sensitivity base)', () => {
+    expect(applySort(items, 'az', SENTENCE_SORT_KEYS).map((x) => x.id)).toEqual(['2', '1', '3'])
+  })
+
+  it('thai เรียงตามพจนานุกรม (สระหน้า เ/แ ย้ายไปเทียบพยัญชนะถัดไป: ก < ช < อ)', () => {
+    expect(applySort(items, 'thai', SENTENCE_SORT_KEYS).map((x) => x.id)).toEqual(['1', '3', '2'])
+  })
+
+  it('เรียงแบบ numeric — a2 มาก่อน a10', () => {
+    const nums = [
+      s({ id: '1', sentence: 'a10' }),
+      s({ id: '2', sentence: 'a2' }),
+    ]
+    expect(applySort(nums, 'az', SENTENCE_SORT_KEYS).map((x) => x.id)).toEqual(['2', '1'])
+  })
+
+  it('คืน array ใหม่ ไม่แก้ของเดิม', () => {
+    const arr = [s({ id: '1', sentence: 'b' }), s({ id: '2', sentence: 'a' })]
+    applySort(arr, 'az', SENTENCE_SORT_KEYS)
+    expect(arr.map((x) => x.id)).toEqual(['1', '2'])
+  })
+
+  it('SORT_MODES ครบ 4 โหมด (guard ค่าจาก Select)', () => {
+    expect(SORT_MODES).toEqual(['newest', 'oldest', 'az', 'thai'])
+  })
+})
+
+describe('passesFilters', () => {
+  const opts = { haystack: 'hello there\nสวัสดี', fav: true, toReview: false, tags: ['movie-quote'] }
+
+  it('ไม่มีตัวกรอง → ผ่านทุกอย่าง', () => {
+    expect(passesFilters(opts, NO_FILTERS)).toBe(true)
+  })
+
+  it('q ต้องอยู่ใน haystack (ค้นข้าม field ได้เพราะ haystack ต่อกันแล้ว)', () => {
+    expect(passesFilters(opts, { ...NO_FILTERS, q: 'hello' })).toBe(true)
+    expect(passesFilters(opts, { ...NO_FILTERS, q: 'สวัสดี' })).toBe(true)
+    expect(passesFilters(opts, { ...NO_FILTERS, q: 'goodbye' })).toBe(false)
+  })
+
+  it('onlyFavorite / onlyToReview', () => {
+    expect(passesFilters(opts, { ...NO_FILTERS, onlyFavorite: true })).toBe(true)
+    expect(passesFilters(opts, { ...NO_FILTERS, onlyToReview: true })).toBe(false)
+  })
+
+  it('activeTag ต้องมีใน tags', () => {
+    expect(passesFilters(opts, { ...NO_FILTERS, activeTag: 'movie-quote' })).toBe(true)
+    expect(passesFilters(opts, { ...NO_FILTERS, activeTag: 'reading' })).toBe(false)
+  })
+})
+
+describe('filterVaultList', () => {
+  const items = [
+    s({ id: '1', sentence: 'Hello there', thai: 'สวัสดี', tags: ['movie-quote'], favorite: true }),
+    s({ id: '2', sentence: 'Good morning', thai: 'อรุณสวัสดิ์', tags: [] }),
+    s({ id: '3', sentence: 'Good night', thai: 'ราตรีสวัสดิ์', tags: ['daily'] }),
+  ]
+  // haystack เลียนแบบดัชนีจริง: normalize แล้วต่อกัน อาจ undefined ถ้าไม่มีในดัชนี
+  const sel = {
+    id: (t: Sentence) => t.id,
+    haystack: (t: Sentence) => (t.id === '2' ? undefined : `${t.sentence}\n${t.thai}`.toLowerCase()),
+    fav: (t: Sentence) => t.favorite ?? false,
+    toReview: (t: Sentence) => t.toReview ?? false,
+    tags: (t: Sentence) => t.tags ?? [],
+  }
+
+  it('กรองด้วย q + เรียงต่อในก้าวเดียว (รายการที่ไม่มีในดัชนี → haystack ว่าง → ไม่ match q)', () => {
+    const out = filterVaultList(items, sel, { ...NO_FILTERS, q: 'good' }, 'az', SENTENCE_SORT_KEYS)
+    expect(out.map((t) => t.id)).toEqual(['3'])
+  })
+
+  it('กรองตามแท็ก + favorite พร้อมกันได้', () => {
+    const out = filterVaultList(items, sel, { ...NO_FILTERS, onlyFavorite: true, activeTag: 'movie-quote' }, 'newest', SENTENCE_SORT_KEYS)
+    expect(out.map((t) => t.id)).toEqual(['1'])
+  })
+})
+
+describe('paginate', () => {
+  const items = Array.from({ length: PAGE_SIZE * 2 + 3 }, (_, i) => i) // 19 รายการ = 3 หน้า
+
+  it('แบ่งตาม PAGE_SIZE และหน้าสุดท้ายเป็นเศษ', () => {
+    expect(paginate(items, 1).slice).toHaveLength(PAGE_SIZE)
+    expect(paginate(items, 3).slice).toHaveLength(3)
+    expect(paginate(items, 1).pageCount).toBe(3)
+  })
+
+  it('clamp เลขหน้าที่เกินจริง (กรองแล้วหน้าหาย → กลับหน้าสุดท้าย)', () => {
+    const p = paginate(items.slice(0, 3), 5) // เหลือ 3 รายการ = 1 หน้า แต่ยืนหน้า 5 อยู่
+    expect(p.current).toBe(1)
+    expect(p.slice).toHaveLength(3)
+  })
+
+  it('คลังว่างก็ยังมีหน้า 1 (pageCount ต่ำสุด = 1)', () => {
+    expect(paginate([], 1)).toEqual({ pageCount: 1, current: 1, slice: [] })
+  })
+
+  it('หน้า 0 / ติดลบ / NaN / Infinity → กลับหน้า 1 (เดิม clamp แค่ขอบบน จะ slice ออกมาเป็นหน้าเปล่า)', () => {
+    for (const bad of [0, -3, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const p = paginate(items, bad)
+      expect(p.current).toBe(1)
+      expect(p.slice).toEqual(items.slice(0, PAGE_SIZE))
+    }
+  })
+
+  it('ทศนิยมปัดทิ้ง (2.9 = หน้า 2)', () => {
+    expect(paginate(items, 2.9).current).toBe(2)
+    expect(paginate(items, 2.9).slice).toEqual(paginate(items, 2).slice)
+  })
+})

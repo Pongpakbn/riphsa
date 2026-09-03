@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from 'react'
+import { useI18n } from "@/components/I18nProvider"
 
 // หน้าที่จะแสดงใน pager: รวมหน้าแรก/หน้าสุดท้าย และ current ± span — ใส่ … ตรงช่องว่างระหว่างหน้าที่ตัดออก
 function pageWindow(current: number, total: number, span = 2): (number | '…')[] {
@@ -23,6 +24,7 @@ export default function Pagination({ current, pageCount, onPageChange }: {
   pageCount: number
   onPageChange: (p: number) => void
 }) {
+  const { t } = useI18n()
   const [draft, setDraft] = useState(String(current))
   // sync เลขในช่องเมื่อหน้าเปลี่ยนจากข้างนอก (เช่น reset ตอนกรอง หรือ กดปุ่มเลขอื่น)
   // ปรับตอน render (เทียบค่า current กับรอบก่อนหน้า) แทน effect — หลีก setState-in-effect/cascading render
@@ -58,7 +60,7 @@ export default function Pagination({ current, pageCount, onPageChange }: {
             onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, ''))}
             onBlur={commit}
             onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-            aria-label="หน้าปัจจุบัน — พิมพ์เลขหน้าแล้วกด Enter เพื่อกระโดด"
+            aria-label={t("pagination.inputAria")}
             className="h-8 w-9 text-center rounded-md border border-primary/60 bg-primary/5 text-xs font-semibold text-foreground tabular-nums focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
           />
         ) : (

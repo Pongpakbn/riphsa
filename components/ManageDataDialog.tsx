@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { exportAllCorpus, importCorpus } from "@/lib/db/actions"
 import { toast } from "@/lib/toast"
+import { useI18n } from "@/components/I18nProvider"
 import type { ExportFile } from "@/lib/data"
 
 type ManageDataDialogProps = {
@@ -20,6 +21,7 @@ type ManageDataDialogProps = {
 }
 
 export default function ManageDataDialog({ open, onOpenChange, onImported }: ManageDataDialogProps) {
+  const { t } = useI18n()
   const [busy, setBusy] = useState<'export' | 'import' | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -37,9 +39,9 @@ export default function ManageDataDialog({ open, onOpenChange, onImported }: Man
       a.click()
       a.remove()
       URL.revokeObjectURL(url)
-      toast("ส่งออกข้อมูลแล้ว")
+      toast(t("toasts.exported"))
     } catch {
-      toast("ส่งออกไม่สำเร็จ", { tone: "error" })
+      toast(t("toasts.exportFailed"), { tone: "error" })
     } finally {
       setBusy(null)
     }
@@ -56,13 +58,13 @@ export default function ManageDataDialog({ open, onOpenChange, onImported }: Man
         throw new Error('shape')
       }
       const res = await importCorpus(parsed.data)
-      toast(`นำเข้าแล้ว: ${res.sentences} ประโยค, ${res.vocab} คำ (${res.langs} ภาษา)`)
+      toast(t("toasts.imported", { sentences: res.sentences, vocab: res.vocab, langs: res.langs }))
       // แถวที่ข้อมูลไม่ถูกต้องจนต้องข้าม — บอกให้รู้ ไม่ใช่หายเงียบๆ
-      if (res.skipped > 0) toast(`ข้ามไป ${res.skipped} รายการที่ข้อมูลไม่ถูกต้อง`, { tone: "error" })
+      if (res.skipped > 0) toast(t("toasts.importSkipped", { n: res.skipped }), { tone: "error" })
       onImported?.()
       onOpenChange(false)
     } catch {
-      toast("ไฟล์ไม่ถูกต้อง หรือนำเข้าไม่สำเร็จ", { tone: "error" })
+      toast(t("toasts.importFailed"), { tone: "error" })
     } finally {
       setBusy(null)
       if (fileRef.current) fileRef.current.value = ''
@@ -75,24 +77,24 @@ export default function ManageDataDialog({ open, onOpenChange, onImported }: Man
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2 pr-12">
             <Database className="h-5 w-5 text-primary" />
-            <DialogTitle className="text-lg font-bold">จัดการข้อมูล</DialogTitle>
+            <DialogTitle className="text-lg font-bold">{t("manageData.title")}</DialogTitle>
           </div>
-          <p className="text-sm text-muted-foreground -mt-2">สำรองหรือย้ายคลังคำ/ประโยคเป็นไฟล์ JSON</p>
+          <p className="text-sm text-muted-foreground -mt-2">{t("manageData.desc")}</p>
 
           <div className="flex flex-col gap-2">
             <Button variant="outline" className="rounded-xl justify-start gap-2" onClick={doExport} disabled={!!busy}>
               {busy === 'export' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-              ส่งออก (ดาวน์โหลด JSON)
+              {t("manageData.export")}
             </Button>
             <Button variant="outline" className="rounded-xl justify-start gap-2" onClick={() => fileRef.current?.click()} disabled={!!busy}>
               {busy === 'import' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              นำเข้า (เพิ่ม/อัปเดตจาก JSON)
+              {t("manageData.import")}
             </Button>
             <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
           </div>
 
           <p className="text-[11px] text-muted-foreground leading-relaxed">
-            นำเข้าจะ <b>เพิ่ม/อัปเดต</b> รายการที่ตรงกัน (ไม่ลบของเดิม) ใช้ไฟล์จากการส่งออกของแอปนี้ หรือตามรูปแบบใน <code>scripts/data/riphsa-import-template.json</code>
+            {t("manageData.notePrefix")}<b>{t("manageData.noteMerge")}</b>{t("manageData.noteSuffix")}<code>scripts/data/riphsa-import-template.json</code>
           </p>
         </div>
       </DialogContent>

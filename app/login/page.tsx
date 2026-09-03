@@ -4,6 +4,7 @@
 
 import { login } from './actions'
 import { Lock } from 'lucide-react'
+import { getT } from '@/lib/i18n/server'
 
 export default async function LoginPage({
   searchParams,
@@ -11,6 +12,7 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string; from?: string }>
 }) {
   const { error, from } = await searchParams
+  const { t } = await getT()
 
   return (
     <div className="relative overflow-hidden min-h-screen bg-background text-foreground flex items-center justify-center p-4">
@@ -22,7 +24,7 @@ export default async function LoginPage({
         <div className="animate-rise flex flex-col items-center gap-3 mb-8">
           <h1 className="font-display text-4xl font-bold tracking-tight text-foreground leading-none">riphsa</h1>
           <div aria-hidden className="h-px w-10 bg-foreground/25" />
-          <p className="text-[11px] uppercase tracking-[0.26em] text-muted-foreground/70">จดจำ ทบทวน ฝึกออกเสียง</p>
+          <p className="text-[11px] uppercase tracking-[0.26em] text-muted-foreground/70">{t('login.tagline')}</p>
         </div>
 
         <form
@@ -34,7 +36,7 @@ export default async function LoginPage({
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="password" className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-              <Lock className="w-3 h-3" /> รหัสผ่าน
+              <Lock className="w-3 h-3" /> {t('login.password')}
             </label>
             <input
               id="password"
@@ -48,16 +50,16 @@ export default async function LoginPage({
           </div>
 
           {error === 'cooldown' ? (
-            <p className="text-xs text-destructive text-center">พยายามเข้าสู่ระบบผิดหลายครั้ง — รอสักครู่แล้วลองอีกครั้ง</p>
+            <p className="text-xs text-destructive text-center">{t('login.errorCooldown')}</p>
           ) : error ? (
-            <p className="text-xs text-destructive text-center">รหัสผ่านไม่ถูกต้อง</p>
+            <p className="text-xs text-destructive text-center">{t('login.errorInvalid')}</p>
           ) : null}
 
           <button
             type="submit"
             className="h-11 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity"
           >
-            เข้าสู่ระบบ
+            {t('login.submit')}
           </button>
         </form>
       </div>

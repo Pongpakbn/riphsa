@@ -6,16 +6,18 @@
 // - /_next/static/** และ .svg → cache-first (asset เป็น content-hash = cache ยาวได้,
 //   รวม woff2 ของ next/font ที่เสิร์ฟ same-origin → ออฟไลน์ก็ยังได้ฟอนต์จริง)
 // - navigation → network-first มี timeout 4 วิ (กัน lie-fi: ต่อ wifi ไว้แต่เน็ตไม่ออก)
-//   → fallback ไป "/" ที่เก็บไว้ล่าสุด (embed คลังใน RSC payload) → fallback /offline
+//   → fallback ไปหน้าเดียวกันที่เก็บไว้ล่าสุด ("/" มีคลัง embed ใน RSC, "/article" เป็น shell บทความ
+//   ที่จะไปดึงเนื้อหาจาก localStorage cache ของ ArticleReader) → fallback "/" → fallback /offline
 // - ไม่แตะ: non-GET (Server Action), cross-origin, /login
 //
 // invalidate ตอน deploy: next.config.ts เสิร์ฟไฟล์นี้ด้วย no-store → browser revalidate
 // ทุก navigation; เปลี่ยน logic = bump VERSION → activate ลบ cache ทุกก้อนที่ไม่ตรง prefix
 //
 // ความเป็นส่วนตัว: cache "/" เก็บ RSC payload ที่มีคลังของเราใน Cache Storage ของอุปกรณ์นี้
-// (same-origin) — โอเคสำหรับแอป single-user บนเครื่องตัวเอง
+// (same-origin) — โอเคสำหรับแอป single-user บนเครื่องตัวเอง / ส่วน "/article" เป็น shell เปล่า
+// (ข้อมูลบทความมาจาก action ไม่ได้ฝังในหน้า — เนื้อหา offline อยู่ใน localStorage ที่ logout ลบให้)
 
-const VERSION = 'riphsa-v4'
+const VERSION = 'riphsa-v5'
 const STATIC = `${VERSION}-static` // /_next/static/** + icons — cache-first (prod) / network-first (dev)
 const PAGES = `${VERSION}-pages` // "/" ที่ดีที่สุดล่าสุด — fallback ตอน offline
 const PRECACHE = `${VERSION}-precache` // /offline + icons — ใส่ตอน install
@@ -92,17 +94,19 @@ async function networkFirstNavigation(req) {
   // abort จริงตอน timeout — ไม่ปล่อย fetch วิ่งต่อในเบื้องหลัง (response ที่มาช้ากว่า timeout ไม่มีค่าใช้แล้ว)
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), NAV_TIMEOUT_MS)
+  const path = new URL(req.url).pathname
   try {
     const res = await fetch(req, { signal: ctrl.signal })
-    // เก็บ "/" ฉบับล่าสุดที่โหลดสำเร็จไว้เป็น fallback ตอน offline (มีคลัง embed มาด้วย)
-    if (res.ok && new URL(req.url).pathname === '/') {
+    // เก็บหน้าที่ต้อง fallback ตอน offline: "/" (มีคลัง embed มาด้วย) และ "/article" (shell —
+    // เนื้อหาบทความจะมาจาก localStorage cache ของ ArticleReader ไม่ใช่จากหน้านี้)
+    if (res.ok && (path === '/' || path === '/article')) {
       const cache = await caches.open(PAGES)
-      await cache.put('/', res.clone())
+      await cache.put(path, res.clone())
     }
     return res
   } catch {
     const pages = await caches.open(PAGES)
-    const hit = await pages.match('/')
+    const hit = (await pages.match(path)) ?? (await pages.match('/'))
     if (hit) return hit
     const pre = await caches.open(PRECACHE)
     return (await pre.match('/offline')) ?? Response.error()

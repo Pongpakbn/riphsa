@@ -4,6 +4,7 @@
 // ส่วนที่แตะ server จริง (auth/budget/DB/Gemini) อยู่ที่ lib/article-actions.ts
 
 import type { Article, ArticleKeyVocab } from '@/lib/types'
+import type { TKey } from '@/lib/i18n'
 import { clamp } from '@/lib/gemini-client'
 
 // ---- ค่าคงที่ ----
@@ -25,17 +26,21 @@ export function todayBangkok(now: Date = new Date()): string {
 // ---- หมุนประเภท/หัวข้อตามวันที่ (deterministic — วันเดียวกันได้ประเภทเดิมเสมอ) ----
 
 export const ARTICLE_TYPES = [
-  { id: 'news', label: 'ข่าวสั้น', hint: 'a short news-style report about a fictional but realistic everyday event' },
-  { id: 'story', label: 'เรื่องสั้น', hint: 'a short story with a small beginning-middle-end arc about ordinary people' },
-  { id: 'dialogue', label: 'บทสนทนา', hint: 'an interview or friendly conversation between two named speakers, written as "Name: ..." turns' },
-  { id: 'howto', label: 'วิธีทำ', hint: 'a practical how-to guide with simple numbered advice' },
+  { id: 'news', hint: 'a short news-style report about a fictional but realistic everyday event' },
+  { id: 'story', hint: 'a short story with a small beginning-middle-end arc about ordinary people' },
+  { id: 'dialogue', hint: 'an interview or friendly conversation between two named speakers, written as "Name: ..." turns' },
+  { id: 'howto', hint: 'a practical how-to guide with simple numbered advice' },
 ] as const
 
 export type ArticleTypeInfo = (typeof ARTICLE_TYPES)[number]
 
-export const ARTICLE_TYPE_BY_ID: Record<string, { label: string }> = Object.fromEntries(
-  ARTICLE_TYPES.map((t) => [t.id, { label: t.label }]),
-)
+// map id → คีย์ป้ายใน dictionary (article.type*) — ให้ UI แปลตามภาษาที่เลือก (เดิม label ฝังไทยล้วนตายตัว)
+export const ARTICLE_TYPE_LABEL_KEY: Record<string, TKey> = {
+  news: 'article.typeNews',
+  story: 'article.typeStory',
+  dialogue: 'article.typeDialogue',
+  howto: 'article.typeHowto',
+}
 
 // หมุนตามวันในสัปดาห์ (0=อาทิตย์) — สัปดาห์ละ 4 ประเภท วนซ้ำทุก 4 วัน
 export function articleTypeForDate(date: string): ArticleTypeInfo {

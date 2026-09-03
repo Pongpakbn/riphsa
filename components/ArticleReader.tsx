@@ -3,7 +3,8 @@
 // หน้าอ่านบทความรายวัน — ย้ายมาจาก ArticleDialog (เดิมเปิดเป็น dialog บนหน้าหลัก)
 // แยกเป็นหน้าเพื่อ: พื้นที่อ่านเต็มจอ + ความหมายคำเปิดเป็น dialog กลางจอได้โดยไม่มี dialog ซ้อน
 // แตะคำ → ดูความหมาย (keyVocab ของเรื่อง = ฟรีจาก DB, คำอื่น = defineWord + cache) → บันทึกเป็นคำศัพท์ (tag "reading")
-// TODO(offline): เก็บบทความวันนี้ลง localStorage ตอนโหลดสำเร็จ + สอน SW cache /article (bump VERSION)
+// offline: โหลดสำเร็จเก็บลง localStorage (lib/article-cache.ts) — พัง/ออฟไลน์ก็ hydrate ฉบับเดิมได้
+// ตัวหน้าเพจเอง SW เก็บ shell ไว้ให้ (public/sw.js) — SW = โครงหน้า, localStorage = เนื้อบทความ
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
@@ -12,14 +13,18 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import ThemeToggle from "@/components/ThemeToggle"
+import LanguageToggle from "@/components/LanguageToggle"
+import { useI18n } from "@/components/I18nProvider"
+import { formatDate } from "@/lib/i18n/format"
 import { ensureTodayArticle, defineWord } from "@/lib/article-actions"
-import { upsertVocab } from "@/lib/db/actions"
-import { ARTICLE_LANG, ARTICLE_TYPE_BY_ID, type WordDefinition } from "@/lib/article"
+import { upsertVocab, vocabWordExists } from "@/lib/db/actions"
+import { ARTICLE_LANG, ARTICLE_TYPE_LABEL_KEY, type WordDefinition } from "@/lib/article"
 import { uid, nowISO } from "@/lib/data"
 import { searchNorm } from "@/lib/utils"
 import { useSpeak } from "@/lib/use-speech"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
+import { readCachedArticle, writeCachedArticle } from "@/lib/article-cache"
 import { toast } from "@/lib/toast"
 import type { Article, ArticleKeyVocab } from "@/lib/types"
 
@@ -77,11 +82,7 @@ function sentenceAround(paragraph: string, word: string): string {
   return parts.find((s) => searchNorm(s).includes(w)) ?? parts[0] ?? paragraph
 }
 
-// วันที่แบบไทยจาก "2026-09-02" (ตีความเป็นเที่ยงคืน BKK กันเพี้ยนข้ามวัน)
-const thaiDate = (date: string) =>
-  new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric" }).format(
-    new Date(`${date}T00:00:00+07:00`),
-  )
+// วันที่จาก "2026-09-02" ตีความเป็นเที่ยงคืน BKK กันเพี้ยนข้ามวัน — ฟอร์แมตตามภาษา UI (th=พ.ศ. / en=ค.ศ.)
 
 // คำที่แตะ — entry มาจาก keyVocab (ทันที) หรือ def มาจาก defineWord/cache
 type ActiveWord = {
@@ -93,8 +94,10 @@ type ActiveWord = {
 }
 
 export default function ArticleReader() {
+  const { locale, t } = useI18n()
   const [status, setStatus] = useState<Status>("loading")
   const [article, setArticle] = useState<Article | null>(null)
+  const [fromCache, setFromCache] = useState(false) // กำลังโชว์ฉบับที่เก็บไว้ (โหลดจริงไม่สำเร็จ) → ติดป้ายบอก
   const [errorMsg, setErrorMsg] = useState("")
   const [active, setActive] = useState<ActiveWord | null>(null)
   const [savedWords, setSavedWords] = useLocalStorage<string[]>(SAVED_WORDS_KEY, [])
@@ -120,14 +123,24 @@ export default function ArticleReader() {
     ensureTodayArticle().then((out) => {
       if (!mounted.current || id !== runId.current) return
       if ("error" in out) {
+        // ออฟไลน์/DB ล่ม → มีฉบับที่เคยเก็บไว้ก็โชว์ก่อน (ติดป้ายว่าเป็นสำเนา) — อ่านต่อได้เสมอ
+        const cached = readCachedArticle(ARTICLE_LANG)
+        if (cached) {
+          setArticle(cached.article)
+          setFromCache(true)
+          setStatus("done")
+          return
+        }
         setErrorMsg(out.error)
         setStatus("error")
         return
       }
       setArticle(out.article)
+      setFromCache(false)
       setStatus("done")
       // นับ usage เฉพาะครั้งที่เพิ่งเจนจริง — อ่านของเดิมจาก DB ฟรี
       if (out.generated) recordAiCall()
+      writeCachedArticle(out.article, ARTICLE_LANG) // เก็บไว้ใช้ตอนออฟไลน์รอบหน้า
     })
   }
 
@@ -156,15 +169,16 @@ export default function ArticleReader() {
   const markSaved = (k: string) =>
     setSavedWords((prev) => (Array.isArray(prev) ? prev : []).includes(k) ? prev : [...(Array.isArray(prev) ? prev : []), k])
 
-  // หา entry ที่ตรงคำเดี่ยว หรือวลีที่เริ่มจากคำนี้ ("take" → "take off" ถ้าวลีอยู่ในย่อหน้าจริง)
+  // หา entry ที่ตรงคำเดี่ยว หรือวลีที่มีคำนี้เป็นคำใดคำหนึ่ง ("take"/"off" → "take off" ถ้าวลีอยู่ในย่อหน้าจริง)
   const lookupEntry = (word: string, paragraph: string): ArticleKeyVocab | undefined => {
     const direct = vocabMap.get(searchNorm(word))
     if (direct) return direct
     const p = searchNorm(paragraph)
+    const nw = searchNorm(word)
     for (const v of article?.keyVocab ?? []) {
       if (!v.word.includes(" ")) continue
       const nv = searchNorm(v.word)
-      if (nv.startsWith(`${searchNorm(word)} `) && p.includes(nv)) return v
+      if (nv.split(/\s+/).includes(nw) && p.includes(nv)) return v
     }
     return undefined
   }
@@ -184,7 +198,7 @@ export default function ArticleReader() {
       return
     }
     // 3. budget ก่อนแตะ Gemini (นับ usage ตอนสำเร็จ เหมือน OnlineLookup)
-    const budget = checkAiBudget()
+    const budget = checkAiBudget(t)
     if (!budget.ok) {
       setActive({ word, error: budget.message })
       return
@@ -205,6 +219,14 @@ export default function ArticleReader() {
   // เพราะหน้านี้ไม่ได้ถือคลัง ผลลัพธ์แจ้งด้วย toast แทน
   const saveWord = async (e: { word: string; pos: string; thai: string; example: string }) => {
     try {
+      // guard ซ้ำก่อนบันทึก — คำอาจอยู่ในคลังแล้วจากทางอื่น (ฟอร์ม/หาคำแปล) ที่ marker ในเครื่องนี้ไม่รู้จัก
+      // เช็คไม่ได้ (offline) → ไปบันทึกเลย ให้ upsert เป็นตัวตัดสินตามเดิม
+      const dup = await vocabWordExists(ARTICLE_LANG, e.word).catch(() => false)
+      if (dup) {
+        markSaved(searchNorm(e.word)) // อยู่ในคลังแล้ว → ปุ่มเป็น "บันทึกแล้ว" ถูกต้อง
+        toast(t("toasts.dupVocab", { word: e.word }))
+        return
+      }
       await upsertVocab(ARTICLE_LANG, {
         id: uid(),
         word: e.word,
@@ -215,9 +237,9 @@ export default function ArticleReader() {
         createdAt: nowISO(),
       })
       markSaved(searchNorm(e.word))
-      toast(`บันทึก "${e.word}" เข้าคลังแล้ว`)
+      toast(t("article.savedToast", { word: e.word }))
     } catch {
-      toast("บันทึกไม่สำเร็จ — ลองอีกครั้ง", { tone: "error" })
+      toast(t("article.saveFailed"), { tone: "error" })
     }
   }
 
@@ -230,7 +252,7 @@ export default function ArticleReader() {
         : null
     : null
 
-  const ttsBtn = (text: string, label = "ฟังเสียง") => (
+  const ttsBtn = (text: string, label = t("common.listen")) => (
     <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0" onClick={() => speak(text)} aria-label={label}>
       <Volume2 className="h-3.5 w-3.5" />
     </Button>
@@ -248,12 +270,14 @@ export default function ArticleReader() {
         onClick={() => saveWord({ word, pos, thai, example })}
         disabled={done}
       >
-        {done ? <><Check className="h-3 w-3" /> บันทึกแล้ว</> : <><Plus className="h-3 w-3" /> บันทึกเป็นคำศัพท์</>}
+        {done ? <><Check className="h-3 w-3" /> {t("common.saved")}</> : <><Plus className="h-3 w-3" /> {t("common.saveAsVocab")}</>}
       </Button>
     )
   }
 
-  const typeLabel = article ? ARTICLE_TYPE_BY_ID[article.type]?.label ?? article.type : ""
+  // ป้ายประเภทจาก dictionary — id แปลก (ไม่อยู่ใน map) fallback เป็น id ดิบตามเดิม
+  const typeKey = article ? ARTICLE_TYPE_LABEL_KEY[article.type] : undefined
+  const typeLabel = typeKey ? t(typeKey) : (article?.type ?? "")
 
   return (
     <div className="relative min-h-screen bg-background text-foreground">
@@ -265,27 +289,46 @@ export default function ArticleReader() {
         <div className="w-full px-4 md:px-8 lg:px-12 flex items-center gap-2 sm:gap-3 h-14">
           <Link
             href="/"
-            title="กลับหน้าหลัก"
-            aria-label="กลับหน้าหลัก"
+            title={t("article.backHomeAria")}
+            aria-label={t("article.backHomeAria")}
             className="inline-flex h-9 items-center gap-1.5 rounded-md text-zinc-300 hover:bg-white/10 hover:text-white transition-colors px-2.5 sm:px-3"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline text-xs font-medium">หน้าหลัก</span>
+            <span className="hidden sm:inline text-xs font-medium">{t("article.backHomeLabel")}</span>
           </Link>
-          <h1 className="font-display text-lg font-bold tracking-tight text-white">บทความวันนี้</h1>
-          {article && <span className="text-xs text-zinc-400">{thaiDate(article.date)}</span>}
+          <h1 className="font-display text-lg font-bold tracking-tight text-white">{t("header.article")}</h1>
+          {article && <span className="text-xs text-zinc-400">{formatDate(locale, `${article.date}T00:00:00+07:00`)}</span>}
           <div className="flex-1" />
           <ThemeToggle />
+          <LanguageToggle />
         </div>
       </header>
 
       <main className="relative z-10 mx-auto w-full max-w-2xl px-4 md:px-6 py-6 flex flex-col gap-4">
         {status === "loading" && (
-          <div className="flex flex-col items-center gap-2 py-20">
-            <p className="text-sm text-muted-foreground flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" /> กำลังเขียนบทความให้...
+          // skeleton ลอยแบบ done-state (animate-pulse แบบเดียวกับ app/loading.tsx) —
+          // เจนครั้งแรกของวันใช้ 10-20 วิ spinner เปล่าๆ ทำให้เหมือนหน้าค้าง
+          <div className="flex flex-col gap-4 py-2" aria-busy="true">
+            <div className="flex flex-col gap-1.5">
+              <div className="h-8 w-2/3 rounded bg-muted animate-pulse" />
+              <div className="flex items-center gap-2">
+                <div className="h-5 w-16 rounded-md bg-muted animate-pulse" />
+                <div className="h-4 w-20 rounded bg-muted animate-pulse" />
+              </div>
+            </div>
+            <div className="flex flex-col gap-5 pt-2">
+              {["w-full", "w-11/12", "w-full", "w-10/12", "w-full", "w-4/5"].map((w, i) => (
+                <div key={i} className={`h-4 rounded bg-muted animate-pulse ${w}`} />
+              ))}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <div className="h-24 rounded-xl border border-border/40 bg-muted animate-pulse" />
+              <div className="h-24 rounded-xl border border-border/40 bg-muted animate-pulse" />
+            </div>
+            <p className="mt-4 text-sm text-muted-foreground flex items-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin" /> {t("article.generating")}
             </p>
-            <p className="text-[11px] text-muted-foreground">บทความแรกของวันใช้เวลาประมาณ 10–20 วินาที วันนี้อ่านซ้ำกี่รอบก็เรื่องเดิม</p>
+            <p className="text-[11px] text-muted-foreground">{t("article.generatingHint")}</p>
           </div>
         )}
 
@@ -295,7 +338,7 @@ export default function ArticleReader() {
               <AlertCircle className="h-4 w-4 shrink-0" /> {errorMsg}
             </p>
             <Button type="button" variant="outline" className="rounded-xl gap-1.5" onClick={retryFetch}>
-              <Newspaper className="h-4 w-4 text-(--lang-accent)" /> ลองอีกครั้ง
+              <Newspaper className="h-4 w-4 text-(--lang-accent)" /> {t("common.retry")}
             </Button>
           </div>
         )}
@@ -309,7 +352,10 @@ export default function ArticleReader() {
                 {typeLabel && (
                   <span className="inline-block font-semibold px-2 py-0.5 rounded-md bg-muted text-muted-foreground">{typeLabel}</span>
                 )}
-                <span className="tabular-nums">{article.wordCount} คำ</span>
+                <span className="tabular-nums">{t("article.wordCount", { n: article.wordCount })}</span>
+                {fromCache && (
+                  <span className="rounded-full bg-muted px-2 py-0.5">{t("article.offlineCopy")}</span>
+                )}
                 <span className="flex-1" />
                 <Button
                   type="button"
@@ -318,7 +364,7 @@ export default function ArticleReader() {
                   className="rounded-md gap-1.5 h-7 text-xs"
                   onClick={() => speak([article.title, ...article.paragraphs].join(" "))}
                 >
-                  <Volume2 className="h-3.5 w-3.5" /> อ่านทั้งบทความ
+                  <Volume2 className="h-3.5 w-3.5" /> {t("article.readAll")}
                 </Button>
               </div>
             </div>
@@ -350,7 +396,7 @@ export default function ArticleReader() {
                       )}
                     </p>
                     {/* TTS ต่อย่อหน้า — กดฟังซ้ำทีละท่อนสะดวก */}
-                    {ttsBtn(paragraph, `ฟังย่อหน้าที่ ${pi + 1}`)}
+                    {ttsBtn(paragraph, t("article.listenParagraph", { n: pi + 1 }))}
                   </div>
                 )
               })}
@@ -359,7 +405,7 @@ export default function ArticleReader() {
             {/* คำศัพท์น่ารู้ของเรื่อง — มาพร้อมบทความ ดู/ฟัง/บันทึกได้เลยโดยไม่ใช้ quota */}
             {article.keyVocab.length > 0 && (
               <section className="flex flex-col gap-2 pt-2 border-t border-border/40">
-                <h3 className="text-xs font-semibold text-muted-foreground pt-2">คำศัพท์น่ารู้ในบทความ ({article.keyVocab.length})</h3>
+                <h3 className="text-xs font-semibold text-muted-foreground pt-2">{t("article.keyVocabTitle", { n: article.keyVocab.length })}</h3>
                 {article.keyVocab.map((v, i) => (
                   <div key={i} className="rounded-xl border border-border/60 bg-muted/20 p-3">
                     <div className="flex items-start justify-between gap-2">
@@ -404,7 +450,7 @@ export default function ArticleReader() {
 
                 {active.loading ? (
                   <p className="text-sm text-muted-foreground flex items-center gap-2 py-4">
-                    <Loader2 className="h-4 w-4 animate-spin" /> กำลังหาความหมาย...
+                    <Loader2 className="h-4 w-4 animate-spin" /> {t("article.defining")}
                   </p>
                 ) : active.error ? (
                   <div className="flex flex-col items-center gap-2">
@@ -412,7 +458,7 @@ export default function ArticleReader() {
                       <AlertCircle className="h-4 w-4 shrink-0" /> {active.error}
                     </p>
                     <Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => setActive(null)}>
-                      ปิด
+                      {t("common.close")}
                     </Button>
                   </div>
                 ) : activeInfo ? (
@@ -425,7 +471,7 @@ export default function ArticleReader() {
                             <p className="text-sm text-foreground wrap-anywhere">{activeInfo.example}</p>
                             {activeInfo.exampleThai && <p className="text-xs text-muted-foreground mt-0.5 wrap-anywhere">{activeInfo.exampleThai}</p>}
                           </div>
-                          {ttsBtn(activeInfo.example, "ฟังประโยคตัวอย่าง")}
+                          {ttsBtn(activeInfo.example, t("article.listenExample"))}
                         </div>
                       </Card>
                     )}

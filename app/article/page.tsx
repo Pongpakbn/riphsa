@@ -4,8 +4,12 @@
 // auth คุมโดย proxy.ts อยู่แล้ว (คุมทุก route) / ฟอนต์-ธีม-Toaster-SW ถูกห่อโดย app/layout.tsx อัตโนมัติ
 
 import ArticleReader from "@/components/ArticleReader"
+import { getT } from "@/lib/i18n/server"
 
-export const metadata = { title: "บทความวันนี้ — riphsa" }
+export async function generateMetadata() {
+  const { t } = await getT()
+  return { title: t("article.metaTitle") }
+}
 
 export default function ArticlePage() {
   return <ArticleReader />

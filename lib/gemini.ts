@@ -8,6 +8,8 @@ import { LANGUAGES, LANG_BY_CODE } from '@/lib/languages'
 import { assertAuthed } from '@/lib/auth-guard'
 import { checkGeminiBudget } from '@/lib/gemini-rate-limit'
 import { callGemini, clamp } from '@/lib/gemini-client'
+import { getT } from '@/lib/i18n/server'
+import type { TFunction } from '@/lib/i18n'
 
 // ---- รูปร่างผลลัพธ์ (ส่งกลับ client เพื่อ render + ใช้ตอน save) ----
 
@@ -95,6 +97,7 @@ const SYSTEM_PROMPT = `You are the translation engine for "RiPhSa", a vocabulary
 Rules:
 - Use everyday spoken register, not overly formal.
 - "senses": if the Thai term has GENUINELY DISTINCT meanings in this language, return one entry per meaning (up to 3); if it has one obvious meaning, return exactly 1 sense.
+- Idioms, slang, and fixed expressions count as a meaning of their own — e.g. "tomato, tomato" (= same thing either way, a trivial difference), "น้ำขึ้นให้รีบตัก". Return the idiomatic sense with pos "phrase" and a contextNote saying it is an expression; include the literal meaning as a separate sense only if the words also work as an ordinary word/phrase. This applies even when the query is already in the target language or is English slang, not Thai.
 - Each sense:
   - "translation": the best equivalent for THAT meaning (a word, a short phrase, or a short sentence).
   - "thai": a concise Thai gloss for that meaning (you may refine the user's wording).
@@ -113,12 +116,13 @@ function userPrompt(label: string, code: string, query: string, mode: 'word' | '
 }
 
 // ตรวจสิทธิ์แบบไม่ throw — ไฟล์นี้มี convention "คืน { error }" (client บางตัวไม่ได้ catch)
-async function authError(): Promise<string | null> {
+// ข้อความ error ตามภาษา UI ของผู้ใช้ (อ่าน cookie ผ่าน getT) — contract { error: string } คงเดิม
+async function authError(t: TFunction): Promise<string | null> {
   try {
     await assertAuthed()
     return null
   } catch {
-    return 'เซสชันหมดอายุ — กรุณารีเฟรชหน้าแล้วเข้าสู่ระบบใหม่'
+    return t('errors.sessionExpired')
   }
 }
 
@@ -164,20 +168,21 @@ export async function lookupOnline(
   langCode: string,
   mode: 'word' | 'sentence',
 ): Promise<LookupResult | { error: string }> {
+  const { t } = await getT()
   // 1. validate input
   const q = String(query ?? '').trim().slice(0, LIMIT.query)
-  if (!q) return { error: 'กรุณาพิมพ์คำที่ต้องการค้น' }
+  if (!q) return { error: t('errors.emptyQuery') }
   const code = String(langCode ?? '')
-  if (!ALLOWED_LANGS.has(code)) return { error: 'ภาษาไม่ถูกต้อง' }
+  if (!ALLOWED_LANGS.has(code)) return { error: t('errors.invalidLang') }
   const m: 'word' | 'sentence' = mode === 'word' ? 'word' : 'sentence'
 
   // 2. rate limit ฝั่ง server (บังคับจริง — cap ฝั่ง client ลบ localStorage ก็ข้ามได้)
   //    วางก่อนตรวจสิทธิ์: คนยิงรัวๆ โดยไม่ auth ก็เผา window ของตัวเอง ไม่เข้าใกล้ Gemini
-  const limit = await checkGeminiBudget()
+  const limit = await checkGeminiBudget(t)
   if (!limit.ok) return { error: limit.message }
 
   // 3. ตรวจสิทธิ์ (คืน error ไม่ throw)
-  const auth = await authError()
+  const auth = await authError(t)
   if (auth) return { error: auth }
 
   const lang = LANG_BY_CODE[code]
@@ -195,7 +200,7 @@ export async function lookupOnline(
   }
 
   // 4. เรียก Gemini + coerce
-  const out = await callGemini(body, 'คำค้นนี้ไม่สามารถแปลได้ — ลองเปลี่ยนถ้อยคำ')
+  const out = await callGemini(body, 'errors.blockedLookup', t)
   if ('error' in out) return out
   return coerceResult(out.data, q)
 }
@@ -282,22 +287,23 @@ export async function rephrase(
   thai: string,
   langCode: string,
 ): Promise<RephraseResult | { error: string }> {
-  const t = String(text ?? '').trim().slice(0, LIMIT.exampleText)
-  if (!t) return { error: 'ไม่มีประโยคให้ปรับ' }
+  const { t } = await getT()
+  const src = String(text ?? '').trim().slice(0, LIMIT.exampleText) // ข้อความต้นทาง (ตั้งชื่อเกิน t มือ translator)
+  if (!src) return { error: t('errors.emptySentence') }
   const code = String(langCode ?? '')
-  if (!ALLOWED_LANGS.has(code)) return { error: 'ภาษาไม่ถูกต้อง' }
+  if (!ALLOWED_LANGS.has(code)) return { error: t('errors.invalidLang') }
 
-  // rate limit ฝั่ง server — งบร่วมกับ lookupOnline (ต่อ IP), copy ไทยเดียวกับฝั่ง client
-  const limit = await checkGeminiBudget()
+  // rate limit ฝั่ง server — งบร่วมกับ lookupOnline (ต่อ IP)
+  const limit = await checkGeminiBudget(t)
   if (!limit.ok) return { error: limit.message }
 
-  const auth = await authError()
+  const auth = await authError(t)
   if (auth) return { error: auth }
 
   const lang = LANG_BY_CODE[code]
   const body = {
     systemInstruction: { parts: [{ text: REPHRASE_SYSTEM_PROMPT }] },
-    contents: [{ role: 'user', parts: [{ text: rephraseUserPrompt(lang.label, code, t, String(thai ?? '').slice(0, LIMIT.thai)) }] }],
+    contents: [{ role: 'user', parts: [{ text: rephraseUserPrompt(lang.label, code, src, String(thai ?? '').slice(0, LIMIT.thai)) }] }],
     generationConfig: {
       temperature: 0.5,
       maxOutputTokens: 1024,
@@ -306,7 +312,7 @@ export async function rephrase(
     },
   }
 
-  const out = await callGemini(body, 'ประโยคนี้ไม่สามารถปรับได้ — ลองเปลี่ยนถ้อยคำ')
+  const out = await callGemini(body, 'errors.blockedRephrase', t)
   if ('error' in out) return out
-  return coerceRephrase(out.data, t)
+  return coerceRephrase(out.data, src)
 }

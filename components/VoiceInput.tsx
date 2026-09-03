@@ -10,6 +10,7 @@ import * as React from 'react'
 import { Mic, X } from 'lucide-react'
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { useI18n } from "@/components/I18nProvider"
 import { useSpeechRecognition } from "@/lib/use-speech-recognition"
 import { cn } from "@/lib/utils"
 
@@ -42,6 +43,7 @@ export function VoiceInput({
   disabled,
   variant,
 }: VoiceInputProps) {
+  const { t } = useI18n()
   const { isListening, supported, start, stop } = useSpeechRecognition(lang, {
     // เขียนผลเสียง (รวม interim ระหว่างพูด) ตรงลง value ของช่อง
     onResult: (text) => onChange(text),
@@ -78,7 +80,7 @@ export function VoiceInput({
         <button
           type="button"
           onClick={onClear}
-          aria-label="ล้างค่า"
+          aria-label={t("voice.clearAria")}
           className={cn(
             "absolute h-7 w-7 rounded-full flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-foreground/10 transition-colors",
             // มีปุ่มไมค์ → เลื่อน X ไปทางซ้ายให้พ้น; ไม่มี → ติดขอบขวา
@@ -93,7 +95,7 @@ export function VoiceInput({
         <button
           type="button"
           onClick={() => (isListening ? stop() : start())}
-          aria-label={isListening ? 'หยุดฟังเสียง' : 'พูดเพื่อเติมข้อความ'}
+          aria-label={isListening ? t("voice.stopAria") : t("voice.speakAria")}
           aria-pressed={isListening}
           className={cn(
             "absolute right-2 h-7 w-7 rounded-full flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-foreground/10 transition-colors",

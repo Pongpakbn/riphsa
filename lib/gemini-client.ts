@@ -3,6 +3,11 @@
 // กลายเป็น endpoint สาธารณะที่ใครก็เรียกได้ callGemini(body) รับ body อะไรก็ได้
 // จึงห้ามอยู่ในไฟล์ 'use server' (เหตุผลเดียวกับ lib/gemini-rate-limit.ts)
 // ใช้ร่วมทั้ง lookup/rephrase (lib/gemini.ts) และบทความรายวัน (lib/article-actions.ts)
+//
+// ข้อความ error มาจาก dictionary (errors.*) — ผู้เรียกส่ง translator `t` มาแทน
+// เพราะไฟล์นี้ต้องวิ่งใน vitest ได้ (lib/article.ts import clamp) จึงห้ามแตะ next/headers เอง
+
+import type { TFunction, TKey } from '@/lib/i18n'
 
 const MODEL = 'gemini-3.1-flash-lite' // free-tier flash-lite ตัวเล็ก/เร็ว (bench เร็วสุดในกลุ่มที่ใช้ได้)
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`
@@ -14,12 +19,12 @@ export function clamp(v: unknown, max: number): string {
 }
 
 // เรียก Gemini ครั้งเดียว — คืน { data } (JSON ที่ parse แล้ว) หรือ { error } ไม่ throw
-// blockedMsg = ข้อความตอนโดน safety block (ต่างกันตาม action: "คำค้นนี้..." / "ประโยคนี้..." / "เรื่องนี้...")
-export async function callGemini(body: unknown, blockedMsg: string): Promise<{ data: unknown } | { error: string }> {
+// blockedKey = คีย์ข้อความตอนโดน safety block (ต่างกันตาม action: blockedLookup / blockedRephrase / ...)
+export async function callGemini(body: unknown, blockedKey: TKey, t: TFunction): Promise<{ data: unknown } | { error: string }> {
   const key = process.env.GEMINI_API_KEY
   if (!key) {
     console.error('[gemini] GEMINI_API_KEY ไม่ได้ตั้ง — ดูใน .env.example')
-    return { error: 'ระบบแปลยังไม่พร้อมใช้งาน — ลองอีกครั้งภายหลัง' }
+    return { error: t('errors.geminiUnavailable') }
   }
 
   const ctrl = new AbortController()
@@ -33,23 +38,23 @@ export async function callGemini(body: unknown, blockedMsg: string): Promise<{ d
       signal: ctrl.signal,
     })
   } catch {
-    return { error: 'การเชื่อมต่อไม่สำเร็จ (เน็ต/หมดเวลา) — ลองอีกครั้ง' }
+    return { error: t('errors.networkTimeout') }
   } finally {
     clearTimeout(timer)
   }
 
-  if (res.status === 429) return { error: 'ระบบยุ่งอยู่ ช้าๆ หน่อยแล้วลองใหม่ (รอสักครู่)' }
+  if (res.status === 429) return { error: t('errors.geminiBusy') }
   if (res.status === 401 || res.status === 403) {
     console.error('[gemini] API key ถูกปฏิเสธ (401/403) — ตรวจ GEMINI_API_KEY')
-    return { error: 'ระบบแปลยังไม่พร้อมใช้งาน — ลองอีกครั้งภายหลัง' }
+    return { error: t('errors.geminiUnavailable') }
   }
-  if (!res.ok) return { error: `เซิร์ฟเวอร์ตอบ HTTP ${res.status}` }
+  if (!res.ok) return { error: t('errors.httpStatus', { status: res.status }) }
 
   let json: unknown
   try {
     json = await res.json()
   } catch {
-    return { error: 'รูปแบบผลลัพธ์ไม่ถูกต้อง — ลองใหม่' }
+    return { error: t('errors.badResponse') }
   }
 
   const data = json as {
@@ -58,18 +63,18 @@ export async function callGemini(body: unknown, blockedMsg: string): Promise<{ d
   }
 
   // safety block
-  if (data.promptFeedback?.blockReason) return { error: blockedMsg }
+  if (data.promptFeedback?.blockReason) return { error: t(blockedKey) }
   const finishReason = data.candidates?.[0]?.finishReason
   if (finishReason === 'SAFETY' || finishReason === 'RECITATION' || finishReason === 'PROHIBITED_CONTENT') {
-    return { error: blockedMsg }
+    return { error: t(blockedKey) }
   }
 
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text
-  if (!text) return { error: 'ไม่ได้รับผลลัพธ์ — ลองใหม่อีกครั้ง' }
+  if (!text) return { error: t('errors.noResult') }
 
   try {
     return { data: JSON.parse(text) }
   } catch {
-    return { error: 'รูปแบบผลลัพธ์ไม่ถูกต้อง — ลองใหม่อีกครั้ง' }
+    return { error: t('errors.badResponse') }
   }
 }

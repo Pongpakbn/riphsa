@@ -14,6 +14,8 @@
 import { createContext, useContext, useEffect } from 'react'
 import { Mic, Check } from 'lucide-react'
 import { Button } from "@/components/ui/button"
+import { useI18n } from "@/components/I18nProvider"
+import type { TFunction } from "@/lib/i18n"
 import { useSpeechRecognition } from "@/lib/use-speech-recognition"
 import { scoreSpeech, type DiffToken } from "@/lib/levenshtein"
 import { cn } from "@/lib/utils"
@@ -30,10 +32,11 @@ export type SpeakResult = {
 export const SpeakResultContext = createContext<((r: SpeakResult | null) => void) | null>(null)
 
 // แปลงคะแนน → ข้อความ + class สี (ใช้ร่วมระหว่าง overlay และกล่องใน column ขวา)
-export function speakScoreMeta(score: number): { text: string; className: string } {
-  if (score >= 80) return { text: '✓ เก่งมาก', className: 'bg-green-500/15 text-green-700 dark:text-green-400' }
-  if (score >= 50) return { text: 'ใกล้เคียง', className: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' }
-  return { text: 'ลองอีกครั้ง', className: 'bg-red-500/15 text-red-700 dark:text-red-400' }
+// รับ t จากผู้เรียก (ฟังก์ชันเปล่าไม่ใช่ component — ใช้ hook ไม่ได้)
+export function speakScoreMeta(score: number, t: TFunction): { text: string; className: string } {
+  if (score >= 80) return { text: t('speak.scoreGreat'), className: 'bg-green-500/15 text-green-700 dark:text-green-400' }
+  if (score >= 50) return { text: t('speak.scoreClose'), className: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' }
+  return { text: t('speak.scoreRetry'), className: 'bg-red-500/15 text-red-700 dark:text-red-400' }
 }
 
 // แสดง diff ระดับ unit (คำ หรือ ตัวอักษรกรณีภาษาไร้ช่องว่าง)
@@ -67,6 +70,7 @@ type SpeakButtonProps = {
 }
 
 export default function SpeakButton({ target, lang, className }: SpeakButtonProps) {
+  const { t } = useI18n()
   const { isListening, finalTranscript, error, supported, start, reset } = useSpeechRecognition(lang)
   const publish = useContext(SpeakResultContext)
 
@@ -86,10 +90,10 @@ export default function SpeakButton({ target, lang, className }: SpeakButtonProp
         type="button"
         size="icon"
         variant="ghost"
-        title="เบราว์เซอร์นี้ไม่รองรับการพูดตาม (แนะนำ Chrome/Edge)"
-        aria-label="เบราว์เซอร์นี้ไม่รองรับการพูดตาม"
+        title={t("speak.unsupportedTitle")}
+        aria-label={t("speak.unsupportedAria")}
         className={cn("h-8 w-8 rounded-full shrink-0 opacity-40 cursor-not-allowed", className)}
-        onClick={() => toast("เบราว์เซอร์นี้ไม่รองรับการพูดตาม ลองใช้ Chrome หรือ Edge", { tone: "error" })}
+        onClick={() => toast(t("speak.unsupportedToast"), { tone: "error" })}
       >
         <Mic className="h-4 w-4 text-muted-foreground" />
       </Button>
@@ -103,7 +107,7 @@ export default function SpeakButton({ target, lang, className }: SpeakButtonProp
     start()
   }
 
-  const meta = result ? speakScoreMeta(result.score) : null
+  const meta = result ? speakScoreMeta(result.score, t) : null
 
   return (
     // root เป็น relative ขนาดพอดีปุ่ม → ผล/ข้อผิดพลาดโผล่เป็น overlay absolute ใต้ปุ่ม (กึ่งกลาง) ไม่ดันเนื้อหาการ์ด (UI ไม่เคลื่อน)
@@ -113,8 +117,8 @@ export default function SpeakButton({ target, lang, className }: SpeakButtonProp
         type="button"
         size="icon"
         variant={isListening || passed ? 'default' : 'ghost'}
-        title={isListening ? 'กำลังฟัง...' : 'พูดตามและให้คะแนนความถูกต้องของคำ'}
-        aria-label={isListening ? 'กำลังฟัง...' : `พูดตามประโยคแล้วตรวจความถูกต้องของคำ: ${target}`}
+        title={isListening ? t('speak.listening') : t('speak.startTitle')}
+        aria-label={isListening ? t('speak.listening') : t('speak.speakAria', { text: target })}
         className={cn(
           'h-8 w-8 rounded-full shrink-0',
           isListening && 'animate-pulse',
@@ -143,10 +147,10 @@ export default function SpeakButton({ target, lang, className }: SpeakButtonProp
       )}
 
       {error === 'not-allowed' && (
-        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 max-w-48 text-center text-xs text-red-600 dark:text-red-400">อนุญาตใช้ไมโครโฟนในเบราว์เซอร์ด้วย</p>
+        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 max-w-48 text-center text-xs text-red-600 dark:text-red-400">{t('speak.micDenied')}</p>
       )}
       {error && error !== 'not-allowed' && error !== 'no-speech' && error !== 'aborted' && (
-        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 text-center text-xs text-red-600 dark:text-red-400">เกิดข้อผิดพลาด ({error})</p>
+        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 text-center text-xs text-red-600 dark:text-red-400">{t('speak.micError', { error })}</p>
       )}
     </div>
   )

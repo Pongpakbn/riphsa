@@ -1,14 +1,17 @@
 "use client"
 
 import { clearOfflineSnapshot } from "@/lib/use-offline-snapshot"
+import { clearCachedArticle } from "@/lib/article-cache"
 
 // ล้าง "ของสำเนาคลัง" บนเครื่องนี้ตอน logout — logout ต้องล็อกข้อมูลจริง ไม่ใช่แค่ลบ cookie
-// ของสำเนามี 2 ที่ (DB ต้นทางไม่เกี่ยว):
+// ของสำเนามี 3 ที่ (DB ต้นทางไม่เกี่ยว):
 // 1. localStorage snapshot ของ lib/use-offline-snapshot.ts
-// 2. Cache Storage ของ service worker — หน้า "/" ที่ SW เก็บไว้ตอน online มีคลังฝังมาใน RSC payload
+// 2. localStorage บทความล่าสุดของ lib/article-cache.ts (บทความเป็นข้อมูลหลัง login)
+// 3. Cache Storage ของ service worker — หน้า "/" ที่ SW เก็บไว้ตอน online มีคลังฝังมาใน RSC payload
 //    (ให้ SW เป็นคนลบเองเพราะชื่อ cache/version เป็นของมัน — ส่ง message ไปแล้วรอ reply สั้นๆ กันแท็บตายก่อนลบเสร็จ)
 export async function clearLocalCorpus(): Promise<void> {
   clearOfflineSnapshot()
+  clearCachedArticle()
   try {
     const reg = await navigator.serviceWorker?.ready
     const sw = navigator.serviceWorker?.controller ?? reg?.active

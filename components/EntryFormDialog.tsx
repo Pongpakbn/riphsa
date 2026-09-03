@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { VoiceInput } from "@/components/VoiceInput"
 import Flag from "@/components/Flag"
+import { useI18n } from "@/components/I18nProvider"
 import type { Sentence, Vocab } from "@/lib/types"
 import { uid, nowISO } from "@/lib/data"
 import { generateReading, canAutoRead } from "@/lib/reading"
@@ -89,6 +90,7 @@ export default function EntryFormDialog({
   onConsumedScratchpad,
   onOpenChange: onOpenChangeProp,
 }: EntryFormDialogProps) {
+  const { t } = useI18n()
   // กัน "ปิด dialog กลางทางแล้วคำสั่งเดิมยังวิ่งต่อ": resolveReading await ได้นาน (dynamic import ครั้งแรก)
   // ผู้ใช้กด Escape/ปิดระหว่างนั้น → ห้ามบันทึกของที่เขาตั้งใจยกเลิกแล้ว
   // (ref ตั้ง false ทุกครั้งที่ปิด — component remount ผ่าน key ทุกครั้งที่เปิด จึงไม่ต้องรีเซ็ตมือ)
@@ -102,7 +104,8 @@ export default function EntryFormDialog({
   const [sentenceForm, setSentenceForm] = useState<SentenceForm>(() => initialSentenceForm(intent))
   const [vocabForm, setVocabForm] = useState<VocabForm>(() => initialVocabForm(intent))
   const [readingBusy, setReadingBusy] = useState<"sentence" | "vocab" | null>(null)
-  const [readingErrMsg, setReadingErrMsg] = useState<{ which: "sentence" | "vocab"; msg: string } | null>(null)
+  // เก็บเป็น dictionary key ไม่ใช่ข้อความสำเร็จรูป — เปลี่ยนภาษา UI แล้ว error แปลตามทันที
+  const [readingErrMsg, setReadingErrMsg] = useState<{ which: "sentence" | "vocab"; key: "entryForm.readingNoChinese" | "entryForm.readingLoadFailed" } | null>(null)
   const [fromScratchpad] = useState(() => initialFromScratchpad(intent))
   const [autoBusy, setAutoBusy] = useState(false) // กำลังสร้าง reading อัตโนมัติตอนบันทึก
 
@@ -186,10 +189,10 @@ export default function EntryFormDialog({
         if (which === "sentence") setSentenceForm((f) => ({ ...f, reading: r }))
         else setVocabForm((f) => ({ ...f, reading: r }))
       } else {
-        setReadingErrMsg({ which, msg: "ไม่พบตัวอักษรจีนในข้อความที่จะแปลง" })
+        setReadingErrMsg({ which, key: "entryForm.readingNoChinese" })
       }
     } catch {
-      setReadingErrMsg({ which, msg: "โหลดตัวแปลง pinyin ไม่สำเร็จ (ต้องมีอินเทอร์เน็ต)" })
+      setReadingErrMsg({ which, key: "entryForm.readingLoadFailed" })
     } finally {
       setReadingBusy(null)
     }
@@ -200,83 +203,84 @@ export default function EntryFormDialog({
       <DialogContent className="sm:max-w-106.25 rounded-2xl max-w-[92vw]">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold pr-12">
-            บันทึกข้อมูลภาษา {activeLang && <Flag cc={activeLang.cc} className="mx-0.5" />} {activeLang?.label} เข้าคลัง
+            {t("entryForm.titlePrefix")}{activeLang && <Flag cc={activeLang.cc} className="mx-0.5" />} {activeLang?.label}
+            {t("entryForm.titleSuffix")}
           </DialogTitle>
         </DialogHeader>
         <Tabs value={formTab} onValueChange={(v) => setFormTab(v as "add-sentence" | "add-vocab")} className="w-full mt-2">
           <TabsList className="grid w-full grid-cols-2 bg-muted p-1 rounded-full h-9">
-            <TabsTrigger value="add-sentence" className="text-xs rounded-full" disabled={intent?.kind === "edit-vocab"}>ประโยค</TabsTrigger>
-            <TabsTrigger value="add-vocab" className="text-xs rounded-full" disabled={intent?.kind === "edit-sentence"}>คำศัพท์</TabsTrigger>
+            <TabsTrigger value="add-sentence" className="text-xs rounded-full" disabled={intent?.kind === "edit-vocab"}>{t("entryForm.tabSentence")}</TabsTrigger>
+            <TabsTrigger value="add-vocab" className="text-xs rounded-full" disabled={intent?.kind === "edit-sentence"}>{t("entryForm.tabVocab")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="add-sentence" className="flex flex-col gap-3.5 pt-3">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-sentence-input" className="text-xs font-semibold text-muted-foreground">ประโยค (Sentence)</label>
-              <VoiceInput id="add-sentence-input" placeholder="เช่น I am 11 years old." className="text-sm" lang={activeLang?.tts ?? "en-US"} value={sentenceForm.sentence} onChange={(v) => setSentenceForm({ ...sentenceForm, sentence: v })} />
+              <label htmlFor="add-sentence-input" className="text-xs font-semibold text-muted-foreground">{t("entryForm.sentenceLabel")}</label>
+              <VoiceInput id="add-sentence-input" placeholder={t("entryForm.sentencePlaceholder")} className="text-sm" lang={activeLang?.tts ?? "en-US"} value={sentenceForm.sentence} onChange={(v) => setSentenceForm({ ...sentenceForm, sentence: v })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-sentence-reading" className="text-xs font-semibold text-muted-foreground">คำอ่าน (pinyin/furigana/โรมาจิ) <span className="font-normal text-muted-foreground">— เว้นว่างได้ สร้างให้อัตโนมัติ (zh/ko/ja)</span></label>
-              <Input id="add-sentence-reading" placeholder="เช่น wǒ hěn xǐhuān / わたしは" className="text-sm" value={sentenceForm.reading} onChange={(e) => setSentenceForm({ ...sentenceForm, reading: e.target.value })} />
+              <label htmlFor="add-sentence-reading" className="text-xs font-semibold text-muted-foreground">{t("entryForm.readingLabel")} <span className="font-normal text-muted-foreground">{t("entryForm.readingHint")}</span></label>
+              <Input id="add-sentence-reading" placeholder={t("entryForm.readingPlaceholderSentence")} className="text-sm" value={sentenceForm.reading} onChange={(e) => setSentenceForm({ ...sentenceForm, reading: e.target.value })} />
               {canAutoRead(activeCode) && (
                 <div className="flex flex-col gap-0.5">
                   <button type="button" disabled={!sentenceForm.sentence.trim() || readingBusy !== null} onClick={() => handleAutoReading("sentence")} className="self-start text-[11px] font-medium text-primary hover:underline disabled:opacity-40 disabled:no-underline">
-                    {readingBusy === "sentence" ? "⏳ กำลังสร้าง..." : "✨ สร้าง pinyin จากประโยค"}
+                    {readingBusy === "sentence" ? t("entryForm.generateReadingBusy") : t("entryForm.generateReadingSentence")}
                   </button>
                   {readingErrMsg?.which === "sentence" && (
-                    <span className="text-[11px] text-destructive">{readingErrMsg.msg}</span>
+                    <span className="text-[11px] text-destructive">{t(readingErrMsg.key)}</span>
                   )}
                 </div>
               )}
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-thai" className="text-xs font-semibold text-muted-foreground">คำแปลภาษาไทย <span className="font-normal">— จำเป็น</span></label>
-              <Input id="add-thai" placeholder="เช่น ฉันอายุ 11 ปี" className="text-sm" value={sentenceForm.thai} onChange={(e) => setSentenceForm({ ...sentenceForm, thai: e.target.value })} />
+              <label htmlFor="add-thai" className="text-xs font-semibold text-muted-foreground">{t("entryForm.thaiLabelSentence")} <span className="font-normal">{t("entryForm.required")}</span></label>
+              <Input id="add-thai" placeholder={t("entryForm.thaiPlaceholderSentence")} className="text-sm" value={sentenceForm.thai} onChange={(e) => setSentenceForm({ ...sentenceForm, thai: e.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-note" className="text-xs font-semibold text-muted-foreground">โน้ตช่วยจำ (เพิ่มเติม)</label>
-              <Textarea id="add-note" placeholder="ระบุเหตุผล หรือหลักแกรมม่า..." className="resize-none min-h-15 text-sm" value={sentenceForm.note} onChange={(e) => setSentenceForm({ ...sentenceForm, note: e.target.value })} />
+              <label htmlFor="add-note" className="text-xs font-semibold text-muted-foreground">{t("entryForm.noteLabel")}</label>
+              <Textarea id="add-note" placeholder={t("entryForm.notePlaceholder")} className="resize-none min-h-15 text-sm" value={sentenceForm.note} onChange={(e) => setSentenceForm({ ...sentenceForm, note: e.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-sentence-tags" className="text-xs font-semibold text-muted-foreground">แท็ก (คั่นด้วยจุลภาค)</label>
-              <Input id="add-sentence-tags" placeholder="เช่น grammar, daily" className="text-sm" value={sentenceForm.tags} onChange={(e) => setSentenceForm({ ...sentenceForm, tags: e.target.value })} />
+              <label htmlFor="add-sentence-tags" className="text-xs font-semibold text-muted-foreground">{t("entryForm.tagsLabel")}</label>
+              <Input id="add-sentence-tags" placeholder={t("entryForm.tagsPlaceholderSentence")} className="text-sm" value={sentenceForm.tags} onChange={(e) => setSentenceForm({ ...sentenceForm, tags: e.target.value })} />
             </div>
             <Button className="w-full mt-2" onClick={saveSentence} disabled={pending || autoBusy || !sentenceForm.sentence.trim() || !sentenceForm.thai.trim()}>
-              {sentenceForm.id ? "บันทึกการแก้ไข" : "เพิ่มประโยค"}
+              {sentenceForm.id ? t("entryForm.submitEdit") : t("entryForm.submitAddSentence")}
             </Button>
           </TabsContent>
 
           <TabsContent value="add-vocab" className="flex flex-col gap-3.5 pt-3">
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2 flex flex-col gap-1.5">
-                <label htmlFor="add-word" className="text-xs font-semibold text-muted-foreground">คำศัพท์ (Word)</label>
-                <VoiceInput id="add-word" placeholder="เช่น Aesthetic" className="text-sm" lang={activeLang?.tts ?? "en-US"} value={vocabForm.word} onChange={(v) => setVocabForm({ ...vocabForm, word: v })} />
+                <label htmlFor="add-word" className="text-xs font-semibold text-muted-foreground">{t("entryForm.wordLabel")}</label>
+                <VoiceInput id="add-word" placeholder={t("entryForm.wordPlaceholder")} className="text-sm" lang={activeLang?.tts ?? "en-US"} value={vocabForm.word} onChange={(v) => setVocabForm({ ...vocabForm, word: v })} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="add-pos" className="text-xs font-semibold text-muted-foreground">ประเภท</label>
-                <Input id="add-pos" placeholder="เช่น adj." className="text-sm" value={vocabForm.pos} onChange={(e) => setVocabForm({ ...vocabForm, pos: e.target.value })} />
+                <label htmlFor="add-pos" className="text-xs font-semibold text-muted-foreground">{t("entryForm.posLabel")}</label>
+                <Input id="add-pos" placeholder={t("entryForm.posPlaceholder")} className="text-sm" value={vocabForm.pos} onChange={(e) => setVocabForm({ ...vocabForm, pos: e.target.value })} />
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-vocab-reading" className="text-xs font-semibold text-muted-foreground">คำอ่าน (pinyin/furigana/โรมาจิ) <span className="font-normal text-muted-foreground">— เว้นว่างได้ สร้างให้อัตโนมัติ (zh/ko/ja)</span></label>
-              <Input id="add-vocab-reading" placeholder="เช่น dà / かんじ" className="text-sm" value={vocabForm.reading} onChange={(e) => setVocabForm({ ...vocabForm, reading: e.target.value })} />
+              <label htmlFor="add-vocab-reading" className="text-xs font-semibold text-muted-foreground">{t("entryForm.readingLabel")} <span className="font-normal text-muted-foreground">{t("entryForm.readingHint")}</span></label>
+              <Input id="add-vocab-reading" placeholder={t("entryForm.readingPlaceholderVocab")} className="text-sm" value={vocabForm.reading} onChange={(e) => setVocabForm({ ...vocabForm, reading: e.target.value })} />
               {canAutoRead(activeCode) && (
                 <div className="flex flex-col gap-0.5">
                   <button type="button" disabled={!vocabForm.word.trim() || readingBusy !== null} onClick={() => handleAutoReading("vocab")} className="self-start text-[11px] font-medium text-primary hover:underline disabled:opacity-40 disabled:no-underline">
-                    {readingBusy === "vocab" ? "⏳ กำลังสร้าง..." : "✨ สร้าง pinyin จากคำศัพท์"}
+                    {readingBusy === "vocab" ? t("entryForm.generateReadingBusy") : t("entryForm.generateReadingVocab")}
                   </button>
                   {readingErrMsg?.which === "vocab" && (
-                    <span className="text-[11px] text-destructive">{readingErrMsg.msg}</span>
+                    <span className="text-[11px] text-destructive">{t(readingErrMsg.key)}</span>
                   )}
                 </div>
               )}
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-meaning" className="text-xs font-semibold text-muted-foreground">ความหมายภาษาไทย <span className="font-normal">— จำเป็น</span></label>
-              <Input id="add-meaning" placeholder="เช่น เกี่ยวกับความงาม" className="text-sm" value={vocabForm.thai} onChange={(e) => setVocabForm({ ...vocabForm, thai: e.target.value })} />
+              <label htmlFor="add-meaning" className="text-xs font-semibold text-muted-foreground">{t("entryForm.thaiLabelVocab")} <span className="font-normal">{t("entryForm.required")}</span></label>
+              <Input id="add-meaning" placeholder={t("entryForm.meaningPlaceholder")} className="text-sm" value={vocabForm.thai} onChange={(e) => setVocabForm({ ...vocabForm, thai: e.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor="add-example" className="text-xs font-semibold text-muted-foreground">ตัวอย่างประโยค</label>
+                <label htmlFor="add-example" className="text-xs font-semibold text-muted-foreground">{t("entryForm.exampleLabel")}</label>
                 <Button
                   type="button"
                   size="icon"
@@ -284,20 +288,20 @@ export default function EntryFormDialog({
                   className="h-6 w-6 shrink-0"
                   disabled={!vocabForm.example.trim()}
                   onClick={() => onSpeak(vocabForm.example)}
-                  title="อ่านออกเสียงตัวอย่างที่พิมพ์ไว้"
-                  aria-label="อ่านออกเสียงตัวอย่าง"
+                  title={t("entryForm.speakExampleTitle")}
+                  aria-label={t("entryForm.speakExampleAria")}
                 >
                   <Volume2 className="h-3.5 w-3.5 text-muted-foreground" />
                 </Button>
               </div>
-              <VoiceInput multiline id="add-example" placeholder="เช่น The app has a clean aesthetic." className="resize-none min-h-15 text-sm" lang={activeLang?.tts ?? "en-US"} value={vocabForm.example} onChange={(v) => setVocabForm({ ...vocabForm, example: v })} />
+              <VoiceInput multiline id="add-example" placeholder={t("entryForm.examplePlaceholder")} className="resize-none min-h-15 text-sm" lang={activeLang?.tts ?? "en-US"} value={vocabForm.example} onChange={(v) => setVocabForm({ ...vocabForm, example: v })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-vocab-tags" className="text-xs font-semibold text-muted-foreground">แท็ก (คั่นด้วยจุลภาค)</label>
-              <Input id="add-vocab-tags" placeholder="เช่น skincare, advanced" className="text-sm" value={vocabForm.tags} onChange={(e) => setVocabForm({ ...vocabForm, tags: e.target.value })} />
+              <label htmlFor="add-vocab-tags" className="text-xs font-semibold text-muted-foreground">{t("entryForm.tagsLabel")}</label>
+              <Input id="add-vocab-tags" placeholder={t("entryForm.tagsPlaceholderVocab")} className="text-sm" value={vocabForm.tags} onChange={(e) => setVocabForm({ ...vocabForm, tags: e.target.value })} />
             </div>
             <Button className="w-full mt-2" onClick={saveVocab} disabled={pending || autoBusy || !vocabForm.word.trim() || !vocabForm.thai.trim()}>
-              {vocabForm.id ? "บันทึกการแก้ไข" : "เพิ่มคำศัพท์"}
+              {vocabForm.id ? t("entryForm.submitEdit") : t("entryForm.submitAddVocab")}
             </Button>
           </TabsContent>
         </Tabs>

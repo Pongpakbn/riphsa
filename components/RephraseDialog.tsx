@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { rephrase, type RephraseAlt, type RephraseResult } from "@/lib/gemini"
 import { uid, nowISO } from "@/lib/data"
 import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
+import { useI18n } from "@/components/I18nProvider"
 import type { Sentence } from "@/lib/types"
 
 // cache เล็กๆ สำหรับ rephrase (เหมือน lookup) — ประโยคเดิมซ้ำ ใช้ของเดิม ไม่เรียก Gemini อีก
@@ -49,6 +50,7 @@ type RephraseDialogProps = {
 }
 
 export default function RephraseDialog({ open, onOpenChange, text, thai, langCode, langLabel, onSpeak, onSaveSentence }: RephraseDialogProps) {
+  const { t } = useI18n()
   const [status, setStatus] = useState<Status>("loading")
   const [alts, setAlts] = useState<RephraseAlt[]>([])
   const [errorMsg, setErrorMsg] = useState("")
@@ -79,7 +81,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
     const id = ++runId.current
     const ckey = `${langCode}:${text}`
     const cached = readRephraseCache()[ckey]
-    const budget = checkAiBudget()
+    const budget = checkAiBudget(t)
     let run: Promise<RephraseResult | { error: string }>
     if (cached) {
       // cache เสียรูป (valid JSON แต่ไม่ใช่ array) → ตัดทิ้งแทนที่จะปล่อยให้ render พัง
@@ -137,11 +139,11 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 pr-12">
             <Shuffle className="h-5 w-5 text-(--lang-accent)" />
-            <DialogTitle className="text-lg font-bold">พูดอีกแบบ</DialogTitle>
+            <DialogTitle className="text-lg font-bold">{t("rephrase.title")}</DialogTitle>
             <span className="text-xs text-muted-foreground">→ {langLabel}</span>
           </div>
           <p className="text-sm text-muted-foreground -mt-1">
-            เสนออีกหลายแบบที่ธรรมชาติกว่า/น้ำเสียงต่างกัน ของประโยคเดิม — เลือกแบบที่ใช้สื่อได้ดีที่สุด
+            {t("rephrase.desc")}
           </p>
 
           {/* ประโยคต้นฉบับ */}
@@ -152,7 +154,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
 
           {status === "loading" && (
             <p className="text-sm text-muted-foreground flex items-center justify-center gap-2 py-6">
-              <Loader2 className="h-4 w-4 animate-spin" /> กำลังคิดแบบอื่นให้...
+              <Loader2 className="h-4 w-4 animate-spin" /> {t("rephrase.generating")}
             </p>
           )}
           {status === "error" && (
@@ -162,12 +164,12 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
                 <AlertCircle className="h-4 w-4 shrink-0" /> {errorMsg}
               </p>
               <Button type="button" variant="outline" className="rounded-xl gap-1.5" onClick={retryFetch}>
-                <Shuffle className="h-4 w-4 text-(--lang-accent)" /> ลองใหม่
+                <Shuffle className="h-4 w-4 text-(--lang-accent)" /> {t("common.retry")}
               </Button>
             </div>
           )}
           {status === "done" && alts.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">ไม่พบแบบอื่น — ลองประโยคที่ต่างออกไป</p>
+            <p className="text-sm text-muted-foreground text-center py-4">{t("rephrase.noAlts")}</p>
           )}
 
           {status === "done" && alts.map((alt, i) => (
@@ -182,7 +184,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
                   <p className="text-sm text-primary mt-1 wrap-break-word">{alt.thai}</p>
                   {alt.note && <p className="text-[11px] text-muted-foreground italic mt-1 wrap-break-word">{alt.note}</p>}
                 </div>
-                <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0" onClick={() => onSpeak(alt.text)} aria-label="ฟังเสียง">
+                <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0" onClick={() => onSpeak(alt.text)} aria-label={t("common.listen")}>
                   <Volume2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -195,7 +197,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
                   onClick={() => saveAlt(i)}
                   disabled={saved.has(i)}
                 >
-                  {saved.has(i) ? <><Check className="h-3 w-3" /> บันทึกแล้ว</> : <><Plus className="h-3 w-3" /> บันทึกประโยค</>}
+                  {saved.has(i) ? <><Check className="h-3 w-3" /> {t("common.saved")}</> : <><Plus className="h-3 w-3" /> {t("lookup.saveSentence")}</>}
                 </Button>
               </div>
             </div>

@@ -8,6 +8,7 @@
 // ไม่ได้แชร์กัน = ป้องกันเบื้องต้น/ต่อ instance (defense in depth) โควต้าจริงยังอยู่ที่ Google
 
 import { headers } from 'next/headers'
+import type { TFunction } from '@/lib/i18n'
 
 // งบร่วมของทั้ง lookupOnline + rephrase ต่อ IP — เท่ากับ cap ฝั่ง client พอดี (lib/ai-budget.ts)
 const WINDOW_MS = 60_000
@@ -43,19 +44,19 @@ async function ipKey(): Promise<string> {
 
 type Outcome = { ok: true } | { ok: false; message: string }
 
-// ตรวจ + บันทึก 1 ครั้งในเรียกเดียว — ข้อความไทยใช้คำเดียวกับฝั่ง client ทุกตัวอักษร
-// (ผู้ใช้ปกติไม่มีทางเจอสองข้อความปนกัน ส่วนคนที่ลบ localStorage ไปแก้ cap จะเจอของแท้ตรงนี้)
-export async function checkGeminiBudget(): Promise<Outcome> {
+// ตรวจ + บันทึก 1 ครั้งในเรียกเดียว — ข้อความจาก dictionary เดียวกับฝั่ง client (errors.rateWindow/rateDay)
+// (สองฝั่งคงคำเดียวกันเสมอโดยโครงสร้าง — คนที่ลบ localStorage ไปแก้ cap ฝั่ง client จะเจอของแท้ตรงนี้)
+export async function checkGeminiBudget(t: TFunction): Promise<Outcome> {
   const st = stateFor(await ipKey())
   const now = Date.now()
-  st.times = st.times.filter((t) => now - t < DAY_MS)
-  const inWindow = st.times.filter((t) => now - t < WINDOW_MS)
+  st.times = st.times.filter((ts) => now - ts < DAY_MS)
+  const inWindow = st.times.filter((ts) => now - ts < WINDOW_MS)
   if (inWindow.length >= MAX_PER_WINDOW) {
     const wait = Math.ceil((WINDOW_MS - (now - inWindow[0])) / 1000)
-    return { ok: false, message: `ใช้เร็วเกินไป — พักประมาณ ${wait} วินาทีแล้วลองใหม่` }
+    return { ok: false, message: t('errors.rateWindow', { wait }) }
   }
   if (st.times.length >= MAX_PER_DAY) {
-    return { ok: false, message: 'วันนี้ใช้งานเยอะมากแล้ว — ลองใหม่พรุ่งนี้ หรือใช้คลังที่มีอยู่' }
+    return { ok: false, message: t('errors.rateDay') }
   }
   st.times.push(now)
   return { ok: true }

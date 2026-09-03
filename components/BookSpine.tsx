@@ -7,6 +7,7 @@
 // คลิก = อ่านออกเสียง (ส่งขึ้น parent); ปุ่ม × (ถ้ามี) = เอาออกจากชั้น (เฉพาะ to-review)
 
 import { X, Quote, Languages } from "lucide-react"
+import { useI18n } from "@/components/I18nProvider"
 import { cn } from "@/lib/utils"
 import type { ShelfItem } from "@/lib/collections"
 
@@ -17,20 +18,21 @@ type BookSpineProps = {
   onRemove?: () => void
 }
 
-// metadata ตามชนิด — ไอคอนเล็กๆ หน้าคำแปล ช่วยให้สายตาแยก "คำ" กับ "ประโยค" ได้เร็วขึ้น
+// metadata ตามชนิด — ไอคอนเล็กๆ หน้าคำแปล ช่วยให้สายตาแยก "คำ" กับ "ประโยค" ได้เร็วขึ้น (ป้ายข้อความแปลตามภาษา UI)
 const KIND_META = {
-  vocab: { icon: Languages, label: "คำ" },
-  sentence: { icon: Quote, label: "ประโยค" },
+  vocab: { icon: Languages, labelKey: "shelves.kindVocab" },
+  sentence: { icon: Quote, labelKey: "shelves.kindSentence" },
 } as const
 
 export default function BookSpine({ item, index, onClick, onRemove }: BookSpineProps) {
+  const { t } = useI18n()
   const kind = KIND_META[item.kind]
   const KindIcon = kind.icon
   return (
     <div
       role="button"
       tabIndex={0}
-      aria-label={`${kind.label}: ${item.primary} — ${item.thai}`}
+      aria-label={`${t(kind.labelKey)}: ${item.primary} — ${item.thai}`}
       onClick={onClick}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -64,7 +66,7 @@ export default function BookSpine({ item, index, onClick, onRemove }: BookSpineP
       {onRemove && (
         <button
           type="button"
-          aria-label="เอาออกจากคำที่จะทบทวน"
+          aria-label={t("cards.removeReviewAria")}
           onClick={(e) => {
             e.stopPropagation()
             onRemove()

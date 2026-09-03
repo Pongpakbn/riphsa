@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Textarea } from "@/components/ui/textarea"
 import OnlineLookup from "@/components/OnlineLookup"
 import RecentLookupChips from "@/components/RecentLookupChips"
+import { useI18n } from "@/components/I18nProvider"
 import { useDebounced } from "@/lib/use-debounced"
 import type { Sentence, Vocab } from "@/lib/types"
 
@@ -37,6 +38,7 @@ type LookupDialogProps = {
 }
 
 export default function LookupDialog({ open, onOpenChange, langCode, langLabel, initialQuery = "", onSpeak, onSaveVocab, onSaveSentence }: LookupDialogProps) {
+  const { t } = useI18n()
   const [text, setText] = useState(initialQuery)
   const [submitted, setSubmitted] = useState("")
   const [manualMode, setManualMode] = useState<Mode | null>(null) // null = เดาตามคำค้น, กด chip เพื่อ override
@@ -71,19 +73,19 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 pr-12">
             <Languages className="h-5 w-5 text-(--lang-accent)" />
-            <DialogTitle className="text-lg font-bold">หาคำแปล</DialogTitle>
-            <span className="text-xs text-muted-foreground">ไทย → {langLabel}</span>
+            <DialogTitle className="text-lg font-bold">{t("lookup.title")}</DialogTitle>
+            <span className="text-xs text-muted-foreground">{t("lookup.direction", { lang: langLabel })}</span>
             {/* chip โหมด — โชว์ว่ากำลังแปลเป็นคำหรือประโยค กดสลับได้เมื่อเดาไม่ตรงใจ */}
             {submitted && (
               <button
                 type="button"
                 onClick={() => setManualMode(mode === "word" ? "sentence" : "word")}
                 aria-pressed={manualMode !== null}
-                title="สลับโหมด คำ/ประโยค"
-                aria-label={mode === "word" ? "ตอนนี้แปลเป็นคำเดี่ยว — กดเพื่อสลับเป็นประโยค" : "ตอนนี้แปลเป็นประโยค — กดเพื่อสลับเป็นคำเดี่ยว"}
+                title={t("lookup.modeToggleTitle")}
+                aria-label={mode === "word" ? t("lookup.modeAriaWord") : t("lookup.modeAriaSentence")}
                 className="ml-auto inline-flex items-center h-6 rounded-full border border-border/60 bg-muted/40 px-2.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
               >
-                {mode === "word" ? "คำ" : "ประโยค"}
+                {mode === "word" ? t("lookup.modeWord") : t("lookup.modeSentence")}
               </button>
             )}
           </div>
@@ -91,7 +93,7 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
           {/* ช่องพิมพ์แบบ translate — textarea สูงตามเนื้อความ, ไม่มีปุ่มแปล */}
           <Textarea
             autoFocus
-            aria-label="คำหรือประโยคภาษาไทยที่ต้องการแปล"
+            aria-label={t("lookup.inputAria")}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -102,12 +104,12 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
                 setSubmitted(text.trim())
               }
             }}
-            placeholder="พิมพ์ภาษาไทยที่อยากสื่อ..."
+            placeholder={t("lookup.placeholder")}
             rows={3}
             className="rounded-md text-base min-h-24 py-2.5"
           />
           <DialogDescription className="text-xs -mt-2">
-            หยุดพิมพ์แป๊บเดียวระบบแปลให้เอง — แล้วฟังเสียง/บันทึกลงคลังได้ทันที
+            {t("lookup.hint")}
           </DialogDescription>
 
           {/* ผลแปล — mount ครั้งเดียวต่อภาษา: แปลคำใหม่ระหว่างโหลด ผลเก่ายังแสดงแบบจางๆ */}
@@ -126,7 +128,7 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
           ) : (
             <div className="flex flex-col items-center gap-3 py-2">
               <p className="text-xs text-center text-muted-foreground">
-                พิมพ์คำหรือประโยคที่อยากสื่อ แล้วผลจะขึ้นเอง
+                {t("lookup.emptyHint")}
               </p>
               {/* คำที่เคยแปล — กดแล้วเติมคำเก่า + โหมดเดิมที่เคยแปลไว้ (กัน cache miss/เผา quota ซ้ำ) */}
               <RecentLookupChips langCode={langCode} onPick={(q, mode) => { setText(q); setSubmitted(q); setManualMode(mode) }} />
