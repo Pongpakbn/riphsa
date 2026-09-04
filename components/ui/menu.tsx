@@ -5,6 +5,7 @@
 
 import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
+import { Check } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const Menu = MenuPrimitive.Root
@@ -47,4 +48,42 @@ function MenuItem({ className, ...props }: React.ComponentProps<typeof MenuPrimi
   )
 }
 
-export { Menu, MenuTrigger, MenuContent, MenuItem }
+// กลุ่มตัวเลือกที่เลือกได้ทีละค่า (radio) — เช่น ความเร็วเสียงอ่านในเมนู ⚙
+const MenuRadioGroup = MenuPrimitive.RadioGroup
+
+// หมายเหตุ: RadioItem ปิดเมนูเมื่อเลือกไม่ได้โดย default (closeOnClick = false)
+// เลือกแล้วเมนูเปิดค้างให้เห็น check ขยับ — เป็น UX ที่ตั้งใจ อย่า "แก้" ให้ปิดเอง
+function MenuRadioItem({ className, children, ...props }: React.ComponentProps<typeof MenuPrimitive.RadioItem>) {
+  return (
+    <MenuPrimitive.RadioItem
+      data-slot="menu-radio-item"
+      className={cn(
+        "relative flex cursor-default items-center gap-2 rounded-lg py-2 pl-2.5 pr-8 text-sm outline-none select-none focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      <MenuPrimitive.RadioItemIndicator
+        className="pointer-events-none absolute right-2 flex items-center justify-center text-foreground"
+      >
+        <Check className="size-4" />
+      </MenuPrimitive.RadioItemIndicator>
+    </MenuPrimitive.RadioItem>
+  )
+}
+
+// ป้ายหัวข้อย่อยในเมนู (เช่น "ความเร็วเสียงอ่าน")
+// ⚠️ ต้องวางเป็น "ลูก" ของ Menu.Group/MenuRadioGroup เท่านั้น — วางเปล่าๆ ใน Popup จะโยน
+// MenuGroupContext is missing (context ผูก aria-labelledby ของ label กับตัวกลุ่ม)
+function MenuGroupLabel({ className, ...props }: React.ComponentProps<typeof MenuPrimitive.GroupLabel>) {
+  return (
+    <MenuPrimitive.GroupLabel
+      data-slot="menu-group-label"
+      className={cn("px-2.5 py-1.5 text-xs font-medium text-muted-foreground", className)}
+      {...props}
+    />
+  )
+}
+
+export { Menu, MenuTrigger, MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuGroupLabel }

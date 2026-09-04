@@ -4,7 +4,7 @@ import { useCallback, useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Menu, MenuTrigger, MenuContent, MenuItem } from "@/components/ui/menu"
+import { Menu, MenuTrigger, MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuGroupLabel } from "@/components/ui/menu"
 import { Plus, Search, Star, LogOut, Tags, Bookmark, Languages, Database, Newspaper, X, Settings } from 'lucide-react'
 import SentenceCard from "@/components/SentenceCard"
 import VocabCard from "@/components/VocabCard"
@@ -41,6 +41,8 @@ import { useOnlineStatus } from "@/lib/use-online-status"
 import { useOfflineSnapshot, useBootSnapshot } from "@/lib/use-offline-snapshot"
 import { clearLocalCorpus } from "@/lib/clear-local-data"
 import { useSpeak } from "@/lib/use-speech"
+import { useSpeechRate } from "@/lib/use-speech-rate"
+import { SPEECH_RATES, formatSpeechRate, normalizeStoredRate } from "@/lib/speech-rate"
 import { toast } from "@/lib/toast"
 import type { Sentence, Vocab, LangData } from "@/lib/types"
 import { LANGUAGES, LANG_BY_CODE } from "@/lib/languages"
@@ -231,7 +233,9 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   // เจาะเข้า list view ตามคอลเลกชัน (drillIntoCollection) ย้ายไปอยู่ใน lib/use-vault-query.ts
 
   // ระบบอ่านออกเสียง (TTS) — hook กลาง (lib/use-speech.ts) ใช้ร่วมกับหน้าบทความ (/article)
-  const handleSpeak = useSpeak(activeCode)
+  // ความเร็ว base ที่ผู้ใช้ตั้งในเมนู ⚙ (localStorage — อยู่ก่อน early return ด้านล่าง กันลำดับ hook เปลี่ยน)
+  const [speechRate, setSpeechRate] = useSpeechRate()
+  const handleSpeak = useSpeak(activeCode, speechRate)
 
   // ---- chip ตัวกรองที่กำลังใช้ (แสดงเหนือกริดการ์ด) ----
   // เดิม feedback ของตัวกรองอยู่แค่ปุ่ม/ดรอปดาวน์ใน sidebar ซึ่งจางเกิน จนกด "ดูทั้งหมด" จากชั้นหนังสือ
@@ -377,6 +381,21 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
               <MenuItem onClick={() => setManageDataOpen(true)} className="text-muted-foreground">
                 <Database className="h-4 w-4" /> {t('manageData.title')}
               </MenuItem>
+              {/* ความเร็วเสียงอ่าน (TTS) 3 ระดับ — ป้าย "0.7×" เป็นตัวเลขล้วนจึงไม่ต้องแปล
+                  (เลือกแล้วเมนูเปิดค้างให้เห็น check ขยับ — default ของ RadioItem เป็น UX ที่ตั้งใจ)
+                  (GroupLabel ต้องอยู่ "ใน" RadioGroup — base-ui ผูก context + aria-labelledby ให้กับตัวกลุ่มเท่านั้น)
+                  onValueChange ของ base-ui type เป็น any → รับ unknown แล้ว narrow ผ่าน normalizeStoredRate */}
+              <MenuRadioGroup
+                value={speechRate}
+                onValueChange={(v: unknown) => setSpeechRate(normalizeStoredRate(v))}
+              >
+                <MenuGroupLabel>{t('header.speechSpeedLabel')}</MenuGroupLabel>
+                {SPEECH_RATES.map((r) => (
+                  <MenuRadioItem key={r} value={r}>
+                    {formatSpeechRate(r)}
+                  </MenuRadioItem>
+                ))}
+              </MenuRadioGroup>
               <MenuItem
                 onClick={() => setConfirmLogout(true)}
                 className="text-destructive focus:bg-destructive/10 focus:text-destructive"

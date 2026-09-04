@@ -7,6 +7,7 @@
 
 import { useCallback } from 'react'
 import { LANG_BY_CODE } from '@/lib/languages'
+import { DEFAULT_SPEECH_RATE, resolveRate } from '@/lib/speech-rate'
 
 // cache เสียง TTS ระดับ module — getVoices() ครั้งแรกหลังโหลดหน้าอาจว่าง แล้ว browser เติมทีหลัง (voiceschanged)
 let cachedVoices: SpeechSynthesisVoice[] = []
@@ -23,14 +24,16 @@ function primeVoices(synth: SpeechSynthesis): SpeechSynthesisVoice[] {
 export type SpeakOpts = { rate?: number; lang?: string }
 
 // defaultLangCode = ภาษาเริ่มต้นของหน้า (opts.lang ระบุทับได้ เช่น หน้าบทความส่ง 'en' ตลอด)
-export function useSpeak(defaultLangCode: string) {
+// defaultRate = ความเร็ว base ที่ผู้ใช้ตั้งในเมนู ⚙ — opts.rate กลายเป็น "ตัวคูณสัมพัทธ์" กับ base
+// (ไม่ส่ง opts.rate = ความเร็ว base เป๊ะ, ส่ง 0.7 = ช้ากว่า base อีก เช่น base 1 → 0.7)
+export function useSpeak(defaultLangCode: string, defaultRate: number = DEFAULT_SPEECH_RATE) {
   const speak = useCallback(
     (text: string, opts?: SpeakOpts) => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
       const synth = window.speechSynthesis
       synth.cancel() // ตัดเสียงที่กำลังเล่น/ต่อคิวเดิม กันซ้อนกันเวลากดรัวๆ
       const utterance = new SpeechSynthesisUtterance(text)
-      utterance.rate = Math.max(0.5, Math.min(2, opts?.rate ?? 1))
+      utterance.rate = resolveRate(opts?.rate, defaultRate)
       // เลือกเสียงตามภาษา — ถ้าระบุ opts.lang ใช้ของภาษานั้น ไม่ใช่ default ของหน้า
       const tts = opts?.lang ? LANG_BY_CODE[opts.lang]?.tts : LANG_BY_CODE[defaultLangCode]?.tts
       if (tts) {
@@ -43,7 +46,7 @@ export function useSpeak(defaultLangCode: string) {
       }
       synth.speak(utterance)
     },
-    [defaultLangCode],
+    [defaultLangCode, defaultRate],
   )
 
   return speak

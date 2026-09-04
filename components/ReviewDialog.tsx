@@ -6,7 +6,7 @@
 // ขอบเขต "คั่นหน้า" เชื่อมกับ flag toReview ของการ์ด → ทบทวนได้ตามที่คั่นไว้จริง
 
 import { useEffect, useState } from "react"
-import { Volume2, ChevronLeft, ChevronRight, Eye, RotateCcw, GraduationCap, Star, Bookmark } from "lucide-react"
+import { Volume2, ChevronLeft, ChevronRight, Eye, RotateCcw, GraduationCap, Star, Bookmark, Turtle } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import SpeakButton, { SpeakResultContext, speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/SpeakButton"
@@ -261,15 +261,16 @@ export default function ReviewDialog({ open, onOpenChange, langLabel, tts, sente
                     <Volume2 className="h-4 w-4" /> {t("common.listen")}
                   </Button>
                   {/* ฟังช้าแบบเห็นได้ — การ์ดใน list view มี gesture กดค้าง แต่ตรงนี้มีที่ให้ปุ่มจริง
-                      (keyboard/touch เข้าถึงได้ ไม่ต้องรู้ gesture ลับ) */}
+                      (keyboard/touch เข้าถึงได้ ไม่ต้องรู้ gesture ลับ)
+                      ใช้ไอคอนเต่าแทนตัวเลข "0.7×" — ตอนนี้ช้าแบบสัมพัทธ์กับความเร็วที่ผู้ใช้ตั้ง เลขตายตัวจะหลอก */}
                   <Button
                     variant="outline"
-                    className="rounded-xl tabular-nums"
+                    className="rounded-xl"
                     onClick={() => onSpeak(card.target, { rate: SLOW_SPEAK_RATE })}
-                    aria-label={t("review.listenSlowAria", { rate: SLOW_SPEAK_RATE })}
-                    title={t("review.listenSlowAria", { rate: SLOW_SPEAK_RATE })}
+                    aria-label={t("review.listenSlowAria")}
+                    title={t("review.listenSlowAria")}
                   >
-                    {SLOW_SPEAK_RATE}×
+                    <Turtle className="h-4 w-4" />
                   </Button>
                   <div className="flex items-center justify-center px-1">
                     <SpeakButton target={card.target} lang={tts} />

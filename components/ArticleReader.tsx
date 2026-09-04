@@ -22,6 +22,7 @@ import { ARTICLE_LANG, ARTICLE_TYPE_LABEL_KEY, type WordDefinition } from "@/lib
 import { uid, nowISO } from "@/lib/data"
 import { searchNorm } from "@/lib/utils"
 import { useSpeak } from "@/lib/use-speech"
+import { useSpeechRate } from "@/lib/use-speech-rate"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
 import { readCachedArticle, writeCachedArticle } from "@/lib/article-cache"
@@ -104,7 +105,9 @@ export default function ArticleReader() {
   const mounted = useRef(true)
 
   // TTS — ใช้ hook กลาง (เสียงอังกฤษตามภาษาบทความ), คำ/ย่อหน้าบันทึก chips "ล่าสุด" ให้หน้าหลัก
-  const speak = useSpeak(ARTICLE_LANG)
+  // ความเร็วตามที่ผู้ใช้ตั้งในเมนู ⚙ ของหน้าหลัก (localStorage ใช้ร่วมกันทั้งแอป)
+  const [speechRate] = useSpeechRate()
+  const speak = useSpeak(ARTICLE_LANG, speechRate)
 
   useEffect(() => {
     mounted.current = true

@@ -87,7 +87,7 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
               size="icon"
               variant="ghost"
               className="h-8 w-8 rounded-full"
-              title={t("cards.speakTitle", { rate: SLOW_SPEAK_RATE })}
+              title={t("cards.speakTitle")}
               aria-label={t("cards.speakAria", { text: item.word })}
               onClick={() => { if (!lp.didLongPress()) onSpeak(item.word) }}
               onPointerDown={lp.onPointerDown}
@@ -116,7 +116,7 @@ export default function VocabCard({ item, tts, onSpeak, onEdit, onDelete, onTogg
                 {/* ฟังแบบช้าเป็นรายการจริงในเมนู — เดิมรู้ได้ทางเดียวคือ gesture กดค้างที่ปุ่มลำโพง
                     ซึ่ง hover tooltip บน desktop เท่านั้น บนมือถือไม่มีทางค้นพบ */}
                 <MenuItem onClick={() => onSpeak(item.word, { rate: SLOW_SPEAK_RATE })} className="text-muted-foreground">
-                  <Turtle className="h-4 w-4" /> {t("cards.listenSlow", { rate: SLOW_SPEAK_RATE })}
+                  <Turtle className="h-4 w-4" /> {t("cards.listenSlow")}
                 </MenuItem>
                 <MenuItem onClick={copy} className="text-muted-foreground">
                   <Copy className="h-4 w-4" /> {t("cards.copy")}
