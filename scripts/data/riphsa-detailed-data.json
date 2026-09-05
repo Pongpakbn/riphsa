@@ -2,7 +2,7 @@
   "app": "riphsa",
   "version": 1,
   "exportedAt": "2026-09-04T04:29:29.374Z",
-  "_note": "ไฟล์สำรองข้อมูล riphsa — ครอบคลุม 11 ภาษา (en 200 ประโยค + 194 คำศัพท์ ทุกรายการมีโน้ตไวยากรณ์และ IPA, อื่นๆ ภาษาละ 12+12) นำเข้าได้ผ่านเมนูข้อมูล (Import) หรือใช้เป็น seed ผ่าน npm run db:seed",
+  "_note": "ไฟล์สำรองข้อมูลและ seed ของ riphsa — ใช้ npm run db:seed หรือนำเข้าผ่านเมนูข้อมูล (Import) — ดูแลเนื้อหาด้วยมือ: ห้ามใช้ id เดิมกับเนื้อหาใหม่ (id ผูกกับ favorite/toReview ของผู้ใช้ตอน import)",
   "data": {
     "en": {
       "sentences": [
@@ -14,8 +14,7 @@
           "note": "I'm เป็นรูปย่อของ I am — แนะนำตัวใช้ be ไม่ใช่ have; Nice to meet you ใช้เฉพาะเจอกันครั้งแรก",
           "category": "intro",
           "tags": [
-            "greeting",
-            "intro"
+            "greeting"
           ],
           "favorite": false,
           "createdAt": "2026-01-01T00:00:00.000Z"
@@ -28,8 +27,7 @@
           "note": "คำถาม Wh-question ที่ใช้ be ไม่ต้องมี do/does ช่วย: What is → What's your name?",
           "category": "intro",
           "tags": [
-            "greeting",
-            "intro"
+            "greeting"
           ],
           "favorite": false,
           "createdAt": "2026-01-02T00:00:00.000Z"
@@ -38,11 +36,10 @@
           "id": "3",
           "sentence": "My name is Ploy, and this is my friend Anna.",
           "reading": "",
-          "thai": "ฉันชื่อพลอย และนี่คือแอนนาเพื่อนของฉันครับ",
+          "thai": "ฉันชื่อพลอย และนี่คือแอนนา เพื่อนของฉันค่ะ",
           "note": "แนะนำคนอื่นใช้ This is + ชื่อ ไม่ใช้ He is / She is",
           "category": "intro",
           "tags": [
-            "intro",
             "social"
           ],
           "favorite": false,
@@ -52,12 +49,10 @@
           "id": "4",
           "sentence": "I'm twelve years old.",
           "reading": "",
-          "thai": "ฉันอายุสิบสองปีครับ",
-          "note": "บอกอายุใช้ be: I'm ... years old ห้ามใช้ I have ตามผัดภาษาไทย (ผมมีอายุ 12 ปี)",
+          "thai": "ผมอายุสิบสองปีครับ",
+          "note": "บอกอายุใช้ be: I'm ... years old ห้ามใช้ I have ตามคำแปลภาษาไทย (ผมมีอายุ 12 ปี)",
           "category": "intro",
-          "tags": [
-            "intro"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-01-04T00:00:00.000Z"
         },
@@ -65,11 +60,10 @@
           "id": "5",
           "sentence": "I'm from Thailand. Where are you from?",
           "reading": "",
-          "thai": "ฉันมาจากประเทศไทย คุณมาจากไหนครับ",
+          "thai": "ผมมาจากประเทศไทย คุณมาจากไหนครับ",
           "note": "be from = มาจาก — คำถามสลับ be ขึ้นหน้าประธาน ไม่ใช้ do",
           "category": "intro",
           "tags": [
-            "intro",
             "polite"
           ],
           "favorite": false,
@@ -79,12 +73,10 @@
           "id": "6",
           "sentence": "I live in Bangkok with my family.",
           "reading": "",
-          "thai": "ฉันอาศัยอยู่ที่กรุงเทพมหานครกับครอบครัวครับ",
+          "thai": "ผมอาศัยอยู่ที่กรุงเทพมหานครกับครอบครัวครับ",
           "note": "live in + เมือง/ประเทศ แต่ live with + คน — บุพบทต่างกันตามสิ่งที่ตามมา",
           "category": "intro",
-          "tags": [
-            "intro"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-01-06T00:00:00.000Z"
         },
@@ -92,12 +84,10 @@
           "id": "7",
           "sentence": "There are four people in my family.",
           "reading": "",
-          "thai": "ครอบครัวของฉันมีสี่คนครับ",
+          "thai": "ครอบครัวของผมมีสี่คนครับ",
           "note": "บอกจำนวนที่มีอยู่ใช้ There is/are — พหูพจน์ใช้ are และ people เป็นพหูพจน์อยู่แล้วไม่เติม s",
           "category": "intro",
-          "tags": [
-            "intro"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-01-07T00:00:00.000Z"
         },
@@ -105,12 +95,10 @@
           "id": "8",
           "sentence": "I have one older sister and one younger brother.",
           "reading": "",
-          "thai": "ฉันมีพี่สาวหนึ่งคนและน้องชายหนึ่งคนครับ",
+          "thai": "ผมมีพี่สาวหนึ่งคนและน้องชายหนึ่งคนครับ",
           "note": "one + คำนามเอกพจน์เสมอ (one sister) และ older/younger วางหน้า sister/brother ได้",
           "category": "intro",
-          "tags": [
-            "intro"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-01-08T00:00:00.000Z"
         },
@@ -118,11 +106,10 @@
           "id": "9",
           "sentence": "My father is a teacher, and my mother is a nurse.",
           "reading": "",
-          "thai": "พ่อของฉันเป็นครู และแม่เป็นพยาบาลครับ",
+          "thai": "พ่อของผมเป็นครู และแม่เป็นพยาบาลครับ",
           "note": "อาชีพต้องมี a/an นำหน้าคำนามเอกพจน์ (a teacher, a nurse)",
           "category": "intro",
           "tags": [
-            "intro",
             "work"
           ],
           "favorite": false,
@@ -132,11 +119,10 @@
           "id": "10",
           "sentence": "I'm a student in Grade 7.",
           "reading": "",
-          "thai": "ฉันเป็นนักเรียนชั้น ม.1 ครับ",
+          "thai": "ผมเป็นนักเรียนชั้น ม.1 ครับ",
           "note": "a student ต้องมี article a — ลืม a เป็นผิดหลักที่พบบ่อยที่สุดของผู้เรียนไทย",
           "category": "intro",
           "tags": [
-            "intro",
             "education"
           ],
           "favorite": false,
@@ -146,12 +132,11 @@
           "id": "11",
           "sentence": "My favorite subject is English.",
           "reading": "",
-          "thai": "วิชาที่ฉันชอบที่สุดคือภาษาอังกฤษครับ",
+          "thai": "วิชาที่ผมชอบที่สุดคือภาษาอังกฤษครับ",
           "note": "favorite เป็นคำคุณศัพท์ที่มีความหมายที่สุดอยู่ในตัว ไม่ต้องพูด the most favorite",
           "category": "intro",
           "tags": [
-            "education",
-            "intro"
+            "education"
           ],
           "favorite": false,
           "createdAt": "2026-01-11T00:00:00.000Z"
@@ -160,8 +145,8 @@
           "id": "12",
           "sentence": "I like playing football, but I love reading comics.",
           "reading": "",
-          "thai": "ฉันชอบเล่นฟุตบอล แต่ฉันรักการอ่านการ์ตูนครับ",
-          "note": "like/love/hate + V-ing (gerund) เป็นโครงสร้างมาตรฐาน ไม่ใช้ to + verb กับกริยาแสดงความรู้สึก",
+          "thai": "ผมชอบเล่นฟุตบอล แต่ผมรักการอ่านการ์ตูนครับ",
+          "note": "like/love/hate + V-ing (gerund) เป็นรูปที่ใช้บ่อย แต่ใช้ to + verb ได้เช่นกัน (I like to swim) ทั้งสองแบบถูกต้อง",
           "category": "intro",
           "tags": [
             "hobby"
@@ -173,7 +158,7 @@
           "id": "13",
           "sentence": "My hobbies are drawing and listening to music.",
           "reading": "",
-          "thai": "งานอดิเรกของฉันคือการวาดรูปและการฟังเพลงครับ",
+          "thai": "งานอดิเรกของผมคือการวาดรูปและการฟังเพลงครับ",
           "note": "listen ต้องมี to จึงเขียน listening to music — ลืม to เป็นข้อผิดพลาดที่พบบ่อย",
           "category": "intro",
           "tags": [
@@ -187,7 +172,7 @@
           "sentence": "What do you like doing in your free time?",
           "reading": "",
           "thai": "เวลาว่างคุณชอบทำอะไรครับ",
-          "note": "like + V-ing จึงถามว่า What do you like doing? ไม่ใช่ What do you like to do?",
+          "note": "like + V-ing จึงถามได้ว่า What do you like doing? (ใช้ What do you like to do? ก็ถูกเช่นกัน)",
           "category": "intro",
           "tags": [
             "hobby",
@@ -200,7 +185,7 @@
           "id": "15",
           "sentence": "I'm not very good at math, but I always try my best.",
           "reading": "",
-          "thai": "ฉันไม่ค่อยเก่งคณิตศาสตร์ แต่ฉันพยายามเต็มที่เสมอครับ",
+          "thai": "ผมไม่ค่อยเก่งคณิตศาสตร์ แต่ผมพยายามเต็มที่เสมอครับ",
           "note": "good at + คำนาม/V-ing ต้องมี at และ adverb of frequency (always) วางหน้ากริยาหลัก",
           "category": "intro",
           "tags": [
@@ -217,7 +202,6 @@
           "note": "ถามอายุใช้ How old + be ไม่ใช้ How many years do you have",
           "category": "intro",
           "tags": [
-            "intro",
             "small-talk"
           ],
           "favorite": false,
@@ -230,9 +214,7 @@
           "thai": "คุณอยู่ที่ไหนครับ",
           "note": "คำถาม present simple ใช้ do ช่วย — Where do you live? กริยา live ไม่เติม s แม้คนถามจะสุภาพ",
           "category": "intro",
-          "tags": [
-            "intro"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-01-17T00:00:00.000Z"
         },
@@ -244,8 +226,7 @@
           "note": "ชื่อภาษาขึ้นต้นตัวใหญ่เสมอ (English) และคำถาม yes/no ปัจจุบันธรรมดาใช้ Do/Does",
           "category": "intro",
           "tags": [
-            "polite",
-            "intro"
+            "polite"
           ],
           "favorite": false,
           "createdAt": "2026-01-18T00:00:00.000Z"
@@ -254,12 +235,11 @@
           "id": "19",
           "sentence": "I can speak a little English.",
           "reading": "",
-          "thai": "ฉันพูดภาษาอังกฤษได้เล็กน้อยครับ",
+          "thai": "ผมพูดภาษาอังกฤษได้เล็กน้อยครับ",
           "note": "can + กริยาต้นฉบับ ไม่มี to และไม่เติม s (can speaks ผิด)",
           "category": "intro",
           "tags": [
-            "polite",
-            "intro"
+            "polite"
           ],
           "favorite": false,
           "createdAt": "2026-01-19T00:00:00.000Z"
@@ -298,11 +278,10 @@
           "sentence": "How do you spell your name?",
           "reading": "",
           "thai": "ชื่อของคุณสะกดอย่างไรครับ",
-          "note": "spell เป็นกริยาธรรมดา คำถามอย่างไรใช้ How do you...? ไม่ใช้ How is...",
+          "note": "spell เป็นกริยาธรรมดา ถามการสะกดใช้ How do you spell...? เป็นหลัก (รูป passive อย่าง How is your name spelled? ก็พบได้)",
           "category": "intro",
           "tags": [
-            "polite",
-            "intro"
+            "polite"
           ],
           "favorite": false,
           "createdAt": "2026-01-22T00:00:00.000Z"
@@ -324,7 +303,7 @@
           "id": "24",
           "sentence": "Thank you for helping me. You're so kind.",
           "reading": "",
-          "thai": "ขอบคุณที่ช่วยฉันนะครับ คุณใจดีจังเลยครับ",
+          "thai": "ขอบคุณที่ช่วยผมนะครับ คุณใจดีจังเลยครับ",
           "note": "Thank you for + V-ing ต้องเติม ing เสมอ ไม่ใช้ Thank you to help",
           "category": "intro",
           "tags": [
@@ -338,11 +317,10 @@
           "id": "25",
           "sentence": "I usually wake up at six o'clock.",
           "reading": "",
-          "thai": "ปกติฉันตื่นนอนเวลาหกโมงเช้าครับ",
+          "thai": "ปกติผมตื่นนอนเวลาหกโมงเช้าครับ",
           "note": "adverb of frequency (usually) วางหน้ากริยาหลัก และเวลาใช้ at + ชั่วโมง",
           "category": "daily",
           "tags": [
-            "daily",
             "time"
           ],
           "favorite": false,
@@ -356,7 +334,6 @@
           "note": "What time ถามเวลาที่แน่ชัด คำตอบมี at นำหน้าเวลาเสมอ",
           "category": "daily",
           "tags": [
-            "daily",
             "time",
             "education"
           ],
@@ -367,12 +344,10 @@
           "id": "27",
           "sentence": "I always brush my teeth before breakfast.",
           "reading": "",
-          "thai": "ฉันแปรงฟันก่อนรับประทานอาหารเช้าเสมอครับ",
+          "thai": "ผมแปรงฟันก่อนรับประทานอาหารเช้าเสมอครับ",
           "note": "before/after ตามด้วยคำนามได้โดยตรง (before breakfast) ไม่ต้องมีกริยา",
           "category": "daily",
-          "tags": [
-            "daily"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-01-27T00:00:00.000Z"
         },
@@ -384,7 +359,6 @@
           "note": "never วางหลัง be (is never) แต่วางหน้ากริยาทั่วไป — ประโยคมี never ถือเป็นปฏิเสธแล้ว ห้ามใส่ not ซ้ำ",
           "category": "daily",
           "tags": [
-            "daily",
             "education"
           ],
           "favorite": false,
@@ -394,11 +368,10 @@
           "id": "29",
           "sentence": "I go to school by bus every day.",
           "reading": "",
-          "thai": "ฉันไปโรงเรียนด้วยรถเมล์ทุกวันครับ",
+          "thai": "ผมไปโรงเรียนด้วยรถเมล์ทุกวันครับ",
           "note": "โดยพาหนะใช้ by + พาหนะ (by bus, by car) ยกเว้นเดินใช้ on foot เท่านั้น",
           "category": "daily",
           "tags": [
-            "daily",
             "transport"
           ],
           "favorite": false,
@@ -408,11 +381,10 @@
           "id": "30",
           "sentence": "My classes start at half past eight.",
           "reading": "",
-          "thai": "คาบเรียนของฉันเริ่มเวลาแปดโมงครึ่งครับ",
+          "thai": "คาบเรียนของผมเริ่มเวลาแปดโมงครึ่งเช้าครับ",
           "note": "ประธานพหูพจน์ (classes) กริยาไม่เติม s (start) และ half past + ชั่วโมง = ...ครึ่ง",
           "category": "daily",
           "tags": [
-            "daily",
             "time",
             "education"
           ],
@@ -423,11 +395,10 @@
           "id": "31",
           "sentence": "I'm doing my homework right now.",
           "reading": "",
-          "thai": "ฉันกำลังทำการบ้านอยู่ตอนนี้ครับ",
+          "thai": "ผมกำลังทำการบ้านอยู่ตอนนี้ครับ",
           "note": "present continuous: am/is/are + V-ing ใช้กับเหตุการณ์ที่กำลังเกิดขึ้นขณะพูด",
           "category": "daily",
           "tags": [
-            "daily",
             "education"
           ],
           "favorite": false,
@@ -441,7 +412,6 @@
           "note": "การกระทำที่เห็นกำลังเกิดขึ้นใช้ present continuous ไม่ใช่ present simple",
           "category": "daily",
           "tags": [
-            "daily",
             "food"
           ],
           "favorite": false,
@@ -455,7 +425,6 @@
           "note": "คำถาม past simple ใช้ did + กริยาต้นฉบับ ไม่เติม ed ซ้ำ (did you do ไม่ใช่ did you did)",
           "category": "daily",
           "tags": [
-            "daily",
             "small-talk"
           ],
           "favorite": false,
@@ -465,11 +434,10 @@
           "id": "34",
           "sentence": "I went to the mall with my friends last night.",
           "reading": "",
-          "thai": "เมื่อคืนฉันไปห้างสรรพสินค้ากับเพื่อนครับ",
+          "thai": "เมื่อคืนผมไปห้างสรรพสินค้ากับเพื่อนครับ",
           "note": "went เป็น past simple ของ go (irregular verb) และ last night ไม่ต้องมี on/in นำหน้า",
           "category": "daily",
           "tags": [
-            "daily",
             "social"
           ],
           "favorite": false,
@@ -479,12 +447,10 @@
           "id": "35",
           "sentence": "I watched a movie and then went to bed early.",
           "reading": "",
-          "thai": "ฉันดูหนังแล้วก็ไปนอนเร็วครับ",
+          "thai": "ผมดูหนังแล้วก็ไปนอนเร็วครับ",
           "note": "and then เชื่อมเหตุการณ์สองอย่างตามลำดับเวลา — กริยาช่วงเดียวกันใช้ tense เดียวกัน",
           "category": "daily",
-          "tags": [
-            "daily"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-02-04T00:00:00.000Z"
         },
@@ -492,11 +458,10 @@
           "id": "36",
           "sentence": "I didn't sleep well last night.",
           "reading": "",
-          "thai": "เมื่อคืนฉันนอนไม่ค่อยหลับครับ",
+          "thai": "เมื่อคืนผมนอนไม่ค่อยหลับครับ",
           "note": "ปฏิเสธ past simple ใช้ didn't + กริยาต้นฉบับ (didn't sleep) ไม่ใช่ didn't slept",
           "category": "daily",
           "tags": [
-            "daily",
             "health"
           ],
           "favorite": false,
@@ -510,7 +475,6 @@
           "note": "have a good day เป็น collocation และคำถาม past ของ have ใช้ Did ... have ไม่ใช่ Did ... had",
           "category": "daily",
           "tags": [
-            "daily",
             "small-talk"
           ],
           "favorite": false,
@@ -520,12 +484,10 @@
           "id": "38",
           "sentence": "I'm going to visit my grandmother this weekend.",
           "reading": "",
-          "thai": "สุดสัปดาห์นี้ฉันจะไปเยี่ยมยายครับ",
+          "thai": "สุดสัปดาห์นี้ผมจะไปเยี่ยมยายครับ",
           "note": "be going to + กริยา = แผนที่ตั้งใจไว้ก่อนแล้ว ต่างจาก will ที่ตัดสินใจเดี๋ยวนั้น",
           "category": "daily",
-          "tags": [
-            "daily"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-02-07T00:00:00.000Z"
         },
@@ -537,7 +499,6 @@
           "note": "present continuous ใช้กับนัดหมายอนาคตที่แน่นอนแล้วได้ ไม่ใช่เฉพาะเหตุการณ์ขณะพูด",
           "category": "daily",
           "tags": [
-            "daily",
             "time"
           ],
           "favorite": false,
@@ -547,11 +508,10 @@
           "id": "40",
           "sentence": "It's raining outside, so I'll stay home.",
           "reading": "",
-          "thai": "ข้างนอกฝนกำลังตก ฉันเลยจะอยู่บ้านครับ",
-          "note": "so = ดังนั้น เชื่อมเหตุผล และ will ใช้เมื่อตัดสินใจณะเวลาพูด (stay home ไม่ต้องมี at)",
+          "thai": "ข้างนอกฝนกำลังตก ผมเลยจะอยู่บ้านครับ",
+          "note": "so = ดังนั้น เชื่อมเหตุผล และ will ใช้เมื่อตัดสินใจ ณ เวลาพูด (stay home ไม่ต้องมี at)",
           "category": "daily",
           "tags": [
-            "daily",
             "weather"
           ],
           "favorite": false,
@@ -561,11 +521,10 @@
           "id": "41",
           "sentence": "I have to finish my homework before dinner.",
           "reading": "",
-          "thai": "ฉันต้องทำการบ้านให้เสร็จก่อนอาหารเย็นครับ",
+          "thai": "ผมต้องทำการบ้านให้เสร็จก่อนอาหารเย็นครับ",
           "note": "have to + กริยา = ความจำเป็น และมื้ออาหาร (dinner) ไม่ต้องมี the นำหน้า",
           "category": "daily",
           "tags": [
-            "daily",
             "education"
           ],
           "favorite": false,
@@ -579,7 +538,6 @@
           "note": "help + คน + with + งาน เป็นโครงสร้างมาตรฐาน และ the dishes = การล้างจานเป็นสำนวน",
           "category": "daily",
           "tags": [
-            "daily",
             "polite"
           ],
           "favorite": false,
@@ -589,11 +547,10 @@
           "id": "43",
           "sentence": "I usually do the shopping on Sundays.",
           "reading": "",
-          "thai": "ปกติฉันไปจ่ายตลาดวันอาทิตย์ครับ",
+          "thai": "ปกติผมไปจ่ายตลาดวันอาทิตย์ครับ",
           "note": "do the shopping เป็น collocation และวันในสัปดาห์เติม s = ทุกสัปดาห์ (on Sundays)",
           "category": "daily",
           "tags": [
-            "daily",
             "shopping"
           ],
           "favorite": false,
@@ -607,7 +564,6 @@
           "note": "How often ถามความถี่ คำตอบใช้ every day / once a week / twice a month",
           "category": "daily",
           "tags": [
-            "daily",
             "health"
           ],
           "favorite": false,
@@ -617,11 +573,10 @@
           "id": "45",
           "sentence": "I sometimes forget to drink enough water.",
           "reading": "",
-          "thai": "บางครั้งฉันลืมดื่มน้ำให้เพียงพอครับ",
+          "thai": "บางครั้งผมลืมดื่มน้ำให้เพียงพอครับ",
           "note": "forget + to + กริยา = ลืมที่จะทำ ต่างจาก forget + V-ing = ลืมว่าเคยทำมาแล้ว",
           "category": "daily",
           "tags": [
-            "daily",
             "health"
           ],
           "favorite": false,
@@ -631,11 +586,10 @@
           "id": "46",
           "sentence": "My alarm goes off at 5:30 every morning.",
           "reading": "",
-          "thai": "นาฬิกาปลุกของฉันดังทุกเช้าเวลาห้าโมงครึ่งครับ",
+          "thai": "นาฬิกาปลุกของผมดังทุกเช้าเวลาห้าโมงครึ่งครับ",
           "note": "go off = (นาฬิกา/สัญญาณ) ดังขึ้น เป็น phrasal verb ความหมายไม่ได้เกี่ยวกับการหยุดหรือออกไป",
           "category": "daily",
           "tags": [
-            "daily",
             "time"
           ],
           "favorite": false,
@@ -645,12 +599,10 @@
           "id": "47",
           "sentence": "I take a shower and get dressed quickly.",
           "reading": "",
-          "thai": "ฉันอาบน้ำและแต่งตัวอย่างรวดเร็วครับ",
+          "thai": "ผมอาบน้ำและแต่งตัวอย่างรวดเร็วครับ",
           "note": "get dressed = สวมเสื้อผ้า — dressed ทำหน้าที่เป็นคำคุณศัพท์ตาม get ไม่ใช่กริยาเอก",
           "category": "daily",
-          "tags": [
-            "daily"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-02-16T00:00:00.000Z"
         },
@@ -662,7 +614,6 @@
           "note": "คำสั่งหรือขอร้องรูปปฏิเสธใช้ Don't + กริยาต้นฉบับ (Don't forget)",
           "category": "daily",
           "tags": [
-            "daily",
             "polite"
           ],
           "favorite": false,
@@ -676,7 +627,6 @@
           "note": "Let's + กริยา = เสนอให้ทำด้วยกัน เป็นรูปย่อของ Let us และมี apostrophe เสมอ",
           "category": "daily",
           "tags": [
-            "daily",
             "food",
             "social"
           ],
@@ -798,8 +748,8 @@
           "id": "58",
           "sentence": "I can't eat peanuts because I'm allergic to them.",
           "reading": "",
-          "thai": "ฉันกินถั่วลิสงไม่ได้เพราะแพ้ถั่วลิสงครับ",
-          "note": "allergic to + คำนาน/สิ่งที่แพ้ ต้องมี to เสมอ และ because เชื่อมเหตุผล",
+          "thai": "ผมกินถั่วลิสงไม่ได้เพราะแพ้ถั่วลิสงครับ",
+          "note": "allergic to + คำนาม/สิ่งที่แพ้ ต้องมี to เสมอ และ because เชื่อมเหตุผล",
           "category": "restaurant",
           "tags": [
             "ordering",
@@ -816,7 +766,6 @@
           "note": "superlative ของคำคุณศัพท์สั้นใช้ the + adj+est และบอกขอบเขตใช้ in + สถานที่",
           "category": "restaurant",
           "tags": [
-            "restaurant",
             "food"
           ],
           "favorite": false,
@@ -938,7 +887,7 @@
           "id": "68",
           "sentence": "I'd like to book a table for four at seven o'clock.",
           "reading": "",
-          "thai": "ฉันอยากจองโต๊ะสี่ที่นั่งเวลาเจ็ดโมงครับ",
+          "thai": "ผมอยากจองโต๊ะสี่ที่นั่งเวลาเจ็ดโมงครับ",
           "note": "book a table = จองโต๊ะ และเวลาแน่นอนใช้ at + ชั่วโมง",
           "category": "restaurant",
           "tags": [
@@ -981,7 +930,7 @@
           "id": "71",
           "sentence": "I'm a vegetarian, so I don't eat meat.",
           "reading": "",
-          "thai": "ฉันเป็นมังสวิรัติ ฉันเลยไม่กินเนื้อสัตว์ครับ",
+          "thai": "ผมเป็นมังสวิรัติ ผมเลยไม่กินเนื้อสัตว์ครับ",
           "note": "so เชื่อมเหตุและผล — เหตุอยู่หน้า so ผลอยู่หลัง so ตรงข้ามกับ because",
           "category": "restaurant",
           "tags": [
@@ -1054,7 +1003,6 @@
           "note": "cost เป็นกริยา คำถามจึงต้องมี does ช่วย ต่างจาก How much is this? ที่ใช้ be",
           "category": "shopping",
           "tags": [
-            "shopping",
             "price"
           ],
           "favorite": false,
@@ -1068,7 +1016,6 @@
           "note": "larger เป็น comparative ของ large และรูป in a larger size = ในไซซ์ที่ใหญ่กว่า",
           "category": "shopping",
           "tags": [
-            "shopping",
             "clothing"
           ],
           "favorite": false,
@@ -1082,7 +1029,6 @@
           "note": "too + คำคุณศัพท์ = เกินไป (เชิงลบ) ต่างจาก very ที่เป็นกลางๆ",
           "category": "shopping",
           "tags": [
-            "shopping",
             "price"
           ],
           "favorite": false,
@@ -1096,7 +1042,6 @@
           "note": "try on = ลองใส่เสื้อผ้า เป็น phrasal verb ที่แยกได้: try it on ไม่ใช่ try on it",
           "category": "shopping",
           "tags": [
-            "shopping",
             "clothing"
           ],
           "favorite": false,
@@ -1110,7 +1055,6 @@
           "note": "fitting room (อเมริกัน) = changing room (อังกฤษ) — ห้องลองเสื้อผ้าในร้าน",
           "category": "shopping",
           "tags": [
-            "shopping",
             "clothing"
           ],
           "favorite": false,
@@ -1120,11 +1064,10 @@
           "id": "81",
           "sentence": "I'm just looking, thank you.",
           "reading": "",
-          "thai": "ฉันแค่ดูเฉยๆ ครับ ขอบคุณครับ",
+          "thai": "ผมแค่ดูเฉยๆ ครับ ขอบคุณครับ",
           "note": "สำนวนปฏิเสธพนักงานอย่างสุภาพเมื่อยังไม่ต้องการความช่วยเหลือ",
           "category": "shopping",
           "tags": [
-            "shopping",
             "polite"
           ],
           "favorite": false,
@@ -1137,9 +1080,7 @@
           "thai": "เอาอันนี้แหละครับ",
           "note": "I'll take it = ตัดสินใจซื้อ — ใช้ take ไม่ใช้ buy ในบริบทจ่ายเงินสินค้าที่ชี้",
           "category": "shopping",
-          "tags": [
-            "shopping"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-03-23T00:00:00.000Z"
         },
@@ -1151,7 +1092,6 @@
           "note": "accept = รับ (คูปอง/บัตร/ข้อเสนอ) ต่างจาก receive = ได้รับมา",
           "category": "shopping",
           "tags": [
-            "shopping",
             "money"
           ],
           "favorite": false,
@@ -1165,7 +1105,6 @@
           "note": "on sale = ลดราคา ต่างจาก for sale = กำลังวางขาย — บุพบทเปลี่ยนความหมาย",
           "category": "shopping",
           "tags": [
-            "shopping",
             "price"
           ],
           "favorite": false,
@@ -1176,10 +1115,9 @@
           "sentence": "Is there a discount for students?",
           "reading": "",
           "thai": "มีส่วนลดสำหรับนักเรียนไหมครับ",
-          "note": "discount for + กลุ่มคน และคำถามแบบ Is there...? สุภาพและทางการกว่า Do you have...?",
+          "note": "discount for + กลุ่มคน และคำถามแบบ Is there...? กับ Do you have...? สุภาพเท่ากัน เลือกตามบริบทได้",
           "category": "shopping",
           "tags": [
-            "shopping",
             "price"
           ],
           "favorite": false,
@@ -1193,7 +1131,6 @@
           "note": "wrap = ห่อ และ as a gift = เป็นของขวัญ — as = ในฐานะ/แบบ",
           "category": "shopping",
           "tags": [
-            "shopping",
             "polite"
           ],
           "favorite": false,
@@ -1204,10 +1141,9 @@
           "sentence": "What's your return policy?",
           "reading": "",
           "thai": "เรื่องการคืนสินค้าเป็นยังไงครับ",
-          "note": "return policy = ข้อกำหนดการคืนสินค้า — คำนานสองคำประกอบกัน คำแรกขยายคำหลัง",
+          "note": "return policy = ข้อกำหนดการคืนสินค้า — คำนามสองคำประกอบกัน คำแรกขยายคำหลัง",
           "category": "shopping",
           "tags": [
-            "shopping",
             "money"
           ],
           "favorite": false,
@@ -1217,11 +1153,10 @@
           "id": "88",
           "sentence": "I'd like to get a refund, please.",
           "reading": "",
-          "thai": "ฉันอยากได้เงินคืนครับ",
-          "note": "refund = เงินคืน — ใช้ get/ask for a refund และเป็นคำนาน ไม่ใช่กริยาในสำนวนนี้",
+          "thai": "ผมอยากได้เงินคืนครับ",
+          "note": "refund = เงินคืน — ใช้ get/ask for a refund และเป็นคำนาม ไม่ใช่กริยาในสำนวนนี้",
           "category": "shopping",
           "tags": [
-            "shopping",
             "money"
           ],
           "favorite": false,
@@ -1232,10 +1167,9 @@
           "sentence": "It doesn't fit me. Do you have a bigger one?",
           "reading": "",
           "thai": "ใส่ไม่พอดีครับ มีเบอร์ใหญ่กว่านี้ไหมครับ",
-          "note": "fit = พอดีตัว และ one ใช้แทนคำนานเอกพจน์ที่พูดถึง (a bigger one = เสื้อใบใหญ่กว่า)",
+          "note": "fit = พอดีตัว และ one ใช้แทนคำนามเอกพจน์ที่พูดถึง (a bigger one = เสื้อตัวใหญ่กว่า)",
           "category": "shopping",
           "tags": [
-            "shopping",
             "clothing"
           ],
           "favorite": false,
@@ -1249,7 +1183,6 @@
           "note": "Which ใช้เมื่อมีตัวเลือกให้เลือกชัดเจน ต่างจาก What ที่เปิดกว้างกว่า",
           "category": "shopping",
           "tags": [
-            "shopping",
             "clothing"
           ],
           "favorite": false,
@@ -1263,7 +1196,6 @@
           "note": "คำคุณศัพท์ยาว (comfortable) ใช้ more + adj เป็น comparative ไม่ใช้ comfortable...er",
           "category": "shopping",
           "tags": [
-            "shopping",
             "clothing"
           ],
           "favorite": false,
@@ -1274,10 +1206,9 @@
           "sentence": "I need a size 8, please.",
           "reading": "",
           "thai": "ขอไซซ์ 8 ครับ",
-          "note": "a size + ตัวเลข ต้องมี article a นำหน้าเสมอ",
+          "note": "a size + ตัวเลข มักมี article a นำหน้า (a size 8) แต่แบบไม่มี a เช่น I take size 8 ก็ถูกต้อง",
           "category": "shopping",
           "tags": [
-            "shopping",
             "clothing"
           ],
           "favorite": false,
@@ -1291,7 +1222,6 @@
           "note": "over there = ตรงนั้น (ไกลกว่า there) และ next to = ติดกับ",
           "category": "shopping",
           "tags": [
-            "shopping",
             "asking-directions"
           ],
           "favorite": false,
@@ -1302,10 +1232,9 @@
           "sentence": "How much are these apples?",
           "reading": "",
           "thai": "แอปเปิ้ลพวกนี้ราคาเท่าไหร่ครับ",
-          "note": "these + คำนานพหูพจน์ ใช้ are — เทียบกับ this + เอกพจน์ ใช้ is",
+          "note": "these + คำนามพหูพจน์ ใช้ are — เทียบกับ this + เอกพจน์ ใช้ is",
           "category": "shopping",
           "tags": [
-            "shopping",
             "price",
             "food"
           ],
@@ -1320,7 +1249,6 @@
           "note": "Could I have...? เป็นรูปขอร้องสุภาพที่ใช้ได้ในเกือบทุกสถานการณ์",
           "category": "shopping",
           "tags": [
-            "shopping",
             "polite"
           ],
           "favorite": false,
@@ -1334,7 +1262,6 @@
           "note": "a great deal = ซื้อมาแล้วคุ้มมาก และ half the price ไม่ต้องมี of ตรงกลาง",
           "category": "shopping",
           "tags": [
-            "shopping",
             "price",
             "money"
           ],
@@ -1345,11 +1272,10 @@
           "id": "97",
           "sentence": "I'm looking for a birthday present for my friend.",
           "reading": "",
-          "thai": "ฉันกำลังหาของขวัญวันเกิดให้เพื่อนครับ",
+          "thai": "ผมกำลังหาของขวัญวันเกิดให้เพื่อนครับ",
           "note": "look for = ค้นหา ต่างจาก look at = มองดู และ present for + คนที่จะให้",
           "category": "shopping",
           "tags": [
-            "shopping",
             "social"
           ],
           "favorite": false,
@@ -1434,8 +1360,7 @@
           "note": "one-way (อเมริกัน) = single (อังกฤษ) คือตั๋วเที่ยวเดียว และ ticket to + ปลายทาง",
           "category": "travel",
           "tags": [
-            "transport",
-            "travel"
+            "transport"
           ],
           "favorite": false,
           "createdAt": "2026-04-13T00:00:00.000Z"
@@ -1458,7 +1383,7 @@
           "id": "105",
           "sentence": "What time does the last bus leave?",
           "reading": "",
-          "thai": "รถเมล์สายสุดท้ายออกกี่โมงครับ",
+          "thai": "รถเมล์เที่ยวสุดท้ายออกกี่โมงครับ",
           "note": "คำถาม present simple กับประธานบุรุษที่สามใช้ does + กริยาต้นฉบับ (leave ไม่เติม s)",
           "category": "travel",
           "tags": [
@@ -1499,11 +1424,10 @@
           "id": "108",
           "sentence": "I'm here on vacation.",
           "reading": "",
-          "thai": "ฉันมาที่นี่เพื่อพักผ่อนครับ",
+          "thai": "ผมมาที่นี่เพื่อพักผ่อนครับ",
           "note": "on vacation (อเมริกัน) = on holiday (อังกฤษ) — ใช้ on เสมอ ไม่ใช้ in",
           "category": "travel",
           "tags": [
-            "travel",
             "small-talk"
           ],
           "favorite": false,
@@ -1513,11 +1437,10 @@
           "id": "109",
           "sentence": "I'm just here for a few days.",
           "reading": "",
-          "thai": "ฉันอยู่ที่นี่แค่ไม่กี่วันครับ",
-          "note": "a few + คำนานนับได้พหูพจน์ (days) ต่างจาก a little + นับไม่ได้ (a little time)",
+          "thai": "ผมอยู่ที่นี่แค่ไม่กี่วันครับ",
+          "note": "a few + คำนามนับได้พหูพจน์ (days) ต่างจาก a little + นับไม่ได้ (a little time)",
           "category": "travel",
           "tags": [
-            "travel",
             "small-talk"
           ],
           "favorite": false,
@@ -1531,7 +1454,6 @@
           "note": "to + กริยา วางท้ายประโยคเพื่อบอกวัตถุประสงค์ (เพื่อไปเยือน)",
           "category": "travel",
           "tags": [
-            "travel",
             "airport"
           ],
           "favorite": false,
@@ -1541,12 +1463,11 @@
           "id": "111",
           "sentence": "My flight was delayed by two hours.",
           "reading": "",
-          "thai": "เที่ยวบินของฉันถูกเลื่อนออกไปสองชั่วโมงครับ",
+          "thai": "เที่ยวบินของผมถูกเลื่อนออกไปสองชั่วโมงครับ",
           "note": "was delayed เป็น past passive = ถูกเลื่อน และ by + ตัวเลขบอกส่วนต่าง",
           "category": "travel",
           "tags": [
-            "airport",
-            "travel"
+            "airport"
           ],
           "favorite": false,
           "createdAt": "2026-04-21T00:00:00.000Z"
@@ -1559,7 +1480,6 @@
           "note": "exchange money = แลกเงินตรา และ Where can I...? เป็นรูปถามสถานที่ที่สุภาพ",
           "category": "travel",
           "tags": [
-            "travel",
             "money"
           ],
           "favorite": false,
@@ -1569,7 +1489,7 @@
           "id": "113",
           "sentence": "I've lost my luggage. Could you help me?",
           "reading": "",
-          "thai": "กระเป๋าเดินทางของฉันหายครับ ช่วยหน่อยได้ไหมครับ",
+          "thai": "กระเป๋าเดินทางของผมหายครับ ช่วยหน่อยได้ไหมครับ",
           "note": "present perfect (have lost) = เหตุการณ์ในอดีตที่ผลยังมีอยู่ถึงปัจจุบัน",
           "category": "travel",
           "tags": [
@@ -1601,7 +1521,6 @@
           "note": "ถ่ายรูปใช้ take a picture ไม่ใช้ do/make a picture",
           "category": "travel",
           "tags": [
-            "travel",
             "polite",
             "social"
           ],
@@ -1615,9 +1534,7 @@
           "thai": "ที่กรุงเทพฯ ควรไปเที่ยวที่ไหนบ้างครับ",
           "note": "should + กริยา = ควร ใช้ขอคำแนะนำ และ visit ใช้กับสถานที่ได้โดยตรง",
           "category": "travel",
-          "tags": [
-            "travel"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-04-26T00:00:00.000Z"
         },
@@ -1626,10 +1543,9 @@
           "sentence": "Can you recommend a good place to eat near here?",
           "reading": "",
           "thai": "แนะนำร้านอาหารดีๆ แถวนี้ได้ไหมครับ",
-          "note": "คำนาน + to + กริยา ใช้ขยายคำนานได้ (a place to eat = ที่สำหรับกินข้าว)",
+          "note": "คำนาม + to + กริยา ใช้ขยายคำนามได้ (a place to eat = ที่สำหรับกินข้าว)",
           "category": "travel",
           "tags": [
-            "travel",
             "food"
           ],
           "favorite": false,
@@ -1639,11 +1555,10 @@
           "id": "118",
           "sentence": "I'd like to rent a car for three days.",
           "reading": "",
-          "thai": "ฉันอยากเช่ารถสามวันครับ",
+          "thai": "ผมอยากเช่ารถสามวันครับ",
           "note": "rent = เช่า และ for + ระยะเวลา (for three days) ต่างจาก since + จุดเริ่มต้น",
           "category": "travel",
           "tags": [
-            "travel",
             "transport"
           ],
           "favorite": false,
@@ -1657,8 +1572,7 @@
           "note": "watch out for = ระวัง เป็น phrasal verb ต้องมี for ตามหลังเสมอ",
           "category": "travel",
           "tags": [
-            "transport",
-            "travel"
+            "transport"
           ],
           "favorite": false,
           "createdAt": "2026-04-29T00:00:00.000Z"
@@ -1667,11 +1581,10 @@
           "id": "120",
           "sentence": "I have a reservation under the name Max.",
           "reading": "",
-          "thai": "ฉันจองห้องพักไว้ในชื่อแม็กซ์ครับ",
+          "thai": "ผมจองห้องพักไว้ในชื่อแม็กซ์ครับ",
           "note": "under the name = จองในชื่ออะไร ใช้ตอนแจ้งที่แผนกต้อนรับโรงแรม",
           "category": "hotel",
           "tags": [
-            "hotel",
             "booking"
           ],
           "favorite": false,
@@ -1681,11 +1594,10 @@
           "id": "121",
           "sentence": "I'd like to check in, please.",
           "reading": "",
-          "thai": "ฉันอยากเช็คอินครับ",
-          "note": "check in เป็นกริยา (phrasal verb) เขียนไม่มี hyphen ต่างจาก check-in ที่เป็นคำนาน",
+          "thai": "ผมอยากเช็คอินครับ",
+          "note": "check in เป็นกริยา (phrasal verb) เขียนไม่มี hyphen ต่างจาก check-in ที่เป็นคำนาม",
           "category": "hotel",
           "tags": [
-            "hotel",
             "booking"
           ],
           "favorite": false,
@@ -1696,10 +1608,9 @@
           "sentence": "What time is check-out?",
           "reading": "",
           "thai": "เช็คเอาต์กี่โมงครับ",
-          "note": "check-out เป็นคำนาน (เวลาออกจากห้อง) เขียนมี hyphen ต่างจากกริยา check out",
+          "note": "check-out เป็นคำนาม (เวลาออกจากห้อง) เขียนมี hyphen ต่างจากกริยา check out",
           "category": "hotel",
           "tags": [
-            "hotel",
             "time"
           ],
           "favorite": false,
@@ -1713,7 +1624,6 @@
           "note": "present continuous (are you staying) ใช้ถามแผนที่แน่นอนแล้ว",
           "category": "hotel",
           "tags": [
-            "hotel",
             "booking",
             "time"
           ],
@@ -1725,11 +1635,9 @@
           "sentence": "Does the room have air conditioning?",
           "reading": "",
           "thai": "ห้องพักมีเครื่องปรับอากาศไหมครับ",
-          "note": "air conditioning เป็นคำนานนับไม่ได้ ไม่เติม s และไม่มี article นำหน้า",
+          "note": "air conditioning เป็นคำนามนับไม่ได้ ไม่เติม s และไม่มี article นำหน้า",
           "category": "hotel",
-          "tags": [
-            "hotel"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-05-04T00:00:00.000Z"
         },
@@ -1741,7 +1649,6 @@
           "note": "with + สิ่งที่ต้องการ ใช้บอกคุณสมบัติของห้องที่ขอ",
           "category": "hotel",
           "tags": [
-            "hotel",
             "polite"
           ],
           "favorite": false,
@@ -1755,7 +1662,6 @@
           "note": "included in + สิ่งที่รวมอยู่ — รูป passive ย่อจาก is included",
           "category": "hotel",
           "tags": [
-            "hotel",
             "food",
             "money"
           ],
@@ -1770,7 +1676,6 @@
           "note": "on + พื้นผิว (บนบัตร) และ Wi-Fi เขียนตัว W ใหญ่ i เล็กตามแบบทางการ",
           "category": "hotel",
           "tags": [
-            "hotel",
             "technology"
           ],
           "favorite": false,
@@ -1781,10 +1686,9 @@
           "sentence": "Could I get an extra blanket, please?",
           "reading": "",
           "thai": "ขอผ้าห่มเพิ่มได้ไหมครับ",
-          "note": "extra + คำนาน = เพิ่มเติม วางหน้าคำนานที่ขอ",
+          "note": "extra + คำนาม = เพิ่มเติม วางหน้าคำนามที่ขอ",
           "category": "hotel",
           "tags": [
-            "hotel",
             "polite"
           ],
           "favorite": false,
@@ -1798,7 +1702,6 @@
           "note": "keep = เก็บรักษาให้ และ until + เวลา = จนถึงเมื่อไหร่",
           "category": "hotel",
           "tags": [
-            "hotel",
             "polite"
           ],
           "favorite": false,
@@ -1808,11 +1711,10 @@
           "id": "130",
           "sentence": "I'd like to extend my stay for one more night.",
           "reading": "",
-          "thai": "ฉันอยากขยายเวลาพักอีกหนึ่งคืนครับ",
-          "note": "extend = ขยายออกไป และ one more + คำนานเอกพจน์ = อีกหนึ่ง...",
+          "thai": "ผมอยากขยายเวลาพักอีกหนึ่งคืนครับ",
+          "note": "extend = ขยายออกไป และ one more + คำนามเอกพจน์ = อีกหนึ่ง...",
           "category": "hotel",
           "tags": [
-            "hotel",
             "booking"
           ],
           "favorite": false,
@@ -1823,11 +1725,9 @@
           "sentence": "There's a problem with the shower — there's no hot water.",
           "reading": "",
           "thai": "ฝักอาบน้ำมีปัญหาครับ ไม่มีน้ำร้อนครับ",
-          "note": "There's = There is สำหรับแจ้งปัญหา และ no + คำนาน = ไม่มี (ไม่ต้องใช้ not any)",
+          "note": "There's = There is สำหรับแจ้งปัญหา และ no + คำนาม = ไม่มี (ไม่ต้องใช้ not any)",
           "category": "hotel",
-          "tags": [
-            "hotel"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-05-11T00:00:00.000Z"
         },
@@ -1836,10 +1736,9 @@
           "sentence": "We really enjoyed our stay. Thank you for everything.",
           "reading": "",
           "thai": "พักแล้วชอบมากครับ ขอบคุณสำหรับทุกอย่างครับ",
-          "note": "enjoy + คำนาน ไม่ต้องมี to ตามหลัง และ stay ใช้เป็นคำนานได้ (การพัก)",
+          "note": "enjoy + คำนาม ไม่ต้องมี to ตามหลัง และ stay ใช้เป็นคำนามได้ (การพัก)",
           "category": "hotel",
           "tags": [
-            "hotel",
             "polite"
           ],
           "favorite": false,
@@ -1853,7 +1752,6 @@
           "note": "call a taxi = เรียกแท็กซี่ และ for me = ให้ฉัน บอกผู้รับผลประโยชน์",
           "category": "hotel",
           "tags": [
-            "hotel",
             "transport",
             "polite"
           ],
@@ -1864,11 +1762,10 @@
           "id": "134",
           "sentence": "I work as an accountant at a bank.",
           "reading": "",
-          "thai": "ฉันทำงานเป็นนักบัญชีที่ธนาคารครับ",
+          "thai": "ผมทำงานเป็นนักบัญชีที่ธนาคารครับ",
           "note": "work as + ตำแหน่ง และ work at + สถานที่ทำงาน — บุพบทต่างกันตามสิ่งที่ตามหลัง",
           "category": "work",
           "tags": [
-            "work",
             "office"
           ],
           "favorite": false,
@@ -1878,11 +1775,10 @@
           "id": "135",
           "sentence": "I have a meeting at ten o'clock.",
           "reading": "",
-          "thai": "ฉันมีประชุมเวลาสิบโมงครับ",
+          "thai": "ผมมีประชุมเวลาสิบโมงครับ",
           "note": "มีประชุมใช้ have a meeting ไม่ใช้ make a meeting — เป็น collocation",
           "category": "work",
           "tags": [
-            "work",
             "meeting",
             "time"
           ],
@@ -1893,11 +1789,10 @@
           "id": "136",
           "sentence": "Could you send me the report by Friday?",
           "reading": "",
-          "thai": "ส่งรายงานให้ฉันภายในวันศุกร์ได้ไหมครับ",
+          "thai": "ส่งรายงานให้ผมภายในวันศุกร์ได้ไหมครับ",
           "note": "by + เวลา = ภายใน (ก่อนหรือเมื่อถึง) ใช้กับ deadline เสมอ",
           "category": "work",
           "tags": [
-            "work",
             "office",
             "time"
           ],
@@ -1912,7 +1807,6 @@
           "note": "get back to you = ติดต่อกลับ เป็นสำนวนทางการที่ใช้บ่อยในการทำงาน",
           "category": "work",
           "tags": [
-            "work",
             "phone",
             "polite"
           ],
@@ -1923,11 +1817,10 @@
           "id": "138",
           "sentence": "Sorry, I'm tied up right now.",
           "reading": "",
-          "thai": "ขอโทษครับ ตอนนี้ฉันยังไม่ว่างครับ",
-          "note": "be tied up = ยุ่งอยู่กับงาน เป็น idiom ที่สุภาพและทางการกว่า busy",
+          "thai": "ขอโทษครับ ตอนนี้ผมยังไม่ว่างครับ",
+          "note": "be tied up = ยุ่งอยู่กับงาน เป็น idiom ระดับกลาง ใช้แทน busy ได้ ความสุภาพเท่ากัน",
           "category": "work",
           "tags": [
-            "work",
             "phone"
           ],
           "favorite": false,
@@ -1941,7 +1834,6 @@
           "note": "let you know = แจ้งให้ทราบ — let + กริยา ไม่มี to ตามหลัง",
           "category": "work",
           "tags": [
-            "work",
             "office"
           ],
           "favorite": false,
@@ -1951,11 +1843,10 @@
           "id": "140",
           "sentence": "I've finished the presentation, but I haven't sent it yet.",
           "reading": "",
-          "thai": "ฉันทำงานนำเสนอเสร็จแล้ว แต่ยังไม่ได้ส่งครับ",
+          "thai": "ผมทำงานนำเสนอเสร็จแล้ว แต่ยังไม่ได้ส่งครับ",
           "note": "present perfect: have finished / haven't sent และ yet = ยังไม่ (ใช้ท้ายประโยคปฏิเสธ)",
           "category": "work",
           "tags": [
-            "work",
             "office"
           ],
           "favorite": false,
@@ -1969,7 +1860,6 @@
           "note": "reply to + คน/สิ่งที่ตอบกลับ ต้องมี to เสมอ และ client's ใช้ apostrophe บอกเจ้าของ",
           "category": "work",
           "tags": [
-            "work",
             "office",
             "technology"
           ],
@@ -1984,7 +1874,6 @@
           "note": "want + คน + to + กริยา = อยากให้ใครทำอะไร (want us to finish)",
           "category": "work",
           "tags": [
-            "work",
             "office",
             "time"
           ],
@@ -1995,11 +1884,10 @@
           "id": "143",
           "sentence": "I'm working from home today.",
           "reading": "",
-          "thai": "วันนี้ฉันทำงานจากที่บ้านครับ",
+          "thai": "วันนี้ผมทำงานจากที่บ้านครับ",
           "note": "ทำงานที่บ้านใช้ work from home ไม่ใช้ work at home ตามสำนวนที่นิยม",
           "category": "work",
           "tags": [
-            "work",
             "technology"
           ],
           "favorite": false,
@@ -2013,7 +1901,6 @@
           "note": "reschedule = นัดใหม่ ใช้ to/for + เวลาใหม่ และ next Monday ไม่ต้องมี on",
           "category": "work",
           "tags": [
-            "work",
             "meeting",
             "time"
           ],
@@ -2024,11 +1911,10 @@
           "id": "145",
           "sentence": "I'll be on leave next week.",
           "reading": "",
-          "thai": "สัปดาห์หน้าฉันจะลาครับ",
+          "thai": "สัปดาห์หน้าผมจะลาครับ",
           "note": "on leave = ลาพัก ใช้บุพบท on และไม่มี article (ไม่ใช่ on a leave)",
           "category": "work",
           "tags": [
-            "work",
             "office"
           ],
           "favorite": false,
@@ -2042,7 +1928,6 @@
           "note": "congratulate/congratulations + on + สิ่งที่ยินดี ต้องมี on เสมอ",
           "category": "work",
           "tags": [
-            "work",
             "social"
           ],
           "favorite": false,
@@ -2056,7 +1941,6 @@
           "note": "pleasure + V-ing ใช้บอกความยินดีตอนจบการทำงานร่วมกัน",
           "category": "work",
           "tags": [
-            "work",
             "polite",
             "social"
           ],
@@ -2071,7 +1955,6 @@
           "note": "set up = นัดหมาย/จัดเตรียม และ for + เวลาที่นัด",
           "category": "work",
           "tags": [
-            "work",
             "phone",
             "meeting"
           ],
@@ -2086,7 +1969,6 @@
           "note": "สำนวนอีเมลทางการ — attached เป็นคำคุณศัพท์วางหน้า file ที่แนบมา",
           "category": "work",
           "tags": [
-            "work",
             "technology",
             "office"
           ],
@@ -2101,7 +1983,6 @@
           "note": "look forward to + V-ing ต้องเติม ing แม้จะมี to — เป็นข้อยกเว้นที่พบบ่อย",
           "category": "work",
           "tags": [
-            "work",
             "polite"
           ],
           "favorite": false,
@@ -2111,11 +1992,10 @@
           "id": "151",
           "sentence": "I'm in charge of the marketing team.",
           "reading": "",
-          "thai": "ฉันรับผิดชอบทีมการตลาดครับ",
+          "thai": "ผมรับผิดชอบทีมการตลาดครับ",
           "note": "in charge of = รับผิดชอบ ต้องมี of ตามหลัง charge เสมอ",
           "category": "work",
           "tags": [
-            "work",
             "office"
           ],
           "favorite": false,
@@ -2129,7 +2009,6 @@
           "note": "present perfect continuous: has been + V-ing ใช้กับ for + ระยะเวลาที่ยังดำเนินอยู่",
           "category": "work",
           "tags": [
-            "work",
             "office"
           ],
           "favorite": false,
@@ -2143,7 +2022,6 @@
           "note": "meet a deadline = ส่งงานทันเวลา ใช้ meet ไม่ใช้ see หรือ catch",
           "category": "work",
           "tags": [
-            "work",
             "office",
             "time"
           ],
@@ -2158,7 +2036,6 @@
           "note": "hesitate to + กริยา = ลังเลที่จะทำ และ any ใช้ในประโยคปฏิเสธ/คำถาม",
           "category": "work",
           "tags": [
-            "work",
             "polite"
           ],
           "favorite": false,
@@ -2172,7 +2049,6 @@
           "note": "in detail = อย่างละเอียด และ in more detail = ละเอียดยิ่งขึ้น",
           "category": "work",
           "tags": [
-            "work",
             "meeting",
             "polite"
           ],
@@ -2183,11 +2059,10 @@
           "id": "156",
           "sentence": "I agree with you on that point.",
           "reading": "",
-          "thai": "ฉันเห็นด้วยกับคุณในประเด็นนั้นครับ",
+          "thai": "ผมเห็นด้วยกับคุณในประเด็นนั้นครับ",
           "note": "agree with + คน แต่ agree on + ประเด็น/เรื่อง — บุพบทต่างกันตามสิ่งที่ตามหลัง",
           "category": "work",
           "tags": [
-            "work",
             "meeting"
           ],
           "favorite": false,
@@ -2197,11 +2072,10 @@
           "id": "157",
           "sentence": "Let's take a short break and continue in ten minutes.",
           "reading": "",
-          "thai": "พักสักครู่แล้วค่อยเจอกันในสิบนาทีครับ",
+          "thai": "พักสักครู่แล้วค่อยทำต่อในสิบนาทีครับ",
           "note": "take a break = พัก ใช้ take ไม่ใช้ make และ in + ระยะเวลา = ในอีก...นาที",
           "category": "work",
           "tags": [
-            "work",
             "meeting",
             "time"
           ],
@@ -2212,11 +2086,10 @@
           "id": "158",
           "sentence": "I'll take care of it right away.",
           "reading": "",
-          "thai": "เดี๋ยวฉันจัดการให้ทันทีครับ",
+          "thai": "เดี๋ยวผมจัดการให้ทันทีครับ",
           "note": "take care of = ดูแล/จัดการ และ right away = ทันที (อเมริกัน) เท่ากับ at once",
           "category": "work",
           "tags": [
-            "work",
             "office"
           ],
           "favorite": false,
@@ -2230,7 +2103,6 @@
           "note": "Well done = ชมเชยผลงาน — done เป็น past participle ของ do ใช้เป็นสำนวนคำชม",
           "category": "work",
           "tags": [
-            "work",
             "social"
           ],
           "favorite": false,
@@ -2244,7 +2116,6 @@
           "note": "ตอบโทรศัพท์ใช้ This is... speaking ไม่ใช้ I am... — เป็นธรรมเนียมเฉพาะ",
           "category": "phone",
           "tags": [
-            "phone",
             "polite"
           ],
           "favorite": false,
@@ -2258,7 +2129,6 @@
           "note": "who's calling = ใครโทรมา — สุภาพกว่า Who are you? ซึ่งฟังห้วน",
           "category": "phone",
           "tags": [
-            "phone",
             "polite"
           ],
           "favorite": false,
@@ -2272,7 +2142,6 @@
           "note": "Could I speak to...? เป็นรูปขอสายมาตรฐาน และ Mr. ต้องมีจุดตามหลัง",
           "category": "phone",
           "tags": [
-            "phone",
             "polite"
           ],
           "favorite": false,
@@ -2286,7 +2155,6 @@
           "note": "hold on = รอสาย และ put you through = ต่อสายให้ เป็น phrasal verb ของโทรศัพท์",
           "category": "phone",
           "tags": [
-            "phone",
             "polite"
           ],
           "favorite": false,
@@ -2300,7 +2168,6 @@
           "note": "not available = ไม่สะดวก สุภาพกว่า she's not here และ at the moment = ตอนนี้",
           "category": "phone",
           "tags": [
-            "phone",
             "polite"
           ],
           "favorite": false,
@@ -2314,7 +2181,6 @@
           "note": "leave a message = ฝากข้อความ ใช้ leave ไม่ใช้ make หรือ give",
           "category": "phone",
           "tags": [
-            "phone",
             "polite"
           ],
           "favorite": false,
@@ -2328,7 +2194,6 @@
           "note": "ask + คน + to + กริยา = บอกให้ใครทำอะไร และ call back = โทรกลับ",
           "category": "phone",
           "tags": [
-            "phone",
             "polite"
           ],
           "favorite": false,
@@ -2342,7 +2207,6 @@
           "note": "the wrong number = เบอร์ผิด ต้องมี the และ wrong อยู่หน้า number",
           "category": "phone",
           "tags": [
-            "phone",
             "polite"
           ],
           "favorite": false,
@@ -2355,9 +2219,7 @@
           "thai": "สายไม่ว่างครับ ลองโทรอีกครั้งภายหลังได้ไหมครับ",
           "note": "busy กับสายโทรศัพท์ = ไม่ว่าง/กำลังคุยอยู่ ไม่ใช่ความหมายยุ่งของคน",
           "category": "phone",
-          "tags": [
-            "phone"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-06-17T00:00:00.000Z"
         },
@@ -2365,11 +2227,10 @@
           "id": "169",
           "sentence": "My phone is out of battery.",
           "reading": "",
-          "thai": "มือถือของฉันแบตหมดครับ",
-          "note": "out of + คำนาน = หมดไป (out of battery/time/money)",
+          "thai": "มือถือของผมแบตหมดครับ",
+          "note": "out of + คำนาม = หมดไป (out of battery/time/money)",
           "category": "phone",
           "tags": [
-            "phone",
             "technology"
           ],
           "favorite": false,
@@ -2379,12 +2240,10 @@
           "id": "170",
           "sentence": "Can you hear me clearly?",
           "reading": "",
-          "thai": "ได้ยินฉันชัดไหมครับ",
+          "thai": "ได้ยินผมชัดไหมครับ",
           "note": "clearly เป็นคำกริยาวิเศษณ์ขยาย hear — กริยาควรขยายด้วย adverb ไม่ใช่ adjective",
           "category": "phone",
-          "tags": [
-            "phone"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-06-19T00:00:00.000Z"
         },
@@ -2396,7 +2255,6 @@
           "note": "break up ในโทรศัพท์ = เสียงสะดุดไม่ต่อเนื่อง และ Could you say that again? สุภาพกว่า repeat",
           "category": "phone",
           "tags": [
-            "phone",
             "polite"
           ],
           "favorite": false,
@@ -2406,11 +2264,10 @@
           "id": "172",
           "sentence": "I'll call you back in five minutes.",
           "reading": "",
-          "thai": "เดี๋ยวห้านาทีฉันโทรกลับครับ",
+          "thai": "เดี๋ยวห้านาทีผมโทรกลับครับ",
           "note": "call back = โทรกลับ และ in + ระยะเวลา = ในอีก...นาที (อนาคต)",
           "category": "phone",
           "tags": [
-            "phone",
             "time"
           ],
           "favorite": false,
@@ -2420,11 +2277,10 @@
           "id": "173",
           "sentence": "Please text me when you arrive.",
           "reading": "",
-          "thai": "ถึงแล้วฝากข้อความมาหาฉันด้วยครับ",
+          "thai": "ถึงแล้วฝากข้อความมาหาผมด้วยครับ",
           "note": "text ใช้เป็นกริยาได้ = ส่งข้อความ และ when + present simple แทนอนาคต (ไม่ใช้ will)",
           "category": "phone",
           "tags": [
-            "phone",
             "technology"
           ],
           "favorite": false,
@@ -2434,12 +2290,10 @@
           "id": "174",
           "sentence": "My phone number is 081-234-5678.",
           "reading": "",
-          "thai": "เบอร์โทรศัพท์ของฉันคือ 081-234-5678 ครับ",
+          "thai": "เบอร์โทรศัพท์ของผมคือ 081-234-5678 ครับ",
           "note": "อ่านเบอร์โทรศัพท์ทีละตัวเลข และ 0 นิยมอ่านว่า oh (โอ) ในอังกฤษอเมริกัน",
           "category": "phone",
-          "tags": [
-            "phone"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-06-23T00:00:00.000Z"
         },
@@ -2451,7 +2305,6 @@
           "note": "signal/reception = สัญญาณ ใช้ poor หรือ bad ขยายได้ และ here วางท้ายประโยค",
           "category": "phone",
           "tags": [
-            "phone",
             "technology"
           ],
           "favorite": false,
@@ -2461,12 +2314,10 @@
           "id": "176",
           "sentence": "Could you speak up a little? I can hardly hear you.",
           "reading": "",
-          "thai": "พูดดังขึ้นหน่อยได้ไหมครับ ฉันแทบไม่ได้ยินเลยครับ",
+          "thai": "พูดดังขึ้นหน่อยได้ไหมครับ ผมแทบไม่ได้ยินเลยครับ",
           "note": "hardly = แทบไม่ เป็น adverb เชิงลบ จึงไม่ต้องใส่ not ซ้ำ (ไม่ใช่ can't hardly)",
           "category": "phone",
-          "tags": [
-            "phone"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-06-25T00:00:00.000Z"
         },
@@ -2474,12 +2325,10 @@
           "id": "177",
           "sentence": "Don't hang up yet — I'm almost done.",
           "reading": "",
-          "thai": "ยังไม่ต้องวางสายครับ ฉันเกือบเสร็จแล้วครับ",
+          "thai": "ยังไม่ต้องวางสายครับ ผมเกือบเสร็จแล้วครับ",
           "note": "hang up = วางสาย และ yet = ยัง (ใช้ท้ายประโยคปฏิเสธ/คำสั่ง)",
           "category": "phone",
-          "tags": [
-            "phone"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-06-26T00:00:00.000Z"
         },
@@ -2487,11 +2336,10 @@
           "id": "178",
           "sentence": "I missed your call — I was in a meeting.",
           "reading": "",
-          "thai": "ฉันพลาดสายของคุณครับ เพราะกำลังประชุมอยู่ครับ",
-          "note": "miss a call = พลาดสาย และ past continuous (was in) บอกสิ่งที่กำลังเกิดขึ้นตอนนั้น",
+          "thai": "ผมพลาดสายของคุณครับ เพราะกำลังประชุมอยู่ครับ",
+          "note": "miss a call = พลาดสาย และ I was in a meeting เป็น past simple ของ be + สถานที่ บอกสถานการณ์ตอนนั้น (จะเป็น past continuous ต้องใช้กริยา -ing เช่น was attending)",
           "category": "phone",
           "tags": [
-            "phone",
             "work"
           ],
           "favorite": false,
@@ -2502,10 +2350,9 @@
           "sentence": "Let's video call tonight so I can show you.",
           "reading": "",
           "thai": "คืนนี้โทรแบบวิดีโอกันนะครับ เดี๋ยวจะได้โชว์ให้ดูครับ",
-          "note": "video call ใช้เป็นได้ทั้งคำนานและกริยา และ so = เพื่อว่า เชื่อมวัตถุประสงค์",
+          "note": "video call ใช้เป็นได้ทั้งคำนามและกริยา และ so = เพื่อว่า เชื่อมวัตถุประสงค์",
           "category": "phone",
           "tags": [
-            "phone",
             "technology",
             "social"
           ],
@@ -2516,12 +2363,10 @@
           "id": "180",
           "sentence": "I have a headache and a slight fever.",
           "reading": "",
-          "thai": "ฉันปวดหัวและมีไข้เล็กน้อยครับ",
+          "thai": "ผมปวดหัวและมีไข้เล็กน้อยครับ",
           "note": "อาการเจ็บป่วยใช้ have + อาการ (have a headache) ไม่ใช้ I am headache",
           "category": "health",
-          "tags": [
-            "health"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-06-29T00:00:00.000Z"
         },
@@ -2529,12 +2374,10 @@
           "id": "181",
           "sentence": "I've had a cold since Monday.",
           "reading": "",
-          "thai": "ฉันเป็นหวัดมาตั้งแต่วันจันทร์ครับ",
+          "thai": "ผมเป็นหวัดมาตั้งแต่วันจันทร์ครับ",
           "note": "since + จุดเวลา ใช้กับ present perfect (have had) = เป็นมาตั้งแต่...และยังเป็นอยู่",
           "category": "health",
-          "tags": [
-            "health"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-06-30T00:00:00.000Z"
         },
@@ -2546,7 +2389,6 @@
           "note": "feel เป็น state verb แต่ถามอาการตอนนี้ใช้ present continuous (are you feeling) ได้",
           "category": "health",
           "tags": [
-            "health",
             "polite"
           ],
           "favorite": false,
@@ -2560,7 +2402,6 @@
           "note": "feel + คำคุณศัพท์ (better) และ better เป็น comparative ของ well ในความหมายสุขภาพ",
           "category": "health",
           "tags": [
-            "health",
             "polite"
           ],
           "favorite": false,
@@ -2573,9 +2414,7 @@
           "thai": "คุณควรไปพบหมอนะครับ",
           "note": "should + กริยา = ควร เป็นคำแนะนำ ไม่ต้องมี to และ see a doctor = พบหมอ",
           "category": "health",
-          "tags": [
-            "health"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-07-03T00:00:00.000Z"
         },
@@ -2583,11 +2422,10 @@
           "id": "185",
           "sentence": "You shouldn't eat too much junk food.",
           "reading": "",
-          "thai": "ไม่ควรกินอาหารจำพวก junk เยอะนักนะครับ",
-          "note": "shouldn't = should not ใช้ตักเตือน และ too much + คำนานนับไม่ได้ (food)",
+          "thai": "ไม่ควรกินอาหารขยะ (junk food) เยอะนะครับ",
+          "note": "shouldn't = should not ใช้ตักเตือน และ too much + คำนามนับไม่ได้ (food)",
           "category": "health",
           "tags": [
-            "health",
             "food"
           ],
           "favorite": false,
@@ -2597,11 +2435,10 @@
           "id": "186",
           "sentence": "I'm allergic to seafood.",
           "reading": "",
-          "thai": "ฉันแพ้อาหารทะเลครับ",
+          "thai": "ผมแพ้อาหารทะเลครับ",
           "note": "allergic to + สิ่งที่แพ้ ต้องมี to เสมอ และ seafood นับไม่ได้ ไม่เติม s",
           "category": "health",
           "tags": [
-            "health",
             "food"
           ],
           "favorite": false,
@@ -2614,9 +2451,7 @@
           "thai": "ทานยานี้วันละสองครั้งหลังอาหารครับ",
           "note": "twice a day = วันละสองครั้ง ใช้ a (= per) และ after meals = หลังมื้ออาหาร",
           "category": "health",
-          "tags": [
-            "health"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-07-06T00:00:00.000Z"
         },
@@ -2624,11 +2459,10 @@
           "id": "188",
           "sentence": "My stomach hurts after eating spicy food.",
           "reading": "",
-          "thai": "ท้องของฉันปวดหลังกินอาหารเผ็ดครับ",
+          "thai": "ท้องของผมปวดหลังกินอาหารเผ็ดครับ",
           "note": "hurt = ปวด (กริยา) และ after + V-ing = หลังการทำสิ่งนั้น (after eating)",
           "category": "health",
           "tags": [
-            "health",
             "food"
           ],
           "favorite": false,
@@ -2638,12 +2472,10 @@
           "id": "189",
           "sentence": "I need to rest for a few days.",
           "reading": "",
-          "thai": "ฉันต้องพักผ่อนสักไม่กี่วันครับ",
-          "note": "rest เป็นได้ทั้งกริยาและคำนาน — สำนวนอีกแบบคือ get some rest",
+          "thai": "ผมต้องพักผ่อนสักไม่กี่วันครับ",
+          "note": "rest เป็นได้ทั้งกริยาและคำนาม — สำนวนอีกแบบคือ get some rest",
           "category": "health",
-          "tags": [
-            "health"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-07-08T00:00:00.000Z"
         },
@@ -2654,9 +2486,7 @@
           "thai": "ระวังหน่อยนะครับ ไม่งั้นจะเป็นหวัดครับ",
           "note": "catch a cold = เป็นหวัด ใช้ catch และ or เชื่อมคำเตือนกับผลที่ตามมา",
           "category": "health",
-          "tags": [
-            "health"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-07-09T00:00:00.000Z"
         },
@@ -2665,11 +2495,9 @@
           "sentence": "Drink plenty of water and get enough sleep.",
           "reading": "",
           "thai": "ดื่มน้ำให้เพียงพอและนอนให้เพียงพอครับ",
-          "note": "plenty of + คำนานได้ทั้งนับได้และนับไม่ได้ และ enough วางหลังคำนาน (sleep enough ไม่ใช่ enough sleep เมื่อเป็นกริยา)",
+          "note": "plenty of + คำนามได้ทั้งนับได้และนับไม่ได้ และ enough วางหน้าคำนาม (enough sleep) แต่วางหลังกริยา/คุณศัพท์ (sleep enough / good enough)",
           "category": "health",
-          "tags": [
-            "health"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-07-10T00:00:00.000Z"
         },
@@ -2678,10 +2506,9 @@
           "sentence": "Is there a pharmacy nearby?",
           "reading": "",
           "thai": "มีร้านขายยาอยู่แถวนี้ไหมครับ",
-          "note": "nearby = แถวนี้ วางท้ายคำนาน (a pharmacy nearby) ไม่นำหน้า",
+          "note": "nearby = ใกล้นี้ ใช้ได้ทั้งวางท้ายประโยค (a pharmacy nearby) และนำหน้าคำนาม (a nearby pharmacy)",
           "category": "health",
           "tags": [
-            "health",
             "asking-directions"
           ],
           "favorite": false,
@@ -2692,10 +2519,9 @@
           "sentence": "In case of emergency, call 191.",
           "reading": "",
           "thai": "หากเกิดเหตุฉุกเฉินให้โทร 191 ครับ",
-          "note": "in case of + คำนาน = หากเกิด... ต่างจาก in case + ประโยค และเบอร์ฉุกเฉินอ่านทีละตัว",
+          "note": "in case of + คำนาม = หากเกิด... ต่างจาก in case + ประโยค และเบอร์ฉุกเฉินอ่านทีละตัว",
           "category": "health",
           "tags": [
-            "health",
             "emergency"
           ],
           "favorite": false,
@@ -2709,7 +2535,6 @@
           "note": "ถามอากาศรูปมาตรฐานคือ What... like? — like ทำหน้าที่บอกลักษณะ",
           "category": "weather",
           "tags": [
-            "weather",
             "small-talk"
           ],
           "favorite": false,
@@ -2722,9 +2547,7 @@
           "thai": "วันนี้อากาศร้อนและชื้นครับ",
           "note": "อธิบายอากาศใช้ It is + คำคุณศัพท์ (It's hot) — it ไม่ได้ชี้สิ่งใดโดยเฉพาะ",
           "category": "weather",
-          "tags": [
-            "weather"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-07-14T00:00:00.000Z"
         },
@@ -2735,9 +2558,7 @@
           "thai": "ฝนตกหนักมากครับ",
           "note": "rain cats and dogs เป็น idiom = ฝนตกหนักมาก ใช้กับสถานการณ์ฝนตกจริงจัง",
           "category": "weather",
-          "tags": [
-            "weather"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-07-15T00:00:00.000Z"
         },
@@ -2745,12 +2566,10 @@
           "id": "197",
           "sentence": "It might rain later, so take an umbrella.",
           "reading": "",
-          "thai": "อากาศอาจตกฝนภายหลัง เอาร่มไปด้วยครับ",
+          "thai": "เดี๋ยวฝนอาจตก เอาร่มไปด้วยครับ",
           "note": "might = อาจจะ บอกความน่าจะเป็นที่ไม่แน่ใจ และ imperative (take) ตามหลัง so เพื่อแนะนำ",
           "category": "weather",
-          "tags": [
-            "weather"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-07-16T00:00:00.000Z"
         },
@@ -2761,9 +2580,7 @@
           "thai": "คืนนี้อุณหภูมิจะลดลงเหลือสิบห้าองศาครับ",
           "note": "drop to + ตัวเลข = ลดลงเหลือ และพยากรณ์อากาศใช้ will กับการคาดการณ์",
           "category": "weather",
-          "tags": [
-            "weather"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-07-17T00:00:00.000Z"
         },
@@ -2774,9 +2591,7 @@
           "thai": "เมื่อวานแดดจัดทั้งวันครับ",
           "note": "อธิบายอากาศอดีตใช้ it was + คำคุณศัพท์ และ all day = ทั้งวัน ไม่ต้องมี the",
           "category": "weather",
-          "tags": [
-            "weather"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-07-18T00:00:00.000Z"
         },
@@ -2784,14 +2599,90 @@
           "id": "200",
           "sentence": "I prefer cool weather to hot weather.",
           "reading": "",
-          "thai": "ฉันชอบอากาศเย็นมากกว่าอากาศร้อนครับ",
+          "thai": "ผมชอบอากาศเย็นมากกว่าอากาศร้อนครับ",
           "note": "prefer A to B = ชอบ A มากกว่า B ต้องใช้ to เชื่อม ไม่ใช้ than",
           "category": "weather",
-          "tags": [
-            "weather"
-          ],
+          "tags": [],
           "favorite": false,
           "createdAt": "2026-07-19T00:00:00.000Z"
+        },
+        {
+          "id": "mq-1",
+          "sentence": "May the Force be with you.",
+          "reading": "",
+          "thai": "ขอพลังจงสถิตกับท่าน",
+          "note": "Star Wars (1977)",
+          "category": "intro",
+          "tags": [
+            "movie-quote"
+          ],
+          "favorite": false,
+          "createdAt": "2026-08-07T09:00:00.000Z"
+        },
+        {
+          "id": "mq-2",
+          "sentence": "Life is like a box of chocolates.",
+          "reading": "",
+          "thai": "ชีวิตก็เหมือนกล่องช็อกโกแลต",
+          "note": "Forrest Gump (1994)",
+          "category": "intro",
+          "tags": [
+            "movie-quote"
+          ],
+          "favorite": false,
+          "createdAt": "2026-08-07T09:00:00.000Z"
+        },
+        {
+          "id": "mq-3",
+          "sentence": "Here's looking at you, kid.",
+          "reading": "",
+          "thai": "ขอดื่มเพื่อเธอนะ",
+          "note": "Casablanca (1942)",
+          "category": "intro",
+          "tags": [
+            "movie-quote"
+          ],
+          "favorite": false,
+          "createdAt": "2026-08-07T09:00:00.000Z"
+        },
+        {
+          "id": "mq-4",
+          "sentence": "I'll be back.",
+          "reading": "",
+          "thai": "ผมจะกลับมา",
+          "note": "The Terminator (1984)",
+          "category": "intro",
+          "tags": [
+            "movie-quote"
+          ],
+          "favorite": false,
+          "createdAt": "2026-08-07T09:00:00.000Z"
+        },
+        {
+          "id": "mq-5",
+          "sentence": "To infinity and beyond!",
+          "reading": "",
+          "thai": "สู่อนันต์และไกลโพ้น!",
+          "note": "Toy Story (1995)",
+          "category": "intro",
+          "tags": [
+            "movie-quote"
+          ],
+          "favorite": false,
+          "createdAt": "2026-08-07T09:00:00.000Z"
+        },
+        {
+          "id": "mq-6",
+          "sentence": "Why so serious?",
+          "reading": "",
+          "thai": "ทำไมต้องเครียดด้วย?",
+          "note": "The Dark Knight (2008)",
+          "category": "intro",
+          "tags": [
+            "movie-quote"
+          ],
+          "favorite": false,
+          "createdAt": "2026-08-07T09:00:00.000Z"
         }
       ],
       "vocab": [
@@ -3070,7 +2961,7 @@
         {
           "id": "21",
           "word": "schedule",
-          "reading": "/ˈskedʒ.uːl/",
+          "reading": "/ˈʃedʒ.uːl/",
           "pos": "n.",
           "thai": "ตารางเวลา, กำหนดการ",
           "example": "My schedule is full this week.",
@@ -3169,7 +3060,7 @@
           "word": "nervous",
           "reading": "/ˈnɜː.vəs/",
           "pos": "adj.",
-          "thai": "กระสับกระส่าย, หงุดหงิด",
+          "thai": "ประหม่า, กังวล, ใจเต้น",
           "example": "Don't be nervous — you will do great.",
           "tags": [
             "emotion"
@@ -3233,7 +3124,7 @@
         {
           "id": "33",
           "word": "lonely",
-          "reading": "/ˈloʊn.li/",
+          "reading": "/ˈləʊn.li/",
           "pos": "adj.",
           "thai": "รู้สึกโดดเดี่ยว",
           "example": "He felt lonely in the new city.",
@@ -3371,7 +3262,7 @@
         {
           "id": "43",
           "word": "beverage",
-          "reading": "/ˈbev.ɚ.ɪdʒ/",
+          "reading": "/ˈbev.ər.ɪdʒ/",
           "pos": "n.",
           "thai": "เครื่องดื่ม",
           "example": "The set lunch includes a beverage.",
@@ -4399,7 +4290,7 @@
         {
           "id": "118",
           "word": "salary",
-          "reading": "/ˈsæl.ɚ.i/",
+          "reading": "/ˈsæl.ər.i/",
           "pos": "n.",
           "thai": "เงินเดือน",
           "example": "He gets his salary on the last day of the month.",
@@ -4455,7 +4346,7 @@
         {
           "id": "122",
           "word": "proposal",
-          "reading": "/prəˈpoʊ.zəl/",
+          "reading": "/prəˈpəʊ.zəl/",
           "pos": "n.",
           "thai": "ข้อเสนอ, แผนงานที่เสนอ",
           "example": "She presented a new sales proposal.",
@@ -4536,7 +4427,7 @@
         {
           "id": "128",
           "word": "promotion",
-          "reading": "/prəˈmoʊ.ʃən/",
+          "reading": "/prəˈməʊ.ʃən/",
           "pos": "n.",
           "thai": "การเลื่อนตำแหน่ง",
           "example": "He got a promotion after three years.",
@@ -4620,7 +4511,7 @@
         {
           "id": "134",
           "word": "overtime",
-          "reading": "/ˈoʊ.və.taɪm/",
+          "reading": "/ˈəʊ.və.taɪm/",
           "pos": "n.",
           "thai": "การทำงานล่วงเวลา",
           "example": "I did two hours of overtime last night.",
@@ -4715,7 +4606,7 @@
         {
           "id": "141",
           "word": "battery",
-          "reading": "/ˈbæt.ɚ.i/",
+          "reading": "/ˈbæt.ər.i/",
           "pos": "n.",
           "thai": "แบตเตอรี่",
           "example": "My phone battery lasts all day.",
@@ -4757,7 +4648,7 @@
         {
           "id": "144",
           "word": "download",
-          "reading": "/ˈdaʊn.loʊd/",
+          "reading": "/ˈdaʊn.ləʊd/",
           "pos": "v.",
           "thai": "ดาวน์โหลด",
           "example": "Download the app for free.",
@@ -4770,7 +4661,7 @@
         {
           "id": "145",
           "word": "upload",
-          "reading": "/ˈʌp.loʊd/",
+          "reading": "/ˈʌp.ləʊd/",
           "pos": "v.",
           "thai": "อัปโหลด",
           "example": "I uploaded the photos to the cloud.",
@@ -4824,7 +4715,7 @@
         {
           "id": "149",
           "word": "notification",
-          "reading": "/ˌnoʊ.tə.fɪˈkeɪ.ʃən/",
+          "reading": "/ˌnəʊ.tɪ.fɪˈkeɪ.ʃən/",
           "pos": "n.",
           "thai": "การแจ้งเตือน",
           "example": "Turn off notifications before you sleep.",
@@ -5383,7 +5274,7 @@
         {
           "id": "190",
           "word": "go on",
-          "reading": "/ˌɡoʊ ˈɒn/",
+          "reading": "/ˌɡəʊ ˈɒn/",
           "pos": "phr.",
           "thai": "ดำเนินต่อไป, เกิดขึ้น",
           "example": "What's going on here?",
@@ -5439,7 +5330,7 @@
         {
           "id": "194",
           "word": "excuse me",
-          "reading": "/ɪkˈskjuːz ˌmiː/",
+          "reading": "/ɪkˈskjuːs ˌmiː/",
           "pos": "phr.",
           "thai": "ขอโทษ, ขออนุญาต",
           "example": "Excuse me, where is the restroom?",

@@ -66,7 +66,8 @@ reference feature เพราะเป็นเส้นทางเดีย�
 
 1. **`enabled: true`** ที่ภาษานั้นใน `lib/languages.ts` — ธงจะโผล่ใน dropdown ทันที (แค่ visibility เท่านั้น:
    `LANG_CODES` ใน `lib/db/actions.ts` มาจาก `LANGUAGES` ทั้งตัว จึงเขียน/อ่าน DB ได้ทุกภาษาอยู่แล้ว)
-2. **เตรียมเนื้อหา**: ทำ CSV แล้ว `npm run csv:import` (ดู `scripts/csv-to-json.ts` — tags คั่นด้วย `|`) →
+2. **เตรียมเนื้อหา**: ทำ CSV แล้ว `npm run csv:import` (ดู `scripts/csv-to-json.ts` — tags คั่นด้วย `|` —
+   ใช้ผลิต*ไฟล์นำเข้า*เท่านั้น ไฟล์ seed หลัก `scripts/data/riphsa-detailed-data.json` ดูแลด้วยมือ) →
    **นำเข้าแบบ merge ผ่านหน้าแอป (ManageDataDialog → import)** = แนะนำ: upsert ตาม `(lang, id)` ไม่ลบของเดิม
    ⚠️ `npm run db:seed` จะ **TRUNCATE** `sentences`+`vocab` ทั้งตารางก่อน insert — ใช้เฉพาะ dev DB เท่านั้น
 3. **คำอ่านอัตโนมัติ**: มีให้ zh/ja/ko แล้ว (`lib/reading.ts` กระจายไป `lib/reading/{zh,ja,ko}.ts` แบบ dynamic import —

@@ -2,7 +2,8 @@
 // รัน: npm run db:seed  (ต้องมี DATABASE_URL ใน .env และ `npm run db:push` ก่อน)
 //
 // Idempotent: TRUNCATE ทั้งสองตารางก่อน insert ใหม่ → รันซ้ำได้โดยข้อมูลไม่ซ้ำ
-// แหล่งข้อมูลคือ JSON (264 รายการ) ใน scripts/data/riphsa-detailed-data.json
+// แหล่งข้อมูลคือ JSON ใน scripts/data/riphsa-detailed-data.json (ดูแลด้วยมือ — จำนวนรายการดูจาก log ตอน seed)
+// ข้อควรระวัง: ห้ามใช้ id เดิมกับเนื้อหาใหม่ เพราะ id ผูกกับ favorite/toReview ของผู้ใช้ตอน import (upsert ตาม (lang, id))
 
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'

@@ -1,7 +1,7 @@
 // สคีมาคลัง seed ใน Postgres — ที่เก็บคลังประโยค/คำศัพท์เริ่มต้นของทุกภาษา
 // (ข้อมูลเคยฝังใน client bundle มาก่อน แล้วย้ายมาไว้ใน DB → bundle ไม่บวมตามจำนวนภาษา)
 //
-// id ในข้อมูลเป็น '1'..'12' ต่อภาษา (ซ้ำข้ามภาษา) จึงต้องใช้ composite key (lang, id)
+// id เป็นสตริงต่อภาษา เช่น '1'..'200' (en sentences), '1'..'194' (en vocab), 'mq-*' (movie quotes) — ซ้ำข้ามภาษา จึงต้องใช้ composite key (lang, id)
 // field optional ใน lib/types.ts แมปเป็น: reading → nullable, tags → text[], favorite → boolean default, createdAt → timestamptz default
 
 import { pgTable, text, boolean, timestamp, primaryKey, index, integer, jsonb } from 'drizzle-orm/pg-core'
