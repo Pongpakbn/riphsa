@@ -11,7 +11,7 @@ import {
 } from '@/lib/vault-query'
 import type { Sentence } from '@/lib/types'
 
-const NO_FILTERS: VaultFilters = { q: '', onlyFavorite: false, onlyToReview: false, activeTag: null }
+const NO_FILTERS: VaultFilters = { q: '', onlyFavorite: false, onlyToReview: false, activeTag: null, level: null }
 
 const s = (over: Partial<Sentence>): Sentence => ({
   id: 'x', sentence: '', thai: '', note: '', category: 'daily', ...over,
@@ -54,13 +54,23 @@ describe('SORT_MODES / applySort', () => {
     expect(arr.map((x) => x.id)).toEqual(['1', '2'])
   })
 
-  it('SORT_MODES ครบ 4 โหมด (guard ค่าจาก Select)', () => {
-    expect(SORT_MODES).toEqual(['newest', 'oldest', 'az', 'thai'])
+  it('SORT_MODES ครบ 5 โหมด (guard ค่าจาก Select)', () => {
+    expect(SORT_MODES).toEqual(['newest', 'oldest', 'az', 'thai', 'level'])
+  })
+
+  it('level = ง่าย → ยาก โดยรายการที่ยังไม่ระบุระดับอยู่ท้ายสุด (ในระดับเดียวกันเรียง az)', () => {
+    const lv = [
+      s({ id: '1', sentence: 'zebra', level: undefined }),
+      s({ id: '2', sentence: 'banana', level: 3 }),
+      s({ id: '3', sentence: 'apple', level: 3 }),
+      s({ id: '4', sentence: 'long sentence here', level: 1 }),
+    ]
+    expect(applySort(lv, 'level', SENTENCE_SORT_KEYS).map((x) => x.id)).toEqual(['4', '3', '2', '1'])
   })
 })
 
 describe('passesFilters', () => {
-  const opts = { haystack: 'hello there\nสวัสดี', fav: true, toReview: false, tags: ['movie-quote'] }
+  const opts = { haystack: 'hello there\nสวัสดี', fav: true, toReview: false, tags: ['movie-quote'], level: 2 as const }
 
   it('ไม่มีตัวกรอง → ผ่านทุกอย่าง', () => {
     expect(passesFilters(opts, NO_FILTERS)).toBe(true)
@@ -81,6 +91,13 @@ describe('passesFilters', () => {
     expect(passesFilters(opts, { ...NO_FILTERS, activeTag: 'movie-quote' })).toBe(true)
     expect(passesFilters(opts, { ...NO_FILTERS, activeTag: 'reading' })).toBe(false)
   })
+
+  it('level ต้องตรงกับที่เลือก — undefined (ยังไม่ระบุ) ตกทุกกรณีที่เลือก 1/2/3', () => {
+    expect(passesFilters(opts, { ...NO_FILTERS, level: 2 })).toBe(true)
+    expect(passesFilters(opts, { ...NO_FILTERS, level: 1 })).toBe(false)
+    expect(passesFilters({ ...opts, level: undefined }, { ...NO_FILTERS, level: 2 })).toBe(false)
+    expect(passesFilters({ ...opts, level: undefined }, { ...NO_FILTERS, level: null })).toBe(true)
+  })
 })
 
 describe('filterVaultList', () => {
@@ -96,6 +113,7 @@ describe('filterVaultList', () => {
     fav: (t: Sentence) => t.favorite ?? false,
     toReview: (t: Sentence) => t.toReview ?? false,
     tags: (t: Sentence) => t.tags ?? [],
+    level: (t: Sentence) => t.level,
   }
 
   it('กรองด้วย q + เรียงต่อในก้าวเดียว (รายการที่ไม่มีในดัชนี → haystack ว่าง → ไม่ match q)', () => {
@@ -105,6 +123,15 @@ describe('filterVaultList', () => {
 
   it('กรองตามแท็ก + favorite พร้อมกันได้', () => {
     const out = filterVaultList(items, sel, { ...NO_FILTERS, onlyFavorite: true, activeTag: 'movie-quote' }, 'newest', SENTENCE_SORT_KEYS)
+    expect(out.map((t) => t.id)).toEqual(['1'])
+  })
+
+  it('กรองตามระดับ + คำค้นร่วมกันได้', () => {
+    const lv = [
+      s({ id: '1', sentence: 'Hello there', level: 1 }),
+      s({ id: '2', sentence: 'Hello again my dear friend', level: 3 }),
+    ]
+    const out = filterVaultList(lv, sel, { ...NO_FILTERS, q: 'hello', level: 1 }, 'az', SENTENCE_SORT_KEYS)
     expect(out.map((t) => t.id)).toEqual(['1'])
   })
 })

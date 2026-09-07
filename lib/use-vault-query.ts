@@ -9,14 +9,53 @@
 import { useMemo, useState } from 'react'
 import { hasQMatch, suggestTypos, type SearchIndex } from '@/lib/vault-search'
 import {
-  filterVaultList, paginate, SENTENCE_SORT_KEYS, VOCAB_SORT_KEYS,
+  filterVaultList, paginate, SENTENCE_SORT_KEYS, VOCAB_SORT_KEYS, SORT_MODES,
   type SortMode,
 } from '@/lib/vault-query'
+import { LEVELS } from '@/lib/level'
+import { useLocalStorage } from '@/lib/use-local-storage'
 import type { CollectionId } from '@/lib/collections'
-import type { LangData, Sentence, Vocab } from '@/lib/types'
+import type { LangData, Level, Sentence, Vocab } from '@/lib/types'
 
 export type ActiveList = 'sentences' | 'vocab'
 export type ViewMode = 'list' | 'shelves'
+
+// state การ "ดู" คลัง (ตัวกรอง/เรียง/มุมมอง) — persist เป็นก้อนเดียวใน localStorage
+// ให้กลับจากหน้าอื่น (/review, /article) หรือเปิดใหม่แล้วได้สภาพเดิม ไม่ reset เป็น default
+// (เลขหน้าไม่รวม — เป็นตำแหน่งภายในตัวกรอง เริ่มหน้า 1 ใหม่ตามธรรมเนียม pagination)
+const VIEW_KEY = 'riphsa:vault-view'
+type VaultView = {
+  activeList: ActiveList
+  sortMode: SortMode
+  onlyFavorite: boolean
+  onlyToReview: boolean
+  activeTag: string | null
+  levelFilter: Level | null
+  viewMode: ViewMode
+}
+const DEFAULT_VIEW: VaultView = {
+  activeList: 'sentences',
+  sortMode: 'newest',
+  onlyFavorite: false,
+  onlyToReview: false,
+  activeTag: null,
+  levelFilter: null,
+  viewMode: 'list',
+}
+
+// ค่าจาก localStorage อาจเก่า (schema เปลี่ยน) หรือถูกแก้มือ → ดึงกลับเข้าเซตที่รองรับจริงทุก field
+function normalizeView(v: unknown): VaultView {
+  const o = (typeof v === 'object' && v !== null ? v : {}) as Partial<VaultView>
+  return {
+    activeList: o.activeList === 'vocab' ? 'vocab' : 'sentences',
+    sortMode: o.sortMode !== undefined && (SORT_MODES as readonly string[]).includes(o.sortMode) ? o.sortMode : 'newest',
+    onlyFavorite: o.onlyFavorite === true,
+    onlyToReview: o.onlyToReview === true,
+    activeTag: typeof o.activeTag === 'string' ? o.activeTag : null,
+    levelFilter: o.levelFilter !== null && o.levelFilter !== undefined && (LEVELS as readonly number[]).includes(o.levelFilter) ? o.levelFilter : null,
+    viewMode: o.viewMode === 'shelves' ? 'shelves' : 'list',
+  }
+}
 
 export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
   searchQuery: string // คำค้น raw จาก header (ยังไม่ debounce/normalize)
@@ -25,27 +64,44 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
   q: string // คำค้นที่ searchNorm แล้ว (จาก useVaultSearch)
   index: SearchIndex // ดัชนีค้นหาของ corpus (จาก useVaultSearch)
 }) {
-  // state ตัวกรอง/เรียง/มุมมอง
-  const [activeList, setActiveList] = useState<ActiveList>('sentences')
-  const [sortMode, setSortMode] = useState<SortMode>('newest')
-  const [onlyFavorite, setOnlyFavorite] = useState(false)
-  const [onlyToReview, setOnlyToReview] = useState(false)
-  const [activeTag, setActiveTag] = useState<string | null>(null)
-  const [viewMode, setViewMode] = useState<ViewMode>('list')
+  // state ตัวกรอง/เรียง/มุมมอง — ก้อนเดียว persist (normalize ทุกครั้งก่อนใช้/ก่อนเขียน)
+  const [storedView, setStoredView] = useLocalStorage<VaultView>(VIEW_KEY, DEFAULT_VIEW)
+  const { activeList, sortMode, onlyFavorite, onlyToReview, activeTag, levelFilter, viewMode } = normalizeView(storedView)
+  // setter ทั้งหมดเป็น patch ของก้อน (รับค่าใหม่ตรงๆ ตาม API เดิม) — เขียน localStorage ครั้งเดียวต่อการเปลี่ยน
+  // ต้อง patch แบบ functional เท่านั้น: handler เดียวมักเรียกหลาย setter ติดกัน (เช่น onPickList = setViewMode
+  // + setActiveList, drillIntoCollection = reset 4 ตัว + set) — ถ้าหยิบ base จาก storedView ตอน render รอบเขียน
+  // ถัดไปจะทับค่าของรอบก่อนด้วย base เก่า (คลิกแท็บตอนอยู่ shelves แล้วออกจาก shelves ไม่ได้)
+  const patchView = (patch: Partial<VaultView>) => setStoredView((prev) => ({ ...normalizeView(prev), ...patch }))
+  const setActiveList = (l: ActiveList) => patchView({ activeList: l })
+  const setSortMode = (m: SortMode) => patchView({ sortMode: m })
+  const setOnlyFavorite = (v: boolean) => patchView({ onlyFavorite: v })
+  const setOnlyToReview = (v: boolean) => patchView({ onlyToReview: v })
+  const setActiveTag = (tag: string | null) => patchView({ activeTag: tag })
+  const setLevelFilter = (l: Level | null) => patchView({ levelFilter: l })
+  const setViewMode = (m: ViewMode) => patchView({ viewMode: m })
 
   // หน้าปัจจุบัน (pagination) — reset กลับหน้า 1 ทุกครั้งที่ตัวกรอง/ภาษา/คลัง/คำค้นเปลี่ยน
   // ปรับตอน render (เทียบ filterKey กับรอบก่อนหน้า) แทน effect — หลีก setState-in-effect/cascading render
   // (filterKey ใช้คำค้น raw ไม่ใช่ค่า debounce — พิมพ์ปุ๊บรีเซ็ตทันที ไม่รอหน่วง)
   const [page, setPage] = useState(1)
-  const filterKey = `${searchQuery}|${activeCode}|${activeList}|${sortMode}|${onlyFavorite}|${onlyToReview}|${activeTag ?? ''}`
+  const filterKey = `${searchQuery}|${activeCode}|${activeList}|${sortMode}|${onlyFavorite}|${onlyToReview}|${activeTag ?? ''}|${levelFilter ?? ''}`
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey)
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey)
     setPage(1)
   }
 
+  // คลังนี้มีข้อมูลระดับไหม — ไม่มีเลยซ่อนชิปกรองระดับ (กัน UI ตายที่กดแล้วเห็น 0 รายการ)
+  const hasLevels = useMemo(
+    () => corpus.sentences.some((s) => s.level !== undefined) || corpus.vocab.some((v) => v.level !== undefined),
+    [corpus],
+  )
+
+  // guard ค่าจาก UI ให้อยู่ในเซตจริง (null = ทุกระดับ)
+  const changeLevel = (l: Level | null) => setLevelFilter(l === null || (LEVELS as readonly number[]).includes(l) ? l : null)
+
   // กรอง + เรียง (โครงเดียวทั้งสองคลัง — ต่างกันแค่ selectors กับ sort keys)
-  const filters = useMemo(() => ({ q, onlyFavorite, onlyToReview, activeTag }), [q, onlyFavorite, onlyToReview, activeTag])
+  const filters = useMemo(() => ({ q, onlyFavorite, onlyToReview, activeTag, level: levelFilter }), [q, onlyFavorite, onlyToReview, activeTag, levelFilter])
 
   const filteredSentences = useMemo(() => filterVaultList<Sentence>(corpus.sentences, {
     id: (s) => s.id,
@@ -53,6 +109,7 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
     fav: (s) => s.favorite ?? false,
     toReview: (s) => s.toReview ?? false,
     tags: (s) => s.tags ?? [],
+    level: (s) => s.level,
   }, filters, sortMode, SENTENCE_SORT_KEYS), [corpus, index, filters, sortMode])
 
   const filteredVocab = useMemo(() => filterVaultList<Vocab>(corpus.vocab, {
@@ -61,6 +118,7 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
     fav: (v) => v.favorite ?? false,
     toReview: (v) => v.toReview ?? false,
     tags: (v) => v.tags ?? [],
+    level: (v) => v.level,
   }, filters, sortMode, VOCAB_SORT_KEYS), [corpus, index, filters, sortMode])
 
   // "เหมือนว่าจะหมายถึง..." — ทำงานเฉพาะตอน no-match ทั้งสองคลัง (เห็นผลใน VaultListState)
@@ -80,6 +138,7 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
     setActiveTag(null)
     setOnlyFavorite(false)
     setOnlyToReview(false)
+    setLevelFilter(null)
     switch (id) {
       case 'vocabulary':
         setActiveList('vocab')
@@ -103,11 +162,12 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
     setViewMode('list')
   }
 
-  // ล้างเฉพาะตัวกรองของ list view (แท็ก/โปรด/คั่นหน้า) — คำค้นเป็น state ของ header จึงเคลียร์ที่ต้นทาง
+  // ล้างเฉพาะตัวกรองของ list view (แท็ก/โปรด/คั่นหน้า/ระดับ) — คำค้นเป็น state ของ header จึงเคลียร์ที่ต้นทาง
   const resetFilters = () => {
     setActiveTag(null)
     setOnlyFavorite(false)
     setOnlyToReview(false)
+    setLevelFilter(null)
   }
 
   return {
@@ -117,6 +177,8 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
     onlyFavorite, setOnlyFavorite,
     onlyToReview, setOnlyToReview,
     activeTag, setActiveTag,
+    levelFilter, changeLevel,
+    hasLevels,
     viewMode, setViewMode,
     page, setPage,
     // derived

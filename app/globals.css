@@ -209,3 +209,16 @@
     animation: none;
   }
 }
+
+/* ====== Layout: ตัด window scroll บน desktop ======
+   หน้าคลัง (lg) ออกแบบให้ lock ความสูง = header 3.5rem + main calc(100dvh-3.5rem)
+   แล้วให้ "กริดการ์ด" scroll ภายในเอง — window ไม่ควร scroll เลย
+   แต่ 100dvh มักเป็นเศษทศนิยม ลบ header แล้วปัดเศษเกิน viewport 1px → browser ที่ใช้
+   scrollbar แบบคลาสสิก (Windows) กลายเป็นมี scrollbar ตลอดเวลา กินความกว้าง ~10px
+   ผลคือ drawer/sheet ชิดขวาไม่สนิทกับขอบจอ และ layout เด้งเวลาเปิด dialog
+   → บังคับไม่ให้ html scroll ตั้งแต่ lg ขึ้นไป (มือถือยัง scroll ปกติ — เป็นดีไซน์) */
+@media (min-width: 64rem) {
+  html {
+    overflow-y: hidden;
+  }
+}

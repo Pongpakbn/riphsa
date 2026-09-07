@@ -1,14 +1,17 @@
 import { describe, it, expect } from 'vitest'
 import {
   LIMIT,
+  SRS_LIMIT,
   cleanStr,
   assertKey,
   cleanTags,
+  cleanReviewGrades,
   safeToDate,
+  sanitizeSrs,
   sanitizeSentence,
   sanitizeVocab,
 } from '@/lib/db/validate'
-import type { Sentence, Vocab } from '@/lib/types'
+import type { Sentence, SrsState, Vocab } from '@/lib/types'
 
 const baseSentence: Sentence = {
   id: '1',
@@ -126,11 +129,97 @@ describe('sanitizeVocab', () => {
     expect(out.favorite).toBe(false)
   })
 
+  it('exampleThai ถูก clamp ตาม limit และหายไปได้ (optional)', () => {
+    expect(sanitizeVocab({ ...baseVocab }).exampleThai).toBe('')
+    const long = 'ท'.repeat(LIMIT.exampleThai + 10)
+    expect(sanitizeVocab({ ...baseVocab, exampleThai: long }).exampleThai).toHaveLength(LIMIT.exampleThai)
+  })
+
   it('id รูปแบบไม่ถูกต้อง → throw', () => {
     expect(() => sanitizeVocab({ ...baseVocab, id: '../x' })).toThrow()
   })
 
   it('คำแปลไทยว่าง → throw', () => {
     expect(() => sanitizeVocab({ ...baseVocab, thai: '  ' })).toThrow()
+  })
+})
+
+// SrsState ที่สมบูรณ์ ใช้เป็นตัวตั้งต้นของกลุ่ม sanitizeSrs
+const goodSrs: SrsState = {
+  intervalDays: 7,
+  ease: 2.5,
+  dueAt: '2026-09-01T00:00:00.000Z',
+  lapses: 2,
+  lastReviewedAt: '2026-08-25T00:00:00.000Z',
+}
+
+describe('sanitizeSrs', () => {
+  it('สถานะครบและอยู่ในขอบ → คงค่าเดิม', () => {
+    expect(sanitizeSrs(goodSrs)).toEqual(goodSrs)
+  })
+
+  it('ข้อมูลไม่ใช่ object / ไม่ครบชุด / วันที่พัง → undefined (ถือเป็นการ์ดใหม่)', () => {
+    expect(sanitizeSrs(undefined)).toBeUndefined()
+    expect(sanitizeSrs('x')).toBeUndefined()
+    expect(sanitizeSrs(null)).toBeUndefined()
+    expect(sanitizeSrs({ ...goodSrs, dueAt: 'not-a-date' })).toBeUndefined()
+    expect(sanitizeSrs({ intervalDays: 1, ease: 2.5 })).toBeUndefined() // ขาด dueAt/lastReviewedAt
+  })
+
+  it('clamp ease เข้า [1.3, 3.0] และ interval ไม่เกิน 365 วัน', () => {
+    expect(sanitizeSrs({ ...goodSrs, ease: 99 })!.ease).toBe(SRS_LIMIT.easeMax)
+    expect(sanitizeSrs({ ...goodSrs, ease: 0.1 })!.ease).toBe(SRS_LIMIT.easeMin)
+    expect(sanitizeSrs({ ...goodSrs, intervalDays: 9999 })!.intervalDays).toBe(SRS_LIMIT.intervalMaxDays)
+    expect(sanitizeSrs({ ...goodSrs, intervalDays: -5 })!.intervalDays).toBe(0)
+  })
+
+  it('lapses ทศนิยม/ค่าเสีย → จำนวนเต็มและไม่ติดลบ', () => {
+    expect(sanitizeSrs({ ...goodSrs, lapses: 2.9 })!.lapses).toBe(2)
+    expect(sanitizeSrs({ ...goodSrs, lapses: 'x' as unknown as number })!.lapses).toBe(0)
+    expect(sanitizeSrs({ ...goodSrs, lapses: -3 })!.lapses).toBe(0)
+  })
+
+  it('เชื่อมกับ sanitizeSentence/sanitizeVocab — ผ่านเข้าไปเป็นชุดเดียวกัน', () => {
+    expect(sanitizeSentence({ ...baseSentence, srs: goodSrs }).srs).toEqual(goodSrs)
+    expect(sanitizeSentence({ ...baseSentence, srs: { broken: true } as unknown as SrsState }).srs).toBeUndefined()
+    expect(sanitizeVocab({ ...baseVocab, srs: goodSrs }).srs).toEqual(goodSrs)
+  })
+})
+
+describe('cleanReviewGrades', () => {
+  it('แถวครบรูป → ผ่านทั้งหมด', () => {
+    const out = cleanReviewGrades([
+      { kind: 'sentence', id: '1', rating: 1 },
+      { kind: 'vocab', id: 'a-b_2', rating: 4 },
+    ])
+    expect(out).toHaveLength(2)
+  })
+
+  it('แถวเสีย (kind/rating/id ผิดรูป) → ตัดทิ้งเฉพาะแถวนั้น ไม่ throw ทั้งชุด', () => {
+    const out = cleanReviewGrades([
+      { kind: 'sentence', id: '1', rating: 3 },
+      { kind: 'flashcard', id: '2', rating: 3 }, // kind ไม่รู้จัก
+      { kind: 'vocab', id: '3', rating: 5 }, // rating เกิน 1–4
+      { kind: 'vocab', id: '4', rating: 'x' as unknown as number }, // rating ไม่ใช่เลข
+      { kind: 'vocab', id: 'a b', rating: 2 }, // id ผิดรูป
+      { kind: 'vocab', id: '', rating: 2 }, // id ว่าง
+      'nonsense',
+      null,
+    ])
+    expect(out).toHaveLength(1)
+    expect(out[0]).toEqual({ kind: 'sentence', id: '1', rating: 3 })
+  })
+
+  it('(kind, id) ซ้ำ → เอาคะแนนล่าสุด (ผู้เรียนย้อนกลับมาเกรดใหม่)', () => {
+    const out = cleanReviewGrades([
+      { kind: 'sentence', id: '1', rating: 1 },
+      { kind: 'sentence', id: '1', rating: 4 },
+    ])
+    expect(out).toEqual([{ kind: 'sentence', id: '1', rating: 4 }])
+  })
+
+  it('input ไม่ใช่ array → []', () => {
+    expect(cleanReviewGrades(undefined)).toEqual([])
+    expect(cleanReviewGrades('x')).toEqual([])
   })
 })

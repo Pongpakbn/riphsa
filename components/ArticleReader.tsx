@@ -18,7 +18,7 @@ import { useI18n } from "@/components/I18nProvider"
 import { formatDate } from "@/lib/i18n/format"
 import { ensureTodayArticle, defineWord } from "@/lib/article-actions"
 import { upsertVocab, vocabWordExists } from "@/lib/db/actions"
-import { ARTICLE_LANG, ARTICLE_TYPE_LABEL_KEY, type WordDefinition } from "@/lib/article"
+import { ARTICLE_TYPE_LABEL_KEY, type WordDefinition } from "@/lib/article"
 import { uid, nowISO } from "@/lib/data"
 import { searchNorm } from "@/lib/utils"
 import { useSpeak } from "@/lib/use-speech"
@@ -60,25 +60,64 @@ function writeDefineCache(key: string, def: WordDefinition) {
 // (หน้านี้ไม่มีคลังในมือจะเช็คซ้ำแบบ saveVocabGuarded ของหน้าหลัก — marker ครอบเฉพาะคำที่เคยบันทึกจากบทความเท่านั้น)
 const SAVED_WORDS_KEY = "riphsa:saved-words"
 
-// แยกย่อหน้าเป็น word/ช่องว่าง — จับทั้ง don't และ well-known (อักขระคำ + ' และ - ภายในคำ)
+// แยกย่อหน้าเป็นคำ/ช่วงเฉยๆ — อักษรละตินจับทั้ง don't และ well-known (อักขระคำ + ' และ - ภายในคำ)
 const WORD_RE = /[\p{L}'][\p{L}'-]*/gu
+// อักษรคานะ+ฮั่น (ja/zh) — ภาษาพวกนี้ไม่เว้นวรรค ปล่อยให้ WORD_RE เดี่ยวจะกลืนทั้งย่อหน้าเป็น "คำ" เดียว
+const CJK_RE = /[぀-ヿ㐀-䶿一-鿿豈-﫿]/gu
 type Token = { word: string } | { text: string }
-function tokenize(paragraph: string): Token[] {
+
+// Segmenter ตัดคำ ja/zh ตามพรมแดนคำจริง — สร้าง lazy ครั้งเดียวต่อหน้า (เบราว์เซอร์เก่าอาจไม่มี)
+let segmenter: Intl.Segmenter | null | undefined
+function getSegmenter(): Intl.Segmenter | null {
+  if (segmenter === undefined) {
+    try {
+      segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "word" }) : null
+    } catch {
+      segmenter = null
+    }
+  }
+  return segmenter
+}
+
+function tokenizeLatin(text: string): Token[] {
   const tokens: Token[] = []
   let last = 0
-  for (const m of paragraph.matchAll(WORD_RE)) {
+  for (const m of text.matchAll(WORD_RE)) {
     const i = m.index ?? 0
-    if (i > last) tokens.push({ text: paragraph.slice(last, i) })
+    if (i > last) tokens.push({ text: text.slice(last, i) })
     tokens.push({ word: m[0] })
     last = i + m[0].length
   }
-  if (last < paragraph.length) tokens.push({ text: paragraph.slice(last) })
+  if (last < text.length) tokens.push({ text: text.slice(last) })
+  return tokens
+}
+
+// cjk=true: Segmenter ตัดตามพรมแดนคำจริง (จำแนกคำ/ช่องว่าง/เครื่องหมายให้เลย)
+// ไม่มี Segmenter → CJK ทีละตัวอักษร ส่วนอักษรอื่นวิ่ง regex ปกติ (แตะทีละตัวยังใช้ได้กว่าทั้งย่อหน้าเป็นปุ่มเดียว)
+function tokenize(paragraph: string, cjk: boolean): Token[] {
+  if (!cjk) return tokenizeLatin(paragraph)
+  const seg = getSegmenter()
+  if (seg) {
+    const tokens: Token[] = []
+    for (const s of seg.segment(paragraph)) tokens.push(s.isWordLike ? { word: s.segment } : { text: s.segment })
+    return tokens
+  }
+  const tokens: Token[] = []
+  let last = 0
+  for (const m of paragraph.matchAll(CJK_RE)) {
+    const i = m.index ?? 0
+    if (i > last) tokens.push(...tokenizeLatin(paragraph.slice(last, i)))
+    tokens.push({ word: m[0] })
+    last = i + m[0].length
+  }
+  if (last < paragraph.length) tokens.push(...tokenizeLatin(paragraph.slice(last)))
   return tokens
 }
 
 // ประโยคที่คำนี้อยู่ (ส่งเป็นบริบทให้ defineWord — สั้นกว่าทั้งย่อหน้า แม่นกว่า)
+// ภาษา CJK ไม่เว้นวรรคหลังวรรคตอน → ตัดหลัง 。！？ เลย ส่วน .!? ยังขอช่องว่างตามหลัง (กันตัด "3.5")
 function sentenceAround(paragraph: string, word: string): string {
-  const parts = paragraph.split(/(?<=[.!?])\s+/)
+  const parts = paragraph.split(/(?<=[.!?])\s+|(?<=[。！？])/u)
   const w = searchNorm(word)
   return parts.find((s) => searchNorm(s).includes(w)) ?? parts[0] ?? paragraph
 }
@@ -94,7 +133,8 @@ type ActiveWord = {
   error?: string
 }
 
-export default function ArticleReader() {
+// lang = ภาษาของบทความ (ผ่าน whitelist มาแล้วจาก page.tsx) — คุม TTS/cache/บันทึกคลัง/การตัดคำ
+export default function ArticleReader({ lang }: { lang: string }) {
   const { locale, t } = useI18n()
   const [status, setStatus] = useState<Status>("loading")
   const [article, setArticle] = useState<Article | null>(null)
@@ -104,10 +144,10 @@ export default function ArticleReader() {
   const [savedWords, setSavedWords] = useLocalStorage<string[]>(SAVED_WORDS_KEY, [])
   const mounted = useRef(true)
 
-  // TTS — ใช้ hook กลาง (เสียงอังกฤษตามภาษาบทความ), คำ/ย่อหน้าบันทึก chips "ล่าสุด" ให้หน้าหลัก
+  // TTS — ใช้ hook กลาง (เสียงตามภาษาบทความ), คำ/ย่อหน้าบันทึก chips "ล่าสุด" ให้หน้าหลัก
   // ความเร็วตามที่ผู้ใช้ตั้งในเมนู ⚙ ของหน้าหลัก (localStorage ใช้ร่วมกันทั้งแอป)
   const [speechRate] = useSpeechRate()
-  const speak = useSpeak(ARTICLE_LANG, speechRate)
+  const speak = useSpeak(lang, speechRate)
 
   useEffect(() => {
     mounted.current = true
@@ -123,11 +163,11 @@ export default function ArticleReader() {
   // (server เช็คเองตอนเจนจริง — กันผู้ใช้อ่านของเดิมโดยไม่จำเป็น)
   const fetchArticle = () => {
     const id = ++runId.current
-    ensureTodayArticle().then((out) => {
+    ensureTodayArticle(lang).then((out) => {
       if (!mounted.current || id !== runId.current) return
       if ("error" in out) {
         // ออฟไลน์/DB ล่ม → มีฉบับที่เคยเก็บไว้ก็โชว์ก่อน (ติดป้ายว่าเป็นสำเนา) — อ่านต่อได้เสมอ
-        const cached = readCachedArticle(ARTICLE_LANG)
+        const cached = readCachedArticle(lang)
         if (cached) {
           setArticle(cached.article)
           setFromCache(true)
@@ -143,7 +183,7 @@ export default function ArticleReader() {
       setStatus("done")
       // นับ usage เฉพาะครั้งที่เพิ่งเจนจริง — อ่านของเดิมจาก DB ฟรี
       if (out.generated) recordAiCall()
-      writeCachedArticle(out.article, ARTICLE_LANG) // เก็บไว้ใช้ตอนออฟไลน์รอบหน้า
+      writeCachedArticle(out.article, lang) // เก็บไว้ใช้ตอนออฟไลน์รอบหน้า
     })
   }
 
@@ -166,7 +206,9 @@ export default function ArticleReader() {
     return m
   }, [article])
 
-  const tokenized = useMemo(() => (article ? article.paragraphs.map(tokenize) : []), [article])
+  // ja/zh ตัดคำด้วย Segmenter — ภาษาอื่น regex เดิม (ko เว้นวรรคอยู่แล้ว ไม่ต้อง Segmenter)
+  const cjk = lang === "ja" || lang === "zh"
+  const tokenized = useMemo(() => (article ? article.paragraphs.map((p) => tokenize(p, cjk)) : []), [article, cjk])
 
   const savedSet = useMemo(() => new Set(savedWords), [savedWords])
   const markSaved = (k: string) =>
@@ -193,8 +235,8 @@ export default function ArticleReader() {
       setActive({ word: entry.word, entry })
       return
     }
-    // 2. cache คำที่เคยแตะ (รวมของบทความก่อน ๆ)
-    const ckey = searchNorm(word)
+    // 2. cache คำที่เคยแตะ (รวมของบทความก่อน ๆ) — คีย์รวม lang กันคำหน้าตากันข้ามภาษา (เช่น "die" ใน en/de)
+    const ckey = `${lang}:${searchNorm(word)}`
     const cached = readDefineCache()[ckey]
     if (isUsableDef(cached)) {
       setActive({ word: cached.word, def: cached })
@@ -207,7 +249,7 @@ export default function ArticleReader() {
       return
     }
     setActive({ word, loading: true })
-    defineWord(word, sentenceAround(paragraph, word)).then((out) => {
+    defineWord(word, sentenceAround(paragraph, word), lang).then((out) => {
       if ("error" in out) {
         setActive((a) => (a && a.word === word && !a.entry ? { ...a, loading: false, error: out.error } : a))
         return
@@ -220,22 +262,25 @@ export default function ArticleReader() {
 
   // บันทึกเข้าคลังตรง ๆ ผ่าน action เดิม (validate + auth ฝั่ง server) — ไม่มี optimistic ของหน้าหลัก
   // เพราะหน้านี้ไม่ได้ถือคลัง ผลลัพธ์แจ้งด้วย toast แทน
-  const saveWord = async (e: { word: string; pos: string; thai: string; example: string }) => {
+  // (เดิมหลุดทั้ง reading และ exampleThai — คำจากบทความ ja/zh/ko เลยเข้าคลังโดยไม่มีคำอ่าน)
+  const saveWord = async (e: { word: string; reading?: string; pos: string; thai: string; example: string; exampleThai?: string }) => {
     try {
       // guard ซ้ำก่อนบันทึก — คำอาจอยู่ในคลังแล้วจากทางอื่น (ฟอร์ม/หาคำแปล) ที่ marker ในเครื่องนี้ไม่รู้จัก
       // เช็คไม่ได้ (offline) → ไปบันทึกเลย ให้ upsert เป็นตัวตัดสินตามเดิม
-      const dup = await vocabWordExists(ARTICLE_LANG, e.word).catch(() => false)
+      const dup = await vocabWordExists(lang, e.word).catch(() => false)
       if (dup) {
         markSaved(searchNorm(e.word)) // อยู่ในคลังแล้ว → ปุ่มเป็น "บันทึกแล้ว" ถูกต้อง
         toast(t("toasts.dupVocab", { word: e.word }))
         return
       }
-      await upsertVocab(ARTICLE_LANG, {
+      await upsertVocab(lang, {
         id: uid(),
         word: e.word,
+        reading: e.reading || undefined,
         pos: e.pos,
         thai: e.thai,
         example: e.example,
+        exampleThai: e.exampleThai || undefined,
         tags: ["reading"],
         createdAt: nowISO(),
       })
@@ -249,9 +294,9 @@ export default function ArticleReader() {
   // ข้อมูลที่ dialog ความหมายใช้แสดง (รวมรูป keyVocab กับ defineWord ให้เป็นรูปเดียว)
   const activeInfo = active
     ? active.entry
-      ? { word: active.entry.word, pos: active.entry.pos, thai: active.entry.thai, example: active.entry.example, exampleThai: active.entry.exampleThai }
+      ? { word: active.entry.word, reading: active.entry.reading, pos: active.entry.pos, thai: active.entry.thai, example: active.entry.example, exampleThai: active.entry.exampleThai }
       : active.def
-        ? { word: active.def.word, pos: active.def.pos, thai: active.def.thai, example: active.def.example, exampleThai: active.def.exampleThai }
+        ? { word: active.def.word, reading: active.def.reading, pos: active.def.pos, thai: active.def.thai, example: active.def.example, exampleThai: active.def.exampleThai }
         : null
     : null
 
@@ -261,8 +306,8 @@ export default function ArticleReader() {
     </Button>
   )
 
-  const saveBtn = (word: string, pos: string, thai: string, example: string) => {
-    const k = searchNorm(word)
+  const saveBtn = (e: { word: string; reading?: string; pos: string; thai: string; example: string; exampleThai?: string }) => {
+    const k = searchNorm(e.word)
     const done = savedSet.has(k)
     return (
       <Button
@@ -270,7 +315,7 @@ export default function ArticleReader() {
         variant={done ? "secondary" : "outline"}
         size="sm"
         className="rounded-md gap-1 h-7 text-xs"
-        onClick={() => saveWord({ word, pos, thai, example })}
+        onClick={() => saveWord(e)}
         disabled={done}
       >
         {done ? <><Check className="h-3 w-3" /> {t("common.saved")}</> : <><Plus className="h-3 w-3" /> {t("common.saveAsVocab")}</>}
@@ -415,6 +460,7 @@ export default function ArticleReader() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <p className="font-display text-base font-semibold text-foreground wrap-anywhere min-w-0">{v.word}</p>
+                          {v.reading && <span className="text-[11px] text-muted-foreground wrap-anywhere">{v.reading}</span>}
                           {v.pos && <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{v.pos}</span>}
                         </div>
                         <p className="text-sm text-translation mt-0.5 wrap-anywhere">{v.thai}</p>
@@ -428,7 +474,7 @@ export default function ArticleReader() {
                       {ttsBtn(v.word)}
                     </div>
                     <div className="mt-2 flex justify-end">
-                      {saveBtn(v.word, v.pos, v.thai, v.example)}
+                      {saveBtn(v)}
                     </div>
                   </div>
                 ))}
@@ -450,6 +496,9 @@ export default function ArticleReader() {
                     <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{activeInfo.pos}</span>
                   )}
                 </div>
+                {activeInfo?.reading && (
+                  <p className="text-xs text-muted-foreground -mt-1.5 wrap-anywhere">{activeInfo.reading}</p>
+                )}
 
                 {active.loading ? (
                   <p className="text-sm text-muted-foreground flex items-center gap-2 py-4">
@@ -479,7 +528,7 @@ export default function ArticleReader() {
                       </Card>
                     )}
                     <div className="flex justify-end">
-                      {saveBtn(activeInfo.word, activeInfo.pos, activeInfo.thai, activeInfo.example)}
+                      {saveBtn(activeInfo)}
                     </div>
                   </>
                 ) : null}

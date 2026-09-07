@@ -4,6 +4,10 @@
 // เพื่อให้ข้อมูลเก่าใน localStorage และโค้ดสร้างออบเจกต์เดิมยังใช้ได้ —
 // ใช้ normalizeSentence/normalizeVocab (ใน lib/data.ts) เติม default ก่อนใช้งานจริง
 
+// ระดับความยากของรายการ — 1=ง่าย 2=กลาง 3=ยาก
+// มาจาก heuristic ความยาวข้อความ (lib/level.ts) ตอนผลิต/ใส่คลัง seed — undefined = ยังไม่ระบุ
+export type Level = 1 | 2 | 3
+
 export type Sentence = {
   id: string
   sentence: string
@@ -15,6 +19,8 @@ export type Sentence = {
   favorite?: boolean
   toReview?: boolean
   createdAt?: string
+  level?: Level
+  srs?: SrsState // สถานะทบทวนแบบเว้นช่วง — undefined = การ์ดใหม่ ยังไม่เคยให้คะแนน (ดู lib/srs.ts)
 }
 
 export type Vocab = {
@@ -24,10 +30,35 @@ export type Vocab = {
   pos: string
   thai: string
   example: string
+  exampleThai?: string // คำแปลไทยของประโยคตัวอย่าง — optional (ของเก่า/ที่ยังไม่เติม) ทำงานคู่กับ example เสมอ
   tags?: string[]
   favorite?: boolean
   toReview?: boolean
   createdAt?: string
+  level?: Level
+  srs?: SrsState
+}
+
+// ---- ระบบทบทวนแบบเว้นช่วง (SRS) — ตัวจัดตารางอยู่ที่ lib/srs.ts ----
+// เก็บแบบ object เดียวบนตัวรายการ (ไม่แตกเป็น field ราบ) เพราะทุกค่าหมายถึงกันหมด —
+// ขาดชิ้นใดชิ้นหนึ่งถือว่าเป็นการ์ดใหม่ และเพื่อไม่ให้ Sentence/Vocab โตอีก 5 optional field
+
+export type SrsState = {
+  intervalDays: number // ช่วงห่างถึงรอบทบทวนถัดไป (วัน) — ค่าเล็กมากได้ เช่น 10 นาที ≈ 0.007
+  ease: number // ตัวคูณความง่ายของการ์ด (SM-2) — ยิ่งสูงยิ่งเว้นนาน
+  dueAt: string // ISO datetime รอบทบทวนถัดไป
+  lapses: number // จำนวนครั้งที่ตอบ "อีกครั้ง" (ลืม) สะสม
+  lastReviewedAt: string // ISO datetime ครั้งสุดท้ายที่ให้คะแนน
+}
+
+// คะแนนที่ผู้เรียนกดหลังเห็นเฉลย — เรียงจากจำไม่ได้ → จำได้สบาย
+export type Grade = 1 | 2 | 3 | 4 // 1=อีกครั้ง 2=ยาก 3=ได้ 4=ง่าย
+
+// คำสั่งให้คะแนนรายการหนึ่งชิ้น (ส่งเป็นชุดทีเดียวต่อ session ผ่าน applyReviewGrades)
+export type ReviewGradeInput = {
+  kind: 'sentence' | 'vocab'
+  id: string
+  rating: Grade
 }
 
 export type LangData = { sentences: Sentence[]; vocab: Vocab[] }
@@ -37,9 +68,10 @@ export type LangData = { sentences: Sentence[]; vocab: Vocab[] }
 // คำศัพท์เด่นของบทความ — generate มาพร้อมเรื่อง แตะคำในบทความแล้วเห็นความหมายทันทีโดยไม่ใช้ quota
 export type ArticleKeyVocab = {
   word: string // คำ/วลีที่ปรากฏในเรื่อง
+  reading?: string // คำอ่านช่วยจำของภาษานั้น (romaji/pinyin/romanization) — ว่างสำหรับภาษาที่ไม่ต้องมี
   pos: string // ชนิดคำ (n./v./adj./phrase...)
   thai: string // ความหมายไทยของคำนี้ *ในบริบทของบทความ*
-  example: string // ประโยคอังกฤษตัวอย่างอีกบริบทหนึ่ง
+  example: string // ประโยคภาษาเป้าหมายตัวอย่างอีกบริบทหนึ่ง
   exampleThai: string // คำแปลไทยของประโยคตัวอย่าง
 }
 

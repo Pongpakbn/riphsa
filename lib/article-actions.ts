@@ -16,19 +16,19 @@ import { articles } from '@/lib/db/schema'
 import { getArticleStrict, getRecentArticleMetaStrict } from '@/lib/db/queries'
 import type { Article } from '@/lib/types'
 import {
-  ARTICLE_LANG,
   ARTICLE_LEVEL,
   ARTICLE_LIMIT,
   ARTICLE_SCHEMA,
-  ARTICLE_SYSTEM_PROMPT,
   DEFINE_SCHEMA,
-  DEFINE_SYSTEM_PROMPT,
   articleIdFor,
   articleTypeForDate,
+  buildArticleSystemPrompt,
   buildArticleUserPrompt,
+  buildDefineSystemPrompt,
   buildDefineUserPrompt,
   coerceArticle,
   coerceDefinition,
+  isArticleLang,
   todayBangkok,
   topicForDate,
   type WordDefinition,
@@ -48,8 +48,11 @@ export type TodayArticleResult = { article: Article; generated: boolean } | { er
 
 // บทความของวันนี้ — คืน { article, generated } (generated=true = เพิ่งเจนในครั้งนี้ ใช้ quota 1 ครั้ง)
 // หรือ { error } ไม่ throw (client เรียกจาก dialog ตรงๆ)
-export async function ensureTodayArticle(): Promise<TodayArticleResult> {
+export async function ensureTodayArticle(lang: string): Promise<TodayArticleResult> {
   const { t } = await getT()
+  // 0. lang ต้องเป็นภาษาที่เปิดบทความ (whitelist ใน lib/article.ts) — ค่าอื่นคืน error โดยไม่แตะ auth/DB/quota
+  if (!isArticleLang(lang)) return { error: t('errors.invalidLang') }
+
   // 1. ตรวจสิทธิ์ก่อนแตะข้อมูลทั้งหมด
   const auth = await authError(t)
   if (auth) return { error: auth }
@@ -60,7 +63,7 @@ export async function ensureTodayArticle(): Promise<TodayArticleResult> {
   const id = articleIdFor(date, ARTICLE_LEVEL)
   let existing: Article | null
   try {
-    existing = await getArticleStrict(ARTICLE_LANG, id)
+    existing = await getArticleStrict(lang, id)
   } catch (err) {
     // log จริงไว้ดูใน server log (เช่น Vercel) — ที่เจอบ่อยสุด: ยังไม่ได้ db:push จนไม่มีตาราง articles
     console.error('[article] อ่านบทความของวันไม่สำเร็จ:', err)
@@ -74,9 +77,9 @@ export async function ensureTodayArticle(): Promise<TodayArticleResult> {
 
   // 4. รายชื่อเรื่องย้อนหลัง (anti-dup) + ประเภท/หัวข้อของวัน — ล้มตรงนี้ก็เจนแบบไม่มีบล็อกกันซ้ำ
   //    ดีกว่าพังทั้งฟีเจอร์ (แค่เสี่ยงเรื่องคล้ายเดิมมากกว่า)
-  const recent = await getRecentArticleMetaStrict(ARTICLE_LANG, 14).catch(() => [])
+  const recent = await getRecentArticleMetaStrict(lang, 14).catch(() => [])
   const body = {
-    systemInstruction: { parts: [{ text: ARTICLE_SYSTEM_PROMPT }] },
+    systemInstruction: { parts: [{ text: buildArticleSystemPrompt(lang) }] },
     contents: [
       { role: 'user', parts: [{ text: buildArticleUserPrompt(articleTypeForDate(date).hint, topicForDate(date), date, recent) }] },
     ],
@@ -101,7 +104,7 @@ export async function ensureTodayArticle(): Promise<TodayArticleResult> {
     await db
       .insert(articles)
       .values({
-        lang: ARTICLE_LANG,
+        lang,
         id: article.id,
         date: article.date,
         level: article.level,
@@ -113,7 +116,7 @@ export async function ensureTodayArticle(): Promise<TodayArticleResult> {
         keyVocab: article.keyVocab,
       })
       .onConflictDoNothing()
-    const saved = await getArticleStrict(ARTICLE_LANG, id)
+    const saved = await getArticleStrict(lang, id)
     if (saved) return { article: saved, generated: true }
     // re-SELECT ไม่เจอแต่ insert ไม่ throw — กรณีแปลกๆ: ใช้ของที่ coerce ไว้ ไม่ต้องพังต่อหน้า user
     return { article, generated: true }
@@ -126,14 +129,15 @@ export async function ensureTodayArticle(): Promise<TodayArticleResult> {
   // dialog ดึงใหม่ผ่าน action นี้ทุกครั้งที่เปิด ข้อมูลจึงสดอยู่แล้ว
 }
 
-// ให้ความหมายคำอังกฤษตามบริบทประโยค (อังกฤษ→ไทย — ต่างทิศกับ lookupOnline ที่เป็นไทย→อังกฤษ)
+// ให้ความหมายคำภาษาเป้าหมายตามบริบทประโยค (เป้าหมาย→ไทย — ต่างทิศกับ lookupOnline ที่เป็นไทย→เป้าหมาย)
 // ใช้ตอนแตะคำในบทความที่ไม่ได้อยู่ใน keyVocab — keyVocab ของเรื่องนั้นดูฟรีจาก DB
-export async function defineWord(word: string, sentence: string): Promise<WordDefinition | { error: string }> {
+export async function defineWord(word: string, sentence: string, lang: string): Promise<WordDefinition | { error: string }> {
   const { t } = await getT()
   // 1. validate input (ทุก input จาก client ถือว่าไม่น่าเชื่อถือ — ตาม data-security.md)
   const w = String(word ?? '').trim().slice(0, ARTICLE_LIMIT.defineWord)
   if (!w) return { error: t('errors.noWord') }
   const s = String(sentence ?? '').trim().slice(0, ARTICLE_LIMIT.defineSentence)
+  if (!isArticleLang(lang)) return { error: t('errors.invalidLang') }
 
   // 2. rate limit ก่อนตรวจสิทธิ์ (เหตุผลเดียวกับ lookupOnline: ยิงรัวโดยไม่ auth ก็เผา window ตัวเอง)
   const limit = await checkGeminiBudget(t)
@@ -143,7 +147,7 @@ export async function defineWord(word: string, sentence: string): Promise<WordDe
   if (auth) return { error: auth }
 
   const body = {
-    systemInstruction: { parts: [{ text: DEFINE_SYSTEM_PROMPT }] },
+    systemInstruction: { parts: [{ text: buildDefineSystemPrompt(lang) }] },
     contents: [{ role: 'user', parts: [{ text: buildDefineUserPrompt(w, s) }] }],
     generationConfig: {
       temperature: 0.3,

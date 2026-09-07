@@ -33,6 +33,7 @@ export function normalizeVocab(v: Vocab): Vocab {
   return {
     ...v,
     reading: v.reading ?? '',
+    exampleThai: v.exampleThai ?? '',
     tags: v.tags ?? [],
     favorite: v.favorite ?? false,
     toReview: v.toReview ?? false,
@@ -72,7 +73,7 @@ export function hasNormalizedWord(word: string, existing: { id: string; word: st
   return existing.some((v) => v.id !== excludeId && searchNorm(v.word) === key)
 }
 
-// ---- รูปร่างไฟล์ seed/นำเข้า (ไฟล์หลัก scripts/data/*.json ดูแลด้วยมือ; scripts/csv-to-json.ts ใช้แปลง CSV เป็นไฟล์นำเข้าเท่านั้น) ----
+// ---- รูปร่างไฟล์ seed/นำเข้า (seed หลัก scripts/data/<lang>.json หนึ่งไฟล์ต่อภาษา ดูแลด้วยมือ; scripts/csv-to-json.ts ใช้แปลง CSV เป็นไฟล์นำเข้าเท่านั้น) ----
 
 export type ExportFile = {
   app: "riphsa"

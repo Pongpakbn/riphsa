@@ -5,8 +5,24 @@
 import 'server-only'
 import { and, desc, eq } from 'drizzle-orm'
 import { getDb } from './index'
-import { articles, sentences, vocab } from './schema'
-import type { Article, LangData, Sentence, Vocab } from '@/lib/types'
+import { articles, reviewLog, sentences, vocab } from './schema'
+import { EASE_START } from '@/lib/srs'
+import { clampLevel } from '@/lib/level'
+import type { ReviewLogEntry } from '@/lib/streak'
+import type { Article, LangData, Sentence, SrsState, Vocab } from '@/lib/types'
+
+// คอลัมน์ SRS 5 ตัว (แบน) → SrsState object เดียว — แถวที่ยังไม่เคยให้คะแนน srs_interval_days เป็น null
+// ค่าอื่นที่หลุดเป็น null ทั้งที่ interval มีค่า (ย้าย DB มาครึ่งทาง ฯลฯ) → เติม default ตามตัวจัดตาราง ดีกว่าทิ้งทั้งสถานะ
+function rowToSrs(r: { srsIntervalDays: number | null; srsEase: number | null; srsDueAt: Date | null; srsLapses: number | null; srsLastReviewedAt: Date | null }): SrsState | undefined {
+  if (r.srsIntervalDays === null || r.srsDueAt === null || r.srsLastReviewedAt === null) return undefined
+  return {
+    intervalDays: r.srsIntervalDays,
+    ease: r.srsEase ?? EASE_START,
+    dueAt: r.srsDueAt.toISOString(),
+    lapses: r.srsLapses ?? 0,
+    lastReviewedAt: r.srsLastReviewedAt.toISOString(),
+  }
+}
 
 // แปลง row ของ sentences → Sentence (createdAt ใน DB เป็น Date → แปลงเป็น ISO string ตาม type)
 function rowToSentence(r: typeof sentences.$inferSelect): Sentence {
@@ -21,6 +37,8 @@ function rowToSentence(r: typeof sentences.$inferSelect): Sentence {
     favorite: r.favorite,
     toReview: r.toReview,
     createdAt: r.createdAt.toISOString(),
+    level: clampLevel(r.level),
+    srs: rowToSrs(r),
   }
 }
 
@@ -32,10 +50,13 @@ function rowToVocab(r: typeof vocab.$inferSelect): Vocab {
     pos: r.pos,
     thai: r.thai,
     example: r.example,
+    exampleThai: r.exampleThai ?? '',
     tags: r.tags,
     favorite: r.favorite,
     toReview: r.toReview,
     createdAt: r.createdAt.toISOString(),
+    level: clampLevel(r.level),
+    srs: rowToSrs(r),
   }
 }
 
@@ -137,4 +158,14 @@ export async function getRecentArticleMetaStrict(
     .orderBy(desc(articles.date))
     .limit(limit)
   return rows
+}
+
+// ประวัติทบทวนรายวันทุกภาษา — สำหรับ streak + เป้าประจำวันใน done-screen (ดู lib/streak.ts)
+// โตช้ามาก (ภาษาละ 1 แถว/วัน) จึงดึงทั้งหมดได้ไม่ต้อง limit
+export async function getReviewLogStrict(): Promise<ReviewLogEntry[]> {
+  if (!process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL ยังไม่ได้ตั้ง — ดู .env.example')
+  }
+  const db = getDb()
+  return db.select({ date: reviewLog.date, reviewCount: reviewLog.reviewCount }).from(reviewLog)
 }

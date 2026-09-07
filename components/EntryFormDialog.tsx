@@ -202,9 +202,9 @@ export default function EntryFormDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-106.25 rounded-2xl max-w-[92vw]">
         <DialogHeader>
+          {/* หัวเหลือแค่ ธง + ชื่อภาษา/ประเทศ — บริบทว่าเป็นฟอร์มบันทึก ไทแบบ + ปุ่มใต้สุดบอกอยู่แล้ว */}
           <DialogTitle className="text-lg font-bold pr-12">
-            {t("entryForm.titlePrefix")}{activeLang && <Flag cc={activeLang.cc} className="mx-0.5" />} {activeLang?.label}
-            {t("entryForm.titleSuffix")}
+            {activeLang && <Flag cc={activeLang.cc} className="mr-1.5" />} {activeLang?.label}
           </DialogTitle>
         </DialogHeader>
         <Tabs value={formTab} onValueChange={(v) => setFormTab(v as "add-sentence" | "add-vocab")} className="w-full mt-2">

@@ -5,9 +5,12 @@ import {
   TOPIC_POOL,
   articleIdFor,
   articleTypeForDate,
+  buildArticleSystemPrompt,
   buildArticleUserPrompt,
+  buildDefineSystemPrompt,
   coerceArticle,
   coerceDefinition,
+  isArticleLang,
   todayBangkok,
   topicForDate,
 } from '@/lib/article'
@@ -86,6 +89,35 @@ describe('buildArticleUserPrompt', () => {
   })
 })
 
+describe('บทความหลายภาษา (isArticleLang + prompt ตามภาษา)', () => {
+  it('whitelist ครบ 6 ภาษาที่เปิด และกันค่าอื่นทั้งหมด', () => {
+    for (const l of ['en', 'ja', 'ko', 'zh', 'id', 'de']) expect(isArticleLang(l)).toBe(true)
+    expect(isArticleLang('fr')).toBe(false) // มีในแอปแต่ยังไม่เปิดบทความ
+    expect(isArticleLang('')).toBe(false)
+    expect(isArticleLang('english')).toBe(false)
+  })
+
+  it('prompt ปรับตามภาษา: ชื่อภาษา + กติกาคำอ่านของภาษานั้น', () => {
+    expect(buildArticleSystemPrompt('ja')).toContain('Japanese')
+    expect(buildArticleSystemPrompt('ja')).toContain('Hepburn romaji')
+    expect(buildArticleSystemPrompt('zh')).toContain('pinyin')
+    expect(buildArticleSystemPrompt('ko')).toContain('Revised Romanization')
+    expect(buildArticleSystemPrompt('en')).toContain('Thai learners of English')
+    expect(buildArticleSystemPrompt('en')).not.toContain('Hepburn') // ภาษาอักษรละตินไม่มีคำอ่าน
+  })
+
+  it('ja/zh ขอความยาวเป็นจำนวนอักษร (ไม่มีช่องว่างคั่นคำ) — ภาษาอื่นเป็นคำ', () => {
+    expect(buildArticleSystemPrompt('zh')).toContain('400–600 characters')
+    expect(buildArticleSystemPrompt('de')).toContain('250–400 words')
+  })
+
+  it('buildDefineSystemPrompt ปรับตามภาษาเช่นกัน', () => {
+    expect(buildDefineSystemPrompt('ja')).toContain('Japanese')
+    expect(buildDefineSystemPrompt('ja')).toContain('Hepburn romaji')
+    expect(buildDefineSystemPrompt('en')).not.toContain('Hepburn')
+  })
+})
+
 describe('coerceArticle', () => {
   const raw = {
     title: 'The Missing Umbrella',
@@ -141,6 +173,28 @@ describe('coerceArticle', () => {
     expect(a.title).toBe('123')
     expect(a.topic).toBe('true')
   })
+
+  it('ภาษา CJK: เก็บ reading ของ keyVocab + นับ wordCount ทีละอักษร (ไม่มีช่องว่างคั่นคำ)', () => {
+    const a = coerceArticle(
+      {
+        title: '雨の朝',
+        topic: 'Weather',
+        type: 'story',
+        paragraphs: ['私は雨が好きです。', '傘を忘れました。'],
+        keyVocab: [{ word: '傘', reading: 'kasa', pos: 'n.', thai: 'ร่ม', example: '傘を買いました。', exampleThai: 'ฉันซื้อร่ม' }],
+      },
+      '2026-09-06',
+      'easy',
+    )!
+    expect(a.keyVocab[0]!.reading).toBe('kasa')
+    // 私は雨が好きです(8) + 傘を忘れました(7) — วรรคตอน 。 ไม่นับ
+    expect(a.wordCount).toBe(15)
+  })
+
+  it('ปนอักษรละตินใน CJK → นับทั้งอักษร CJK และคำละติน', () => {
+    const a = coerceArticle({ title: 'コーヒー', paragraphs: ['私は Cafe が好きです。'] }, '2026-09-06', 'easy')!
+    expect(a.wordCount).toBe(8) // CJK 7 ตัว (私はが好きです) + "Cafe" 1 คำ
+  })
 })
 
 describe('coerceDefinition', () => {
@@ -157,5 +211,10 @@ describe('coerceDefinition', () => {
     expect(coerceDefinition({ ...raw, thai: '' }, 'umbrella')).toBeNull()
     expect(coerceDefinition(undefined, 'umbrella')).toBeNull()
     expect(coerceDefinition('junk', 'umbrella')).toBeNull()
+  })
+
+  it('เก็บ reading ของคำที่ถาม (ภาษาที่ไม่ต้องมี = สตริงว่าง)', () => {
+    expect(coerceDefinition({ ...raw, reading: 'kasa' }, '傘')!.reading).toBe('kasa')
+    expect(coerceDefinition({ ...raw }, 'umbrella')!.reading).toBe('')
   })
 })

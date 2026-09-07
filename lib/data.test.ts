@@ -59,6 +59,7 @@ describe('normalizeVocab', () => {
     expect(normalizeVocab(baseVocab)).toEqual({
       ...baseVocab,
       reading: '',
+      exampleThai: '',
       tags: [],
       favorite: false,
       toReview: false,

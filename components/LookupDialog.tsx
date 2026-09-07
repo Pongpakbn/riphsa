@@ -17,6 +17,7 @@ import RecentLookupChips from "@/components/RecentLookupChips"
 import { useI18n } from "@/components/I18nProvider"
 import { useDebounced } from "@/lib/use-debounced"
 import type { Sentence, Vocab } from "@/lib/types"
+import type { ThaiRegister } from "@/lib/thai-register"
 
 type Mode = "word" | "sentence"
 
@@ -34,12 +35,13 @@ type LookupDialogProps = {
   langCode: string
   langLabel: string
   initialQuery?: string
+  register: ThaiRegister // รูปผู้พูดของคำแปลไทย — ส่งต่อให้ OnlineLookup แปลงตอนแสดงผล
   onSpeak: (text: string, opts?: { rate?: number }) => void
   onSaveVocab: (item: Vocab) => Promise<boolean>
   onSaveSentence: (item: Sentence) => Promise<boolean>
 }
 
-export default function LookupDialog({ open, onOpenChange, langCode, langLabel, initialQuery = "", onSpeak, onSaveVocab, onSaveSentence }: LookupDialogProps) {
+export default function LookupDialog({ open, onOpenChange, langCode, langLabel, initialQuery = "", register, onSpeak, onSaveVocab, onSaveSentence }: LookupDialogProps) {
   const { t } = useI18n()
   const [text, setText] = useState(initialQuery)
   const [submitted, setSubmitted] = useState("")
@@ -124,6 +126,7 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
               langLabel={langLabel}
               mode={mode}
               autoFetch
+              register={register}
               onSpeak={onSpeak}
               onSaveVocab={onSaveVocab}
               onSaveSentence={onSaveSentence}

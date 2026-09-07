@@ -4,7 +4,7 @@ import { speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/SpeakB
 import { useI18n } from "@/components/I18nProvider"
 import { cn } from "@/lib/utils"
 
-// ผลฝึกพูดล่าสุด — desktop โผล่ใน aside แทน overlay ติดปุ่ม; มือถือเป็นแผงลอยล่างจอ (ผ่าน className)
+// ผลฝึกพูดล่าสุด — แผงลอยล่างซ้ายจอทุกขนาด (สไตล์ wrapper คุมผ่าน className ที่ call site)
 export default function SpeakResultPanel({ result, onDismiss, className }: {
   result: SpeakResult
   onDismiss: () => void

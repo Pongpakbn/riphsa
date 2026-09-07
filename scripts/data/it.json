@@ -1,0 +1,313 @@
+{
+  "app": "riphsa",
+  "version": 1,
+  "exportedAt": "2026-09-05T18:48:43.273Z",
+  "_note": "ไฟล์สำรองข้อมูลและ seed ของ riphsa — ใช้ npm run db:seed หรือนำเข้าผ่านเมนูข้อมูล (Import) — ดูแลเนื้อหาด้วยมือ: ห้ามใช้ id เดิมกับเนื้อหาใหม่ (id ผูกกับ favorite/toReview ของผู้ใช้ตอน import)",
+  "data": {
+    "it": {
+      "sentences": [
+        {
+          "id": "1",
+          "sentence": "Ciao, mi chiamo Max.",
+          "thai": "สวัสดี ผมชื่อแม็กซ์",
+          "note": "mi chiamo = ผมชื่อ (จาก chiamarsi)",
+          "category": "intro",
+          "tags": [
+            "greeting"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "2",
+          "sentence": "Vengo dalla Thailandia.",
+          "thai": "ผมมาจากประเทศไทย",
+          "note": "venire da = มาจาก",
+          "category": "intro",
+          "tags": [
+            "greeting"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-02T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "3",
+          "sentence": "Il menù, per favore.",
+          "thai": "ขอเมนูด้วยครับ",
+          "note": "menù = เมนู",
+          "category": "restaurant",
+          "tags": [],
+          "favorite": false,
+          "createdAt": "2026-01-03T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "4",
+          "sentence": "Vorrei questo, per favore.",
+          "thai": "ผมขออันนี้ครับ",
+          "note": "vorrei = อยากได้ (สุภาพ), per favore = กรุณา",
+          "category": "restaurant",
+          "tags": [],
+          "favorite": false,
+          "createdAt": "2026-01-04T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "5",
+          "sentence": "Il conto, per favore.",
+          "thai": "ขอเช็กบิลด้วยครับ",
+          "note": "il conto = บิล",
+          "category": "restaurant",
+          "tags": [],
+          "favorite": false,
+          "createdAt": "2026-01-05T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "6",
+          "sentence": "La riunione inizia alle dieci.",
+          "thai": "ประชุมเริ่มสิบโมง",
+          "note": "alle + เวลา",
+          "category": "work",
+          "tags": [
+            "daily"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-06T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "7",
+          "sentence": "Dov'è la stazione?",
+          "thai": "สถานีอยู่ไหนครับ",
+          "note": "Dov'è = อยู่ที่ไหน",
+          "category": "travel",
+          "tags": [],
+          "favorite": false,
+          "createdAt": "2026-01-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "8",
+          "sentence": "Vorrei prenotare una camera.",
+          "thai": "ผมอยากจองห้องครับ",
+          "note": "prenotare = จอง",
+          "category": "travel",
+          "tags": [
+            "hotel"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-08T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "9",
+          "sentence": "Quanto costa?",
+          "thai": "ราคาเท่าไหร่",
+          "note": "Quanto costa? = เท่าไหร่",
+          "category": "shopping",
+          "tags": [],
+          "favorite": false,
+          "createdAt": "2026-01-09T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "10",
+          "sentence": "Avete un'altra taglia?",
+          "thai": "มีไซส์อื่นไหมครับ",
+          "note": "taglia = ไซส์เสื้อผ้า",
+          "category": "shopping",
+          "tags": [],
+          "favorite": false,
+          "createdAt": "2026-01-10T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "11",
+          "sentence": "Cosa consiglia?",
+          "thai": "แนะนำอะไรดีครับ",
+          "note": "consigliare = แนะนำ",
+          "category": "restaurant",
+          "tags": [],
+          "favorite": false,
+          "createdAt": "2026-01-11T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "12",
+          "sentence": "A presto!",
+          "thai": "แล้วพบกันใหม่นะ!",
+          "note": "ลาแบบเป็นกันเอง",
+          "category": "daily",
+          "tags": [
+            "greeting"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-12T00:00:00.000Z",
+          "level": 1
+        }
+      ],
+      "vocab": [
+        {
+          "id": "1",
+          "word": "Grazie",
+          "pos": "exp.",
+          "thai": "ขอบคุณ",
+          "example": "Grazie mille!",
+          "tags": [
+            "greeting",
+            "polite"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "2",
+          "word": "acqua",
+          "pos": "n.",
+          "thai": "น้ำ",
+          "example": "Vorrei dell'acqua.",
+          "tags": [
+            "restaurant"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-02T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "3",
+          "word": "stazione",
+          "pos": "n.",
+          "thai": "สถานี",
+          "example": "La stazione è vicina.",
+          "tags": [
+            "travel"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-03T00:00:00.000Z",
+          "level": 2
+        },
+        {
+          "id": "4",
+          "word": "riunione",
+          "pos": "n.",
+          "thai": "การประชุม",
+          "example": "La riunione è domani.",
+          "tags": [
+            "work"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-04T00:00:00.000Z",
+          "level": 2
+        },
+        {
+          "id": "5",
+          "word": "economico",
+          "pos": "adj.",
+          "thai": "ถูก (ราคา)",
+          "example": "È molto economico.",
+          "tags": [
+            "shopping"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-05T00:00:00.000Z",
+          "level": 2
+        },
+        {
+          "id": "6",
+          "word": "caro",
+          "pos": "adj.",
+          "thai": "แพง",
+          "example": "È troppo caro.",
+          "tags": [
+            "shopping"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-06T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "7",
+          "word": "ora",
+          "pos": "n.",
+          "thai": "เวลา/ชั่วโมง",
+          "example": "Che ore sono?",
+          "tags": [
+            "daily"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "8",
+          "word": "hotel",
+          "pos": "n.",
+          "thai": "โรงแรม",
+          "example": "L'hotel è molto bello.",
+          "tags": [
+            "hotel"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-08T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "9",
+          "word": "camera",
+          "pos": "n.",
+          "thai": "ห้อง (นอน)",
+          "example": "Una camera per due notti.",
+          "tags": [
+            "hotel"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-09T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "10",
+          "word": "buono",
+          "pos": "adj.",
+          "thai": "อร่อย, ดี",
+          "example": "Il cibo è molto buono.",
+          "tags": [
+            "restaurant"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-10T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "11",
+          "word": "bagno",
+          "pos": "n.",
+          "thai": "ห้องน้ำ",
+          "example": "Dov'è il bagno?",
+          "tags": [
+            "travel"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-11T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "12",
+          "word": "conto",
+          "pos": "n.",
+          "thai": "บิล, การคิดเงิน",
+          "example": "Il conto, per favore.",
+          "tags": [
+            "restaurant"
+          ],
+          "favorite": false,
+          "createdAt": "2026-01-12T00:00:00.000Z",
+          "level": 1
+        }
+      ]
+    }
+  }
+}

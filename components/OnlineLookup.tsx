@@ -17,6 +17,7 @@ import { useLocalStorage } from "@/lib/use-local-storage"
 import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
 import { useI18n } from "@/components/I18nProvider"
 import type { Sentence, Vocab } from "@/lib/types"
+import { applyThaiRegister, type ThaiRegister } from "@/lib/thai-register"
 
 type Status = "loading" | "done" | "error"
 
@@ -41,12 +42,13 @@ type OnlineLookupProps = {
   langLabel: string
   mode: "word" | "sentence"
   autoFetch?: boolean // true = แปลทันทีที่ query/mode เปลี่ยน (LookupDialog ใช้อยู่เสมอ)
+  register: ThaiRegister // รูปผู้พูดของคำแปลไทย — แปลงตอนแสดงผล; ของที่บันทึกลงคลังยังเป็นรูป canonical
   onSpeak: (text: string, opts?: { rate?: number }) => void
   onSaveVocab: (item: Vocab) => Promise<boolean> // resolve false = ซ้ำ หรือ server บันทึกล้ม → ปุ่มคงเป็น "บันทึก..." ไม่ติ๊ก "บันทึกแล้ว" (ยัง retry ได้)
   onSaveSentence: (item: Sentence) => Promise<boolean>
 }
 
-export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak, onSaveVocab, onSaveSentence }: OnlineLookupProps) {
+export default function OnlineLookup({ query, langCode, mode, autoFetch, register, onSpeak, onSaveVocab, onSaveSentence }: OnlineLookupProps) {
   const { t } = useI18n()
   const [status, setStatus] = useState<Status>(autoFetch ? "loading" : "done")
   const [result, setResult] = useState<LookupResult | null>(null)
@@ -168,6 +170,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
       pos: sense.pos || "",
       thai: sense.thai,
       example: sense.examples[0]?.text ?? "",
+      exampleThai: sense.examples[0]?.thai ?? "",
       // Vocab ไม่มี field note → contextNote ไม่เก็บที่นี่ (เก็บเฉพาะใน Sentence.note ของประโยคตัวอย่าง)
       tags: pos ? [pos] : [],
       createdAt: nowISO(),
@@ -225,7 +228,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-foreground wrap-break-word">{ex.text}</p>
           {ex.reading && <p className="text-xs italic text-muted-foreground mt-0.5 wrap-break-word">{ex.reading}</p>}
-          <p className="text-xs text-muted-foreground mt-1 wrap-break-word">{ex.thai}</p>
+          <p className="text-xs text-muted-foreground mt-1 wrap-break-word">{applyThaiRegister(ex.thai, register)}</p>
         </div>
         {ttsBtn(ex.text)}
       </div>
@@ -288,7 +291,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
                   {hero.pos && (
                     <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{hero.pos}</span>
                   )}
-                  <p className="text-sm text-translation wrap-break-word">{hero.thai}</p>
+                  <p className="text-sm text-translation wrap-break-word">{applyThaiRegister(hero.thai, register)}</p>
                 </div>
               </div>
               {ttsBtn(hero.translation)}
@@ -350,7 +353,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, onSpeak
                               )}
                             </div>
                             {sense.reading && <p className="text-sm italic text-muted-foreground mt-0.5 wrap-break-word">{sense.reading}</p>}
-                            <p className="text-sm text-translation mt-1 wrap-break-word">{sense.thai}</p>
+                            <p className="text-sm text-translation mt-1 wrap-break-word">{applyThaiRegister(sense.thai, register)}</p>
                           </div>
                           {ttsBtn(sense.translation)}
                         </div>

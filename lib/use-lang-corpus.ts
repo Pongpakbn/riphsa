@@ -6,7 +6,24 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { loadLangCorpus } from '@/lib/db/actions'
+import { LANG_BY_CODE } from '@/lib/languages'
+import { useLocalStorage } from '@/lib/use-local-storage'
 import type { LangData } from '@/lib/types'
+
+// ภาษาที่กำลังเรียน — persist ภาษาล่าสุดไว้ใน localStorage เพื่อให้กลับเข้าหน้าคลังจากหน้าอื่น
+// (/review, /article) หรือเปิดใหม่ แล้วได้ภาษาเดิม ไม่เด้งกลับภาษา default
+// (ค่าเพี้ยน/ภาษาถูกปิดใช้งานภายหลัง → ตกกลับ defaultLang)
+const LAST_LANG_KEY = 'riphsa:last-lang'
+
+export function useActiveLang(defaultLang: string) {
+  const [stored, setStored] = useLocalStorage<string>(LAST_LANG_KEY, defaultLang)
+  const activeCode = LANG_BY_CODE[stored]?.enabled ? stored : defaultLang
+  // คัดกรองตอน set — ให้ setter ปลอดภัยต่อค่าใดๆ ที่ไหลเข้ามา (dropdown ส่ง code เท่านั้น แต่กันค่าเพี้ยนจากข้างนอก)
+  const setActiveCode = useCallback((code: string) => {
+    if (LANG_BY_CODE[code]?.enabled) setStored(code)
+  }, [setStored])
+  return [activeCode, setActiveCode] as const
+}
 
 export function useLangCorpus(seed: LangData, defaultLang: string, activeCode: string) {
   // คลังที่โหลดแล้วต่อภาษา — key = lang code, value = LangData

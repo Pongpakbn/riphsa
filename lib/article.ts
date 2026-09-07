@@ -9,8 +9,23 @@ import { clamp } from '@/lib/gemini-client'
 
 // ---- ค่าคงที่ ----
 
-export const ARTICLE_LANG = 'en' // ปัจจุบัน: บทความอังกฤษเท่านั้น (สคีมาเก็บ lang ไว้เผื่ออนาคต)
 export const ARTICLE_LEVEL = 'easy' // ระดับเดียวก่อน — easy = CEFR A2–B1
+
+// ภาษาที่เปิดบทความอ่านรายวัน (whitelist นี้คือตัวตรวจ lang ที่ส่งมาจาก client ด้วย)
+// reading = ช่วยอ่านของ keyVocab ภาษานั้น — ภาษาโรมันไม่ต้องมี (เก็บสตริงว่าง)
+export type ArticleReadingAid = 'romaji' | 'pinyin' | 'romanization'
+export const ARTICLE_LANG_META: Record<string, { name: string; reading?: ArticleReadingAid }> = {
+  en: { name: 'English' },
+  ja: { name: 'Japanese', reading: 'romaji' },
+  ko: { name: 'Korean', reading: 'romanization' },
+  zh: { name: 'Mandarin Chinese', reading: 'pinyin' },
+  id: { name: 'Indonesian' },
+  de: { name: 'German' },
+}
+
+export function isArticleLang(lang: string): boolean {
+  return lang in ARTICLE_LANG_META
+}
 
 // id = `${date}-${level}` เช่น "2026-09-02-easy" — ตัวคั่น "-" เพราะ assertKey ห้าม ":"
 export function articleIdFor(date: string, level: string): string {
@@ -66,18 +81,33 @@ export function topicForDate(date: string): string {
   return TOPIC_POOL[((dayOfYear % TOPIC_POOL.length) + TOPIC_POOL.length) % TOPIC_POOL.length]!
 }
 
-// ---- prompt บทความ ----
+// ---- prompt บทความ (สร้างตามภาษา — เคยเป็นค่าคงที่ตอนบทความยังเป็น en เท่านั้น) ----
 
-export const ARTICLE_SYSTEM_PROMPT = `You are the daily reading engine for "RiPhSa", a language app for Thai learners of English. Write ONE short English reading article for Thai learners at easy-intermediate level (CEFR A2–B1).
+// กติกาคำอ่านของ keyVocab ต่อภาษา — ภาษาอักษรละตินไม่ต้องมี (สั่งให้คืน "" เสมอ)
+const KEYVOCAB_READING_RULE: Record<ArticleReadingAid | 'none', string> = {
+  romaji: '"reading": Hepburn romaji of the word, long vowels typed out (ou/uu/ii, e.g. 食べ物 = tabemono); empty string if the word is already in Latin script.',
+  pinyin: '"reading": standard pinyin with tone marks (e.g. 食物 = shíwù); empty string if the word is already in Latin script.',
+  romanization: '"reading": Revised Romanization of Korean (e.g. 음식 = eumsik); empty string if the word is already in Latin script.',
+  none: '"reading": empty string (this language already uses Latin script).',
+}
+
+export function buildArticleSystemPrompt(lang: string): string {
+  const meta = ARTICLE_LANG_META[lang] ?? { name: 'English' }
+  const lengthRule =
+    lang === 'ja' || lang === 'zh'
+      ? '- 5–7 paragraphs, about 400–600 characters total (this language has no word spaces). Short sentences. Everyday vocabulary; a few slightly harder words are welcome IF they also appear in "keyVocab".'
+      : '- 5–7 paragraphs, 250–400 words total. Short sentences (max ~20 words). Everyday vocabulary; a few slightly harder words are welcome IF they also appear in "keyVocab".'
+  return `You are the daily reading engine for "RiPhSa", a language app for Thai learners of ${meta.name}. Write ONE short ${meta.name} reading article for Thai learners at easy-intermediate level (CEFR A2–B1).
 
 Rules:
-- 5–7 paragraphs, 250–400 words total. Short sentences (max ~20 words). Everyday vocabulary; a few slightly harder words are welcome IF they also appear in "keyVocab".
+${lengthRule}
 - Follow the requested article TYPE for today. "topic" = the specific topic you actually wrote about (2–6 words).
 - "title": a catchy short title (max 10 words).
-- "keyVocab": 8–10 useful words or phrases taken FROM the article. For each: "pos" (part of speech abbreviation), "thai" (accurate Thai gloss of the word AS USED in the article), "example" (a NEW English sentence using the word in a different context), "exampleThai" (accurate Thai translation of that example).
+- "keyVocab": 8–10 useful words or phrases taken FROM the article. For each: ${KEYVOCAB_READING_RULE[meta.reading ?? 'none']}, "pos" (part of speech abbreviation), "thai" (accurate Thai gloss of the word AS USED in the article), "example" (a NEW ${meta.name} sentence using the word in a different context), "exampleThai" (accurate Thai translation of that example).
 - The title and topic must be clearly different from the previously written articles listed in the request.
 - When a real-world feel is needed, use fictional but realistic people/events; never present made-up events as real news.
 - No markdown, no commentary. Output must match the JSON schema exactly.`
+}
 
 export type RecentArticleMeta = { title: string; topic: string; date: string }
 
@@ -118,12 +148,13 @@ export const ARTICLE_SCHEMA = {
         type: 'OBJECT',
         properties: {
           word: { type: 'STRING', description: 'A useful word or phrase taken from the article.' },
+          reading: { type: 'STRING', description: 'Reading aid for this word per the system rules; empty string if not needed.' },
           pos: { type: 'STRING', description: 'Part of speech abbreviation: n., v., adj., adv., phrase, etc.' },
           thai: { type: 'STRING', description: 'Accurate Thai gloss of this word AS USED in the article.' },
-          example: { type: 'STRING', description: 'A NEW English sentence using this word in a different context.' },
+          example: { type: 'STRING', description: 'A NEW sentence in the article language using this word in a different context.' },
           exampleThai: { type: 'STRING', description: 'Accurate Thai translation of the example sentence.' },
         },
-        required: ['word', 'pos', 'thai', 'example', 'exampleThai'],
+        required: ['word', 'reading', 'pos', 'thai', 'example', 'exampleThai'],
       },
     },
   },
@@ -140,6 +171,7 @@ export const ARTICLE_LIMIT = {
   paragraph: 2000,
   maxParagraphs: 8,
   word: 100,
+  reading: 300,
   pos: 50,
   thai: 500,
   example: 300,
@@ -170,6 +202,7 @@ export function coerceArticle(raw: unknown, date: string, level: string): Articl
       const x = (e ?? {}) as Record<string, unknown>
       return {
         word: clamp(x.word, ARTICLE_LIMIT.word).trim(),
+        reading: clamp(x.reading, ARTICLE_LIMIT.reading).trim(),
         pos: clamp(x.pos, ARTICLE_LIMIT.pos).trim(),
         thai: clamp(x.thai, ARTICLE_LIMIT.thai).trim(),
         example: clamp(x.example, ARTICLE_LIMIT.example).trim(),
@@ -181,7 +214,11 @@ export function coerceArticle(raw: unknown, date: string, level: string): Articl
     .slice(0, ARTICLE_LIMIT.maxKeyVocab)
 
   // นับคำเองจากเนื้อหาจริง — ไม่เชื่อ count ของโมเดล
-  const wordCount = paragraphs.join(' ').split(/\s+/).filter(Boolean).length
+  // ja/zh ไม่เว้นวรรค → นับตัวอักษรคานะ/ฮั่นทีละตัวแทน "คำ" (ko/en เว้นวรรคอยู่แล้ว นับตามช่องว่างปกติ)
+  const text = paragraphs.join(' ')
+  const cjkChars = (text.match(/[぀-ヿ㐀-䶿一-鿿豈-﫿]/gu) ?? []).length
+  const spacedWords = (text.replace(/[぀-ヿ㐀-䶿一-鿿豈-﫿]/gu, ' ').match(/[\p{L}\p{N}'’-]+/gu) ?? []).length
+  const wordCount = cjkChars + spacedWords
 
   return {
     id: articleIdFor(date, level),
@@ -197,25 +234,30 @@ export function coerceArticle(raw: unknown, date: string, level: string): Articl
 }
 
 // ---- defineWord: แตะคำในบทความที่ไม่ได้อยู่ใน keyVocab ----
-// (lookupOnline เดิมเป็นทิศไทย→อังกฤษ — ทิศนี้กลับกัน: อังกฤษ→ไทยตามบริบทประโยค)
+// (lookupOnline เดิมเป็นทิศไทย→ภาษาเป้าหมาย — ทิศนี้กลับกัน: ภาษาเป้าหมาย→ไทยตามบริบทประโยค)
 
 export type WordDefinition = {
   word: string // echo คำที่ถาม
+  reading: string // คำอ่านช่วยจำตามกติกาภาษานั้น (ภาษาอักษรละติน = "")
   pos: string
   thai: string
   example: string
   exampleThai: string
 }
 
-export const DEFINE_SYSTEM_PROMPT = `You are the dictionary engine for "RiPhSa", a language app for Thai learners of English. The reader tapped an English word they don't know while reading an article.
+export function buildDefineSystemPrompt(lang: string): string {
+  const meta = ARTICLE_LANG_META[lang] ?? { name: 'English' }
+  return `You are the dictionary engine for "RiPhSa", a language app for Thai learners of ${meta.name}. The reader tapped a ${meta.name} word they don't know while reading an article.
 
 Rules:
 - Define THAT word exactly as it is used in the given sentence — exactly ONE sense (the matching one).
+- ${KEYVOCAB_READING_RULE[meta.reading ?? 'none']}
 - "pos": part of speech abbreviation as used in the sentence.
 - "thai": a concise, accurate Thai gloss for this sense.
-- "example": a NEW English sentence using the word in the SAME sense, different context.
+- "example": a NEW ${meta.name} sentence using the word in the SAME sense, different context.
 - "exampleThai": accurate Thai translation of that example.
 - No markdown, no commentary. Output must match the JSON schema exactly.`
+}
 
 export function buildDefineUserPrompt(word: string, sentence: string): string {
   return `Word: "${word}"\nSentence where it appears: "${sentence}"`
@@ -224,12 +266,13 @@ export function buildDefineUserPrompt(word: string, sentence: string): string {
 export const DEFINE_SCHEMA = {
   type: 'OBJECT',
   properties: {
+    reading: { type: 'STRING', description: 'Reading aid for this word per the system rules; empty string if not needed.' },
     pos: { type: 'STRING', description: 'Part of speech abbreviation: n., v., adj., adv., phrase, etc.' },
     thai: { type: 'STRING', description: 'Concise Thai gloss of this word in the given context.' },
-    example: { type: 'STRING', description: 'A NEW English sentence using the word in the same sense.' },
+    example: { type: 'STRING', description: 'A NEW sentence in the article language using the word in the same sense.' },
     exampleThai: { type: 'STRING', description: 'Accurate Thai translation of the example.' },
   },
-  required: ['pos', 'thai', 'example', 'exampleThai'],
+  required: ['reading', 'pos', 'thai', 'example', 'exampleThai'],
 } as const
 
 // คืน WordDefinition หรือ null เมื่อความหมายไทยว่าง (ผู้เรียกแปลงเป็น error ไทย)
@@ -239,6 +282,7 @@ export function coerceDefinition(raw: unknown, wordOrigin: string): WordDefiniti
   if (!thai) return null
   return {
     word: wordOrigin,
+    reading: clamp(x.reading, ARTICLE_LIMIT.reading).trim(),
     pos: clamp(x.pos, ARTICLE_LIMIT.pos).trim(),
     thai,
     example: clamp(x.example, ARTICLE_LIMIT.example).trim(),

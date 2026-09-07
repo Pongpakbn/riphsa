@@ -9,7 +9,7 @@
 // คิดจาก final transcript เท่านั้น (ไม่ใช่ interim) เพื่อไม่ให้คะแนนเด้งขณะพูด
 //
 // ถ้าหุ้มด้วย SpeakResultContext (เช่นในหน้าหลัก) → ส่งผลขึ้นไปแสดงใน column ขวา แทนโชว์ overlay เอง
-// ถ้าไม่มี context (เช่นใน ReviewDialog) → โชว์ overlay ลอยข้างปุ่มตามเดิม
+// ถ้าไม่มี context (ใช้เดี่ยวๆ นอกหน้าหลัก/หน้าทบทวน) → โชว์ overlay ลอยข้างปุ่มตามเดิม
 
 import { createContext, useContext, useEffect } from 'react'
 import { Mic, Check } from 'lucide-react'
@@ -67,9 +67,10 @@ type SpeakButtonProps = {
   target: string // ประโยค/คำที่จะให้พูดตาม
   lang: string // รหัส BCP-47 เช่น "en-US"
   className?: string
+  buttonClassName?: string // ลงที่ปุ่มเอง (className ลงที่ wrapper) — ใช้ขยาย touch target ใน context ที่ปุ่มโดด เช่น การ์ดทบทวน (40px)
 }
 
-export default function SpeakButton({ target, lang, className }: SpeakButtonProps) {
+export default function SpeakButton({ target, lang, className, buttonClassName }: SpeakButtonProps) {
   const { t } = useI18n()
   const { isListening, finalTranscript, error, supported, start, reset } = useSpeechRecognition(lang)
   const publish = useContext(SpeakResultContext)
@@ -92,7 +93,7 @@ export default function SpeakButton({ target, lang, className }: SpeakButtonProp
         variant="ghost"
         title={t("speak.unsupportedTitle")}
         aria-label={t("speak.unsupportedAria")}
-        className={cn("h-8 w-8 rounded-full shrink-0 opacity-40 cursor-not-allowed", className)}
+        className={cn("h-8 w-8 rounded-full shrink-0 opacity-40 cursor-not-allowed", buttonClassName, className)}
         onClick={() => toast(t("speak.unsupportedToast"), { tone: "error" })}
       >
         <Mic className="h-4 w-4 text-muted-foreground" />
@@ -121,6 +122,7 @@ export default function SpeakButton({ target, lang, className }: SpeakButtonProp
         aria-label={isListening ? t('speak.listening') : t('speak.speakAria', { text: target })}
         className={cn(
           'h-8 w-8 rounded-full shrink-0',
+          buttonClassName,
           isListening && 'animate-pulse',
           // วงแหวนบางๆ ตลอดเวลา → แยกจากปุ่ม "อ่านเสียง" (ลำโพงเปล่า) ให้เห็นชัดว่าอันนี้คือ "พูดตาม/ไมค์"
           !isListening && !passed && 'ring-1 ring-border',
@@ -131,7 +133,7 @@ export default function SpeakButton({ target, lang, className }: SpeakButtonProp
       </Button>
 
       {/* overlay ใต้ปุ่ม — โชว์เฉพาะตอนไม่ได้หุ้มด้วย context (fallback)
-          ตอนอยู่ในหน้าหลัก/ReviewDialog ผลจะถูกส่งขึ้นไปแสดงผ่าน context แทน */}
+          ตอนอยู่ในหน้าหลัก/หน้าทบทวน ผลจะถูกส่งขึ้นไปแสดงผ่าน context แทน */}
       {result && !publish && meta && (
         <div className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 max-w-64 rounded-lg border border-border/40 bg-background/95 p-2 text-center shadow-sm backdrop-blur">
           <span className={cn('inline-block text-xs font-semibold px-2 py-0.5 rounded-md', meta.className)}>

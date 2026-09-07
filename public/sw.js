@@ -7,17 +7,19 @@
 //   รวม woff2 ของ next/font ที่เสิร์ฟ same-origin → ออฟไลน์ก็ยังได้ฟอนต์จริง)
 // - navigation → network-first มี timeout 4 วิ (กัน lie-fi: ต่อ wifi ไว้แต่เน็ตไม่ออก)
 //   → fallback ไปหน้าเดียวกันที่เก็บไว้ล่าสุด ("/" มีคลัง embed ใน RSC, "/article" เป็น shell บทความ
-//   ที่จะไปดึงเนื้อหาจาก localStorage cache ของ ArticleReader) → fallback "/" → fallback /offline
+//   ที่จะไปดึงเนื้อหาจาก localStorage cache ของ ArticleReader, "/review?lang=" เก็บแยกตาม URL เต็ม
+//   เพราะคลังของแต่ละภาษาฝังใน RSC ของ URL นั้น) → fallback "/" (ยกเว้น /review — คนละชนิดหน้า
+//   กับคลัง) → fallback /offline
 // - ไม่แตะ: non-GET (Server Action), cross-origin, /login
 //
 // invalidate ตอน deploy: next.config.ts เสิร์ฟไฟล์นี้ด้วย no-store → browser revalidate
 // ทุก navigation; เปลี่ยน logic = bump VERSION → activate ลบ cache ทุกก้อนที่ไม่ตรง prefix
 //
-// ความเป็นส่วนตัว: cache "/" เก็บ RSC payload ที่มีคลังของเราใน Cache Storage ของอุปกรณ์นี้
-// (same-origin) — โอเคสำหรับแอป single-user บนเครื่องตัวเอง / ส่วน "/article" เป็น shell เปล่า
-// (ข้อมูลบทความมาจาก action ไม่ได้ฝังในหน้า — เนื้อหา offline อยู่ใน localStorage ที่ logout ลบให้)
+// ความเป็นส่วนตัว: cache "/" และ "/review?lang=" เก็บ RSC payload ที่มีคลังของเราใน Cache Storage
+// ของอุปกรณ์นี้ (same-origin) — โอเคสำหรับแอป single-user บนเครื่องตัวเอง / ส่วน "/article" เป็น shell
+// เปล่า (ข้อมูลบทความมาจาก action ไม่ได้ฝังในหน้า — เนื้อหา offline อยู่ใน localStorage ที่ logout ลบให้)
 
-const VERSION = 'riphsa-v5'
+const VERSION = 'riphsa-v6'
 const STATIC = `${VERSION}-static` // /_next/static/** + icons — cache-first (prod) / network-first (dev)
 const PAGES = `${VERSION}-pages` // "/" ที่ดีที่สุดล่าสุด — fallback ตอน offline
 const PRECACHE = `${VERSION}-precache` // /offline + icons — ใส่ตอน install
@@ -54,8 +56,8 @@ self.addEventListener('activate', (e) => {
 })
 
 // logout → หน้าเว็บ (lib/clear-local-data.ts) ส่ง message มาให้ลบ cache ที่มีข้อมูลผู้ใช้
-// ลบเฉพาะ PAGES ("/" มีคลังฝังใน RSC payload) — STATIC/PRECACHE เป็น app shell ไม่มีข้อมูลจึงเหลือไว้
-// (cache จะกลับมาเองตอน online: navigation ถัดไปที่สำเร็จก็เก็บ "/" ใหม่)
+// ลบทั้งก้อน PAGES ("/" และ "/review?lang=" ฝังคลังใน RSC payload) — STATIC/PRECACHE เป็น app shell
+// ไม่มีข้อมูลจึงเหลือไว้ (cache จะกลับมาเองตอน online: navigation ถัดไปที่สำเร็จก็เก็บใหม่)
 self.addEventListener('message', (e) => {
   if (e.data?.type !== 'riphsa:clear-caches') return
   e.waitUntil(
@@ -94,19 +96,25 @@ async function networkFirstNavigation(req) {
   // abort จริงตอน timeout — ไม่ปล่อย fetch วิ่งต่อในเบื้องหลัง (response ที่มาช้ากว่า timeout ไม่มีค่าใช้แล้ว)
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), NAV_TIMEOUT_MS)
-  const path = new URL(req.url).pathname
+  const { pathname: path, search } = new URL(req.url)
+  // "/review" ฝังคลังตาม ?lang= ใน RSC → เก็บ/ค้นด้วย URL เต็ม (pathname+search) ให้แต่ละภาษา
+  // มีฉบับของตัวเอง ส่วนหน้าอื่นใช้ pathname เปล่า (RSC ไม่ต่างกันตาม query)
+  const key = path === '/review' ? path + search : path
   try {
     const res = await fetch(req, { signal: ctrl.signal })
-    // เก็บหน้าที่ต้อง fallback ตอน offline: "/" (มีคลัง embed มาด้วย) และ "/article" (shell —
-    // เนื้อหาบทความจะมาจาก localStorage cache ของ ArticleReader ไม่ใช่จากหน้านี้)
-    if (res.ok && (path === '/' || path === '/article')) {
+    // เก็บหน้าที่ต้อง fallback ตอน offline: "/" (มีคลัง embed มาด้วย), "/article" (shell —
+    // เนื้อหาบทความจะมาจาก localStorage cache ของ ArticleReader), "/review" (คลังรายภาษา)
+    if (res.ok && (path === '/' || path === '/article' || path === '/review')) {
       const cache = await caches.open(PAGES)
-      await cache.put(path, res.clone())
+      await cache.put(key, res.clone())
     }
     return res
   } catch {
     const pages = await caches.open(PAGES)
-    const hit = (await pages.match(path)) ?? (await pages.match('/'))
+    // /review ต้องเจอ URL เดิมเท่านั้น (ภาษาเดิม) — ห้ามยืม "/" เพราะเป็นคนละหน้ากับคลัง
+    const hit = path === '/review'
+      ? await pages.match(key)
+      : (await pages.match(path)) ?? (await pages.match('/'))
     if (hit) return hit
     const pre = await caches.open(PRECACHE)
     return (await pre.match('/offline')) ?? Response.error()

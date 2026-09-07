@@ -13,11 +13,11 @@ export type Language = {
 // accent = สีโทนภาษา (gimmick "Atelier") — เปลี่ยนสีดาวโปรด/แถบ progress/ไฮไลต์ selection ตามภาษาที่เลือก
 export const LANGUAGES: Language[] = [
   { code: 'en', label: 'English', cc: 'us', tts: 'en-US', accent: 'oklch(0.77 0.15 75)', enabled: true }, // amber/gold
-  { code: 'ja', label: 'Japanese',   cc: 'jp', tts: 'ja-JP', accent: 'oklch(0.78 0.11 10)' },   // ซากุระ
-  { code: 'ko', label: 'Korean',     cc: 'kr', tts: 'ko-KR', accent: 'oklch(0.76 0.07 170)' },  // เซลาดอน
-  { code: 'zh', label: 'Chinese',    cc: 'cn', tts: 'zh-CN', accent: 'oklch(0.65 0.17 32)' },   // ชินนาบาร์
-  { code: 'id', label: 'Indonesian', cc: 'id', tts: 'id-ID', accent: 'oklch(0.72 0.11 195)' },  // เขียวเขตร้อน
-  { code: 'de', label: 'German',     cc: 'de', tts: 'de-DE', accent: 'oklch(0.66 0.06 245)' },  // สเลต
+  { code: 'ja', label: 'Japanese',   cc: 'jp', tts: 'ja-JP', accent: 'oklch(0.78 0.11 10)', enabled: true },   // ซากุระ
+  { code: 'ko', label: 'Korean',     cc: 'kr', tts: 'ko-KR', accent: 'oklch(0.76 0.07 170)', enabled: true },  // เซลาดอน
+  { code: 'zh', label: 'Chinese',    cc: 'cn', tts: 'zh-CN', accent: 'oklch(0.65 0.17 32)', enabled: true },   // ชินนาบาร์
+  { code: 'id', label: 'Indonesian', cc: 'id', tts: 'id-ID', accent: 'oklch(0.72 0.11 195)', enabled: true },  // เขียวเขตร้อน
+  { code: 'de', label: 'German',     cc: 'de', tts: 'de-DE', accent: 'oklch(0.66 0.06 245)', enabled: true },  // สเลต
   { code: 'fr', label: 'French',     cc: 'fr', tts: 'fr-FR', accent: 'oklch(0.72 0.12 355)' },  // โมฟโรส
   { code: 'es', label: 'Spanish',    cc: 'es', tts: 'es-ES', accent: 'oklch(0.76 0.15 65)' },   // คำฝอยทอง
   { code: 'it', label: 'Italian',    cc: 'it', tts: 'it-IT', accent: 'oklch(0.74 0.10 115)' },  // มะกอก

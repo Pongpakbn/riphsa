@@ -4,8 +4,21 @@
 // id เป็นสตริงต่อภาษา เช่น '1'..'200' (en sentences), '1'..'194' (en vocab), 'mq-*' (movie quotes) — ซ้ำข้ามภาษา จึงต้องใช้ composite key (lang, id)
 // field optional ใน lib/types.ts แมปเป็น: reading → nullable, tags → text[], favorite → boolean default, createdAt → timestamptz default
 
-import { pgTable, text, boolean, timestamp, primaryKey, index, integer, jsonb } from 'drizzle-orm/pg-core'
+import { pgTable, text, boolean, real, timestamp, primaryKey, index, integer, jsonb } from 'drizzle-orm/pg-core'
 import type { ArticleKeyVocab } from '@/lib/types'
+
+// คอลัมน์สถานะทบทวน (SRS) ทั้ง 5 ตัว — nullable ทั้งชุด: ค่าว่างทั้งแถว = การ์ดใหม่ ยังไม่เคยให้คะแนน
+// (เหมือน favorite/toReview ตรงที่ upsert เนื้อหาต้อง NOT set คอลัมน์พวกนี้ใน ON CONFLICT — กันแก้เนื้อหาแล้วล้างตารางทบทวน)
+// แยกเป็น 5 คอลัมน์แบนแทน jsonb เพื่อ index (lang, srs_due_at) ได้ตรงๆ
+function srsColumns() {
+  return {
+    srsIntervalDays: real('srs_interval_days'),
+    srsEase: real('srs_ease'),
+    srsDueAt: timestamp('srs_due_at', { withTimezone: true }),
+    srsLapses: integer('srs_lapses'),
+    srsLastReviewedAt: timestamp('srs_last_reviewed_at', { withTimezone: true }),
+  }
+}
 
 export const sentences = pgTable(
   'sentences',
@@ -21,8 +34,10 @@ export const sentences = pgTable(
     favorite: boolean('favorite').notNull().default(false),
     toReview: boolean('to_review').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    level: integer('level'), // 1=ง่าย 2=กลาง 3=ยาก — nullable: รายการที่ยังไม่ประเมินระดับ (ดู lib/level.ts)
+    ...srsColumns(),
   },
-  (t) => [primaryKey({ columns: [t.lang, t.id] }), index().on(t.lang)],
+  (t) => [primaryKey({ columns: [t.lang, t.id] }), index().on(t.lang), index('sentences_due_idx').on(t.lang, t.srsDueAt)],
 )
 
 export const vocab = pgTable(
@@ -35,12 +50,30 @@ export const vocab = pgTable(
     pos: text('pos').notNull(),
     thai: text('thai').notNull(),
     example: text('example').notNull(),
+    exampleThai: text('example_thai'), // คำแปลไทยของประโยคตัวอย่าง — nullable: ของเก่า/ที่ยังไม่เติม (รูปแบบเดียวกับ ArticleKeyVocab.exampleThai)
     tags: text('tags').array().notNull().default([]),
     favorite: boolean('favorite').notNull().default(false),
     toReview: boolean('to_review').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    level: integer('level'), // 1=ง่าย 2=กลาง 3=ยาก — nullable: รายการที่ยังไม่ประเมินระดับ (ดู lib/level.ts)
+    ...srsColumns(),
   },
-  (t) => [primaryKey({ columns: [t.lang, t.id] }), index().on(t.lang)],
+  (t) => [primaryKey({ columns: [t.lang, t.id] }), index().on(t.lang), index('vocab_due_idx').on(t.lang, t.srsDueAt)],
+)
+
+// บันทึกการทบทวนรายวันต่อภาษา — เขียน (สะสม) ใน action เดียวกับ applyReviewGrades
+// เอาไว้ตอบ "วันนี้ทบทวนไปกี่ใบ/ตัวเลขใหม่กี่ใบ" + ต่อยอด streak ในอนาคต (PR ถัดไปของ roadmap)
+// date = "YYYY-MM-DD" เวลา Asia/Bangkok เก็บเป็นข้อความ (ตามธรรมเนียม articles.date กันบั๊ก timezone)
+export const reviewLog = pgTable(
+  'review_log',
+  {
+    lang: text('lang').notNull(),
+    date: text('date').notNull(),
+    reviewCount: integer('review_count').notNull().default(0), // การ์ดที่ให้คะแนนรวม
+    newCount: integer('new_count').notNull().default(0), // ในจำนวนนั้น เป็นการ์ดใหม่ (เพิ่งเข้าระบบ) กี่ใบ
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.lang, t.date] })],
 )
 
 // บทความอ่านรายวัน — Gemini เขียนวันละ 1 เรื่อง (ภาษาอังกฤษระดับ easy) เก็บถาวรให้อ่านซ้ำได้ฟรี

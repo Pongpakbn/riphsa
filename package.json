@@ -16,7 +16,10 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx --env-file=.env scripts/seed-db.ts",
-    "csv:import": "tsx scripts/csv-to-json.ts"
+    "db:merge": "tsx --env-file=.env scripts/merge-import.ts",
+    "db:levels": "tsx --env-file=.env scripts/apply-levels.ts",
+    "csv:import": "tsx scripts/csv-to-json.ts",
+    "gen:corpus": "tsx --env-file=.env scripts/gen-corpus.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

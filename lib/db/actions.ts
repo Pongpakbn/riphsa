@@ -9,21 +9,24 @@
 
 'use server'
 import { revalidatePath } from 'next/cache'
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 import { getDb } from './index'
-import { sentences, vocab } from './schema'
+import { reviewLog, sentences, vocab } from './schema'
 import { getLangCorpusStrict, getAllCorpusStrict } from './queries'
 import { assertAuthed } from '@/lib/auth-guard'
-import { LIMIT, cleanStr, assertKey, safeToDate, sanitizeSentence, sanitizeVocab } from './validate'
+import { LIMIT, cleanReviewGrades, cleanStr, assertKey, safeToDate, sanitizeSentence, sanitizeVocab } from './validate'
+import { gradeSrs } from '@/lib/srs'
+import { todayBangkok } from '@/lib/article'
 import { hasNormalizedWord } from '@/lib/data'
 import { LANGUAGES } from '@/lib/languages'
-import type { LangData, Sentence, Vocab } from '@/lib/types'
+import type { LangData, SrsState, Sentence, Vocab } from '@/lib/types'
 
 // เขียน/อ่าน DB ได้เฉพาะภาษาที่แอปรู้จัก — กัน import มุดสร้าง lang partition กวนๆ (regex อย่างเดียวไม่พอ)
 const LANG_CODES = new Set(LANGUAGES.map((l) => l.code))
 
 // ---- helper: type แอป → row DB (createdAt string → Date) ----
-// หมายเหตุ: upsert ชนของเดิม (ON CONFLICT) แก้เฉพาะเนื้อหา — ไม่แตะ favorite/toReview/createdAt เพื่อ preserve ค่าเดิมตอนแก้เนื้อหา
+// หมายเหตุ: upsert ชนของเดิม (ON CONFLICT) แก้เฉพาะเนื้อหา — ไม่แตะ favorite/toReview/createdAt/SRS
+// เพื่อ preserve ค่าเดิมตอนแก้เนื้อหา (แก้ประโยคไม่ต้องแปลว่าลืมตารางทบทวนที่สะสมไว้)
 function sentenceToRow(lang: string, s: Sentence) {
   return {
     lang,
@@ -37,6 +40,8 @@ function sentenceToRow(lang: string, s: Sentence) {
     favorite: s.favorite ?? false,
     toReview: s.toReview ?? false,
     createdAt: safeToDate(s.createdAt),
+    level: s.level ?? null,
+    ...srsToRow(s.srs),
   }
 }
 
@@ -49,10 +54,24 @@ function vocabToRow(lang: string, v: Vocab) {
     pos: v.pos,
     thai: v.thai,
     example: v.example,
+    exampleThai: v.exampleThai || null,
     tags: v.tags ?? [],
     favorite: v.favorite ?? false,
     toReview: v.toReview ?? false,
     createdAt: safeToDate(v.createdAt),
+    level: v.level ?? null,
+    ...srsToRow(v.srs),
+  }
+}
+
+// SrsState (string datetime) → คอลัมน์แบนของ DB (Date/null) — แนบเฉพาะตอน INSERT (ใช้กับ import/กู้ข้อมูล)
+function srsToRow(srs: SrsState | undefined) {
+  return {
+    srsIntervalDays: srs?.intervalDays ?? null,
+    srsEase: srs?.ease ?? null,
+    srsDueAt: srs ? new Date(srs.dueAt) : null,
+    srsLapses: srs?.lapses ?? null,
+    srsLastReviewedAt: srs ? new Date(srs.lastReviewedAt) : null,
   }
 }
 
@@ -71,7 +90,8 @@ async function _upsertSentence(lang: string, s: Sentence) {
       note: sql`excluded.note`,
       category: sql`excluded.category`,
       tags: sql`excluded.tags`,
-      // ไม่ set favorite/toReview/createdAt — preserve ของเดิม
+      level: sql`excluded.level`,
+      // ไม่ set favorite/toReview/createdAt/SRS — preserve ของเดิม
     },
   })
 }
@@ -120,7 +140,9 @@ async function _upsertVocab(lang: string, v: Vocab) {
       pos: sql`excluded.pos`,
       thai: sql`excluded.thai`,
       example: sql`excluded.example`,
+      exampleThai: sql`excluded.example_thai`,
       tags: sql`excluded.tags`,
+      level: sql`excluded.level`,
     },
   })
 }
@@ -226,7 +248,7 @@ export async function exportAllCorpus(): Promise<Record<string, LangData>> {
 
 const IMPORT_MAX_ITEMS = 5000 // กัน payload ขนาดเกินจริต
 
-// แถวต่อ statement เดียว — ตารางมี 11 คอลัมน์ × 200 ≈ 2,200 bind params ต่ำกว่าขอบ 65,535 ของ Postgres มาก
+// แถวต่อ statement เดียว — ตารางมี 16 คอลัมน์ × 200 ≈ 3,200 bind params ต่ำกว่าขอบ 65,535 ของ Postgres มาก
 const IMPORT_CHUNK = 200
 
 // importCorpus: นำเข้าแบบ merge — upsert รายการที่ตรง (lang+id) + เพิ่มของใหม่ (ไม่ลบของเดิม)
@@ -329,6 +351,7 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
         note: sql`excluded.note`,
         category: sql`excluded.category`,
         tags: sql`excluded.tags`,
+        level: sql`excluded.level`,
         // ไม่ set favorite/toReview/createdAt — preserve ของเดิม (ตามพฤติกรรม _upsertSentence เดิม)
       },
     })
@@ -342,7 +365,9 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
         pos: sql`excluded.pos`,
         thai: sql`excluded.thai`,
         example: sql`excluded.example`,
+        exampleThai: sql`excluded.example_thai`,
         tags: sql`excluded.tags`,
+        level: sql`excluded.level`,
       },
     })
   }
@@ -359,4 +384,113 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
 
   revalidatePath('/')
   return { langs: langsSet.size, sentences: sOk, vocab: vOk, skipped }
+}
+
+// ---- ให้คะแนนทบทวนเป็นชุด (SRS) ----
+// ผู้เรียนทบทวนจบ session → ส่งคะแนนทุกการ์ดมาก้อนเดียว เขียนด้วย UPDATE ... FROM (VALUES) ต่อตาราง
+// (แทน update ทีละแถว — Neon HTTP ไม่มี transaction และ ~120 round trip ต่อ session ≈ สิบกว่าวินาที เกินใจผู้เรียน)
+// การ์ดที่ id หาไม่เจอ = UPDATE 0 แถว ไม่พัง (อาจถูกลบไประหว่าง session)
+export async function applyReviewGrades(lang: string, grades: unknown): Promise<{ applied: number; newCards: number }> {
+  await assertAuthed()
+  const lc = langOrThrow(lang)
+  const clean = cleanReviewGrades(grades) // แถวเสียตัดทิ้งเฉพาะแถว (ดูที่ validate.ts)
+  const db = getDb()
+  const now = new Date()
+
+  // โหลดสถานะ SRS ปัจจุบันของเฉพาะการ์ดที่ส่งมา — ตัวจัดตารางต้องรู้ interval/ease เดิมจึงคำนวณรอบถัดไปได้
+  const sIds = clean.filter((g) => g.kind === 'sentence').map((g) => g.id)
+  const vIds = clean.filter((g) => g.kind === 'vocab').map((g) => g.id)
+  const [sRows, vRows] = await Promise.all([
+    sIds.length
+      ? db
+          .select({ id: sentences.id, srsIntervalDays: sentences.srsIntervalDays, srsEase: sentences.srsEase, srsDueAt: sentences.srsDueAt, srsLapses: sentences.srsLapses, srsLastReviewedAt: sentences.srsLastReviewedAt })
+          .from(sentences)
+          .where(and(eq(sentences.lang, lc), inArray(sentences.id, sIds)))
+      : Promise.resolve([] as { id: string; srsIntervalDays: number | null; srsEase: number | null; srsDueAt: Date | null; srsLapses: number | null; srsLastReviewedAt: Date | null }[]),
+    vIds.length
+      ? db
+          .select({ id: vocab.id, srsIntervalDays: vocab.srsIntervalDays, srsEase: vocab.srsEase, srsDueAt: vocab.srsDueAt, srsLapses: vocab.srsLapses, srsLastReviewedAt: vocab.srsLastReviewedAt })
+          .from(vocab)
+          .where(and(eq(vocab.lang, lc), inArray(vocab.id, vIds)))
+      : Promise.resolve([] as { id: string; srsIntervalDays: number | null; srsEase: number | null; srsDueAt: Date | null; srsLapses: number | null; srsLastReviewedAt: Date | null }[]),
+  ])
+
+  // row แบน → SrsState | undefined (แถวที่ interval/dueAt เป็น null = การ์ดใหม่) — สูตรเดียวกับ queries.rowToSrs
+  const rowToState = (r: { srsIntervalDays: number | null; srsEase: number | null; srsDueAt: Date | null; srsLapses: number | null; srsLastReviewedAt: Date | null }): SrsState | undefined =>
+    r.srsIntervalDays === null || r.srsDueAt === null || r.srsLastReviewedAt === null
+      ? undefined
+      : {
+          intervalDays: r.srsIntervalDays,
+          ease: r.srsEase ?? 2.5,
+          dueAt: r.srsDueAt.toISOString(),
+          lapses: r.srsLapses ?? 0,
+          lastReviewedAt: r.srsLastReviewedAt.toISOString(),
+        }
+
+  const sPrev = new Map(sRows.map((r) => [r.id, rowToState(r)]))
+  const vPrev = new Map(vRows.map((r) => [r.id, rowToState(r)]))
+
+  // คำนวณสถานะใหม่ทุกการ์ด + แปลงเป็นแถว VALUES ของ UPDATE (id + คอลัมน์ SRS 5 ตัว)
+  const toValues = (id: string, state: SrsState) =>
+    sql`(${id}::text, ${state.intervalDays}::real, ${state.ease}::real, ${state.dueAt}::timestamptz, ${state.lapses}::integer, ${state.lastReviewedAt}::timestamptz)`
+
+  let newCards = 0
+  const sValues: ReturnType<typeof toValues>[] = []
+  const vValues: ReturnType<typeof toValues>[] = []
+  for (const g of clean) {
+    const prevMap = g.kind === 'sentence' ? sPrev : vPrev
+    if (!prevMap.has(g.id)) continue // id ไม่มีในตาราง (ถูกลบระหว่าง session) — ข้ามทั้งแถว ไม่นับเป็นการ์ดใหม่
+    const prev = prevMap.get(g.id)
+    const next = gradeSrs(prev, g.rating, now)
+    if (prev === undefined) newCards++ // มีแถวจริงแต่ยังไม่มีสถานะ = การ์ดใหม่เพิ่งเข้าระบบทบทวน
+    ;(g.kind === 'sentence' ? sValues : vValues).push(toValues(g.id, next))
+  }
+
+  // UPDATE เดียวต่อตารางจาก VALUES ชุดเดียว — cast ชัดเจนทุกคอลัมน์เพราะ VALUES เปล่าๆ ใน Postgres
+  // จะ resolve เป็น text หมด (unknown → text) แล้ว SET ชนคอลัมน์ real/timestamptz ไม่ได้
+  if (sValues.length) {
+    await db.execute(sql`
+      UPDATE sentences AS t SET
+        srs_interval_days = v.interval_days,
+        srs_ease = v.ease,
+        srs_due_at = v.due_at,
+        srs_lapses = v.lapses,
+        srs_last_reviewed_at = v.last_reviewed_at
+      FROM (VALUES ${sql.join(sValues, sql`, `)}) AS v(id, interval_days, ease, due_at, lapses, last_reviewed_at)
+      WHERE t.lang = ${lc} AND t.id = v.id
+    `)
+  }
+  if (vValues.length) {
+    await db.execute(sql`
+      UPDATE vocab AS t SET
+        srs_interval_days = v.interval_days,
+        srs_ease = v.ease,
+        srs_due_at = v.due_at,
+        srs_lapses = v.lapses,
+        srs_last_reviewed_at = v.last_reviewed_at
+      FROM (VALUES ${sql.join(vValues, sql`, `)}) AS v(id, interval_days, ease, due_at, lapses, last_reviewed_at)
+      WHERE t.lang = ${lc} AND t.id = v.id
+    `)
+  }
+
+  // สะสมลงปูมรายวัน (lang, date เวลากรุงเทพฯ) — ต่อยอด streak/goal ในอนาคต
+  const applied = sValues.length + vValues.length
+  if (applied > 0) {
+    await db
+      .insert(reviewLog)
+      .values({ lang: lc, date: todayBangkok(now), reviewCount: applied, newCount: newCards, updatedAt: now })
+      .onConflictDoUpdate({
+        target: [reviewLog.lang, reviewLog.date],
+        set: {
+          reviewCount: sql`${reviewLog.reviewCount} + excluded.review_count`,
+          newCount: sql`${reviewLog.newCount} + excluded.new_count`,
+          updatedAt: now,
+        },
+      })
+  }
+
+  // '/' = คลัง (badge dueCount สด) / '/review' = หน้าทบทวน (prop corpus + reviewLog ไหลใหม่หลังจบรอบ)
+  revalidatePath('/')
+  revalidatePath('/review')
+  return { applied, newCards }
 }

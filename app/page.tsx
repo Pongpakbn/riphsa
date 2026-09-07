@@ -26,5 +26,6 @@ export default async function Page() {
     seed = { sentences: [], vocab: [] }
     seedFailed = true
   }
+  // ประวัติทบทวน (streak) ย้ายไปอ่านฝั่งหน้า /review แล้ว — หน้าคลังไม่ต้องใช้
   return <RiPhSaApp seed={seed} defaultLang={DEFAULT_LANG} seedFailed={seedFailed} />
 }
