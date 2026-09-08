@@ -6,7 +6,32 @@ import type { Level, Sentence, Vocab } from "@/lib/types"
 
 // จำนวนรายการต่อหน้า (pagination) — กันรายการยาวจนเลื่อนไม่จบ
 // 9 = กริด 3 คอลัมน์ (2xl) × 3 แถวเต็มพอดี (8 จะเหลือช่องว่าง 1 ช่องในแถวสุดท้าย)
+// ใช้เป็นค่าเริ่มต้น: มือถือ/จอ < lg (หน้าเลื่อนตาม document ไม่ได้ล็อกสูง) และ render ก่อนวัดจอ
+// บน desktop lg+ จะถูก pageSizeForViewport ปรับตามขนาดจอจริงแทน
 export const PAGE_SIZE = 9
+
+// ขนาดหน้าตามจอ — desktop lg+ คลังเป็น container ล็อกสูงเท่าจอแล้วเลื่อนภายใน (RiPhSaApp)
+// จอใหญ่/สูงกว่าแล็ปท็อป 2xl มาตรฐานต้องได้แถวเพิ่ม ไม่งั้นเหลือที่ว่างว่างข้างล่างกริด
+// (ค่าคงที่ด้านล่างผูกกับคลาสกริด grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 + lg:h-[calc(100dvh-3.5rem)]
+// ถ้าเปลี่ยน breakpoint/โครงสร้างหน้า ต้องแก้ให้ตรงกัน)
+const BREAK_LG = 1024
+const BREAK_2XL = 1536
+// ประมาณความสูง "แถว" = การ์ดที่สูงสุดในแถว + gap-3 แยกคลัง (ประโยคมีคำแปล + โน้ตยาวกว่าคำศัพท์)
+// ตั้งสูงไว้นิดเพื่อให้ floor ไม่ดันแถวครึ่งๆ โผล่มาให้เลื่อน — ธรรมเนียม "เต็มพอดี ไม่เลื่อน" ของ 9 เดิม
+const ROW_HEIGHT = { sentences: 240, vocab: 190 } as const
+// ส่วนสูงที่ไม่ใช่พื้นที่การ์ด: header (h-14) + padding + แถบแท็บ/ตัวกรอง + pagination
+const CHROME_HEIGHT = 220
+const MIN_ROWS = 3
+const MAX_ROWS = 8
+
+// pure function — คำนวณขนาดหน้าจาก viewport (เทสต์ได้; ตัววัดจอจริงอยู่ที่ use-vault-query)
+// คืน cols × rows เสมอ = จำนวนต่อหน้าลงตัวกับจำนวนคอลัมน์ แถวสุดท้ายเต็มเสมอ
+export function pageSizeForViewport(list: 'sentences' | 'vocab', width: number, height: number): number {
+  if (width < BREAK_LG) return PAGE_SIZE
+  const cols = width >= BREAK_2XL ? 3 : 2
+  const rows = Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.floor((height - CHROME_HEIGHT) / ROW_HEIGHT[list])))
+  return cols * rows
+}
 
 // โหมดเรียงลำดับที่รับได้ (guard ค่าจาก Select ที่เป็น string ก่อน cast)
 export const SORT_MODES = ['newest', 'oldest', 'az', 'thai', 'level'] as const

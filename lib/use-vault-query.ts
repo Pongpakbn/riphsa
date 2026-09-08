@@ -6,10 +6,10 @@
 // รับ q + index จาก useVaultSearch (ไม่ค้นเองซ้ำ) และคำค้น raw (searchQuery) กับภาษาปัจจุบัน (activeCode)
 // จากผู้เรียก — สองค่านี้เป็นเงื่อนไขของการ reset หน้า แต่เจ้าของ state คือ RiPhSaApp
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { hasQMatch, suggestTypos, type SearchIndex } from '@/lib/vault-search'
 import {
-  filterVaultList, paginate, SENTENCE_SORT_KEYS, VOCAB_SORT_KEYS, SORT_MODES,
+  filterVaultList, PAGE_SIZE, pageSizeForViewport, paginate, SENTENCE_SORT_KEYS, VOCAB_SORT_KEYS, SORT_MODES,
   type SortMode,
 } from '@/lib/vault-query'
 import { LEVELS } from '@/lib/level'
@@ -128,9 +128,28 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
     [q, corpus, index],
   )
 
+  // ขนาดหน้าตามจอ — เริ่ม PAGE_SIZE ให้ตรง render แรก (SSR ไม่รู้จอ) แล้ววัดจอจริงหลัง mount
+  // สลับคลัง/ย่อ-ขยายหน้าต่าง (debounce กันพร้อมกันสุดๆ) ก็ปรับตาม: pageCount เปลี่ยนแล้ว paginate
+  // clamp เลขหน้าให้อยู่ในขอบเขตจริงอยู่แล้ว ไม่ต้องรีเซ็ตหน้าเอง
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
+  useEffect(() => {
+    let timer: number | undefined
+    const measure = () => setPageSize(pageSizeForViewport(activeList, window.innerWidth, window.innerHeight))
+    measure()
+    const onResize = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(measure, 150)
+    }
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      window.clearTimeout(timer)
+    }
+  }, [activeList])
+
   // แบ่งหน้าจากรายการที่กรองแล้ว — clamp เลขหน้าไว้ในขอบเขตจริงกัน edge case ตอนกรองแบบ real-time
-  const pagedSentences = paginate(filteredSentences, page)
-  const pagedVocab = paginate(filteredVocab, page)
+  const pagedSentences = paginate(filteredSentences, page, pageSize)
+  const pagedVocab = paginate(filteredVocab, page, pageSize)
   const activePaged = activeList === 'sentences' ? pagedSentences : pagedVocab
 
   // เจาะเข้า list view ตามคอลเลกชัน — reset ตัวกรองแล้วตั้งค่าให้ตรงชั้นนั้น

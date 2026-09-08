@@ -6,6 +6,7 @@ import {
   passesFilters,
   filterVaultList,
   paginate,
+  pageSizeForViewport,
   SENTENCE_SORT_KEYS,
   type VaultFilters,
 } from '@/lib/vault-query'
@@ -166,5 +167,35 @@ describe('paginate', () => {
   it('ทศนิยมปัดทิ้ง (2.9 = หน้า 2)', () => {
     expect(paginate(items, 2.9).current).toBe(2)
     expect(paginate(items, 2.9).slice).toEqual(paginate(items, 2).slice)
+  })
+})
+
+describe('pageSizeForViewport', () => {
+  it('จอ < lg (มือถือ/แท็บเล็ต) ใช้ PAGE_SIZE ตามเดิม — หน้าเลื่อนตาม document ไม่ได้ล็อกสูง', () => {
+    expect(pageSizeForViewport('sentences', 390, 844)).toBe(PAGE_SIZE)
+    expect(pageSizeForViewport('vocab', 900, 1200)).toBe(PAGE_SIZE)
+  })
+
+  it('จอ 2xl แล็ปท็อปมาตรฐาน 1920×1080 ได้ 9 เท่าเดิม (3 คอลัมน์ × 3 แถวเต็มพอดี)', () => {
+    expect(pageSizeForViewport('sentences', 1920, 1080)).toBe(9)
+  })
+
+  it('จอใหญ่กว่าได้แถวเพิ่ม — 2560×1440 = 5 แถว, 4K = ติดเพดาน 8 แถว', () => {
+    expect(pageSizeForViewport('sentences', 2560, 1440)).toBe(15)
+    expect(pageSizeForViewport('sentences', 3840, 2160)).toBe(24)
+  })
+
+  it('คลังคำศัพท์การ์ดเตี้ยกว่า → แถวมากกว่าที่ความสูงเดียวกัน และยังลงตัวกับคอลัมน์เสมอ', () => {
+    const size = pageSizeForViewport('vocab', 2560, 1440)
+    expect(size % 3).toBe(0)
+    expect(size).toBeGreaterThan(pageSizeForViewport('sentences', 2560, 1440))
+  })
+
+  it('จอ lg-xl ได้ 2 คอลัมน์ — ขนาดหน้าลงตัวกับ 2 เสมอ', () => {
+    expect(pageSizeForViewport('sentences', 1280, 800) % 2).toBe(0)
+  })
+
+  it('จอเตี้ยผิดปกติไม่ต่ำกว่า 3 แถว', () => {
+    expect(pageSizeForViewport('sentences', 1920, 500)).toBe(9)
   })
 })
