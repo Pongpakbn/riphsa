@@ -46,3 +46,40 @@ describe('isUsableCachedArticle', () => {
     expect(isUsableCachedArticle({ ...envelope, article: { ...article, paragraphs: 'nope' } })).toBe(false)
   })
 })
+
+describe('บทสนทนา (turns) ใน cache', () => {
+  const dialogueArticle: Article = {
+    ...article,
+    type: 'dialogue',
+    paragraphs: [],
+    turns: [
+      { speaker: 'Anna', text: 'Hi!' },
+      { speaker: 'Bell', text: 'Hello there.' },
+    ],
+  }
+  const dialogueEnvelope = { ...envelope, article: dialogueArticle }
+
+  it('รับบทสนทนาที่ไม่มีย่อหน้าเลย (paragraphs ว่างแต่มี turns ครบ)', () => {
+    expect(isUsableCachedArticle(dialogueEnvelope, 'en')).toBe(true)
+  })
+
+  it('รับบทความ prose ที่มี turns แนบมาด้วย (โมเดลให้ทั้งคู่)', () => {
+    expect(
+      isUsableCachedArticle({ ...envelope, article: { ...article, turns: [{ speaker: 'A', text: 'Hi' }] } }, 'en'),
+    ).toBe(true)
+  })
+
+  it('ปฏิเสธ turns ที่เสีย — ไม่ใช่ array / speaker ไม่ใช่ string / text ว่าง / array เปล่า', () => {
+    expect(isUsableCachedArticle({ ...envelope, article: { ...article, turns: 'nope' } })).toBe(false)
+    expect(isUsableCachedArticle({ ...envelope, article: { ...article, turns: [{ speaker: 42, text: 'hi' }] } })).toBe(false)
+    expect(
+      isUsableCachedArticle({ ...envelope, article: { ...article, turns: [{ speaker: 'A', text: '' }] } }),
+    ).toBe(false)
+    expect(isUsableCachedArticle({ ...envelope, article: { ...article, turns: [] } })).toBe(false)
+  })
+
+  it('ปฏิเสธเมื่อไม่มีเนื้อเลย — paragraphs ว่างและไม่มี turns', () => {
+    expect(isUsableCachedArticle({ ...envelope, article: { ...dialogueArticle, turns: undefined } })).toBe(false)
+    expect(isUsableCachedArticle({ ...envelope, article: { ...article, paragraphs: [] } })).toBe(false)
+  })
+})

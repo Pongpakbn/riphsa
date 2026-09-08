@@ -244,6 +244,7 @@ export const en = {
   "article.wordCount": "{n} words",
   "article.readAll": "Read the whole article",
   "article.listenParagraph": "Listen to paragraph {n}",
+  "article.listenTurn": "Listen to line {n}",
   "article.keyVocabTitle": "Key vocabulary in this article ({n})",
   "article.savedToast": "Saved \"{word}\" to your vault",
   "article.saveFailed": "Couldn’t save — try again",

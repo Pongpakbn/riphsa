@@ -123,6 +123,8 @@ function rowToArticle(r: typeof articles.$inferSelect): Article {
     type: r.type,
     wordCount: r.wordCount,
     paragraphs: Array.isArray(r.paragraphs) ? r.paragraphs : [],
+    // dialogue รุ่นใหม่เท่านั้น — row เก่า/prose เป็น NULL → undefined → render เป็นย่อหน้า
+    turns: Array.isArray(r.turns) ? r.turns : undefined,
     keyVocab: Array.isArray(r.keyVocab) ? r.keyVocab : [],
     createdAt: r.createdAt.toISOString(),
   }

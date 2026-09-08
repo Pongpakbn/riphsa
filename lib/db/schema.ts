@@ -5,7 +5,7 @@
 // field optional ใน lib/types.ts แมปเป็น: reading → nullable, tags → text[], favorite → boolean default, createdAt → timestamptz default
 
 import { pgTable, text, boolean, real, timestamp, primaryKey, index, integer, jsonb } from 'drizzle-orm/pg-core'
-import type { ArticleKeyVocab } from '@/lib/types'
+import type { ArticleKeyVocab, ArticleTurn } from '@/lib/types'
 
 // คอลัมน์สถานะทบทวน (SRS) ทั้ง 5 ตัว — nullable ทั้งชุด: ค่าว่างทั้งแถว = การ์ดใหม่ ยังไม่เคยให้คะแนน
 // (เหมือน favorite/toReview ตรงที่ upsert เนื้อหาต้อง NOT set คอลัมน์พวกนี้ใน ON CONFLICT — กันแก้เนื้อหาแล้วล้างตารางทบทวน)
@@ -93,6 +93,8 @@ export const articles = pgTable(
     type: text('type').notNull(),
     wordCount: integer('word_count').notNull().default(0),
     paragraphs: jsonb('paragraphs').$type<string[]>().notNull(),
+    // บทพูดแบบโครงสร้างของ dialogue รุ่นใหม่ — nullable: row เก่า/prose = NULL → render เป็นย่อหน้า
+    turns: jsonb('turns').$type<ArticleTurn[]>(),
     keyVocab: jsonb('key_vocab').$type<ArticleKeyVocab[]>().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

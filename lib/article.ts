@@ -3,7 +3,7 @@
 // (ไฟล์นี้ห้ามมี 'use server' / server-only / next/* / DB — เหมือน lib/db/validate.ts)
 // ส่วนที่แตะ server จริง (auth/budget/DB/Gemini) อยู่ที่ lib/article-actions.ts
 
-import type { Article, ArticleKeyVocab } from '@/lib/types'
+import type { Article, ArticleKeyVocab, ArticleTurn } from '@/lib/types'
 import type { TKey } from '@/lib/i18n'
 import { clamp } from '@/lib/gemini-client'
 
@@ -43,7 +43,7 @@ export function todayBangkok(now: Date = new Date()): string {
 export const ARTICLE_TYPES = [
   { id: 'news', hint: 'a short news-style report about a fictional but realistic everyday event' },
   { id: 'story', hint: 'a short story with a small beginning-middle-end arc about ordinary people' },
-  { id: 'dialogue', hint: 'an interview or friendly conversation between two named speakers, written as "Name: ..." turns' },
+  { id: 'dialogue', hint: 'an interview or friendly conversation between two or three named speakers, structured as alternating turns' },
   { id: 'howto', hint: 'a practical how-to guide with simple numbered advice' },
 ] as const
 
@@ -91,17 +91,30 @@ const KEYVOCAB_READING_RULE: Record<ArticleReadingAid | 'none', string> = {
   none: '"reading": empty string (this language already uses Latin script).',
 }
 
-export function buildArticleSystemPrompt(lang: string): string {
+// typeId = ประเภทของวันนี้ (ส่งมาจาก action) — 'dialogue' ใช้กติกาบทพูดแทนย่อหน้า
+// undefined = prose ตามเดิมทุกไบต์ (call site/เทสเดิมไม่กระทบ)
+export function buildArticleSystemPrompt(lang: string, typeId?: string): string {
   const meta = ARTICLE_LANG_META[lang] ?? { name: 'English' }
-  const lengthRule =
-    lang === 'ja' || lang === 'zh'
+  const dialogue = typeId === 'dialogue'
+  const cjkLang = lang === 'ja' || lang === 'zh'
+  const lengthRule = dialogue
+    ? cjkLang
+      ? '- 10–16 dialogue turns between 2–3 named speakers (realistic names for the language). Each turn: 1–3 short sentences, about 400–600 characters total across all turns (this language has no word spaces). Everyday vocabulary; a few slightly harder words are welcome IF they also appear in "keyVocab".'
+      : '- 10–16 dialogue turns between 2–3 named speakers (realistic names for the language). Each turn: 1–3 short sentences (max ~20 words each), 250–400 words total. Everyday vocabulary; a few slightly harder words are welcome IF they also appear in "keyVocab".'
+    : cjkLang
       ? '- 5–7 paragraphs, about 400–600 characters total (this language has no word spaces). Short sentences. Everyday vocabulary; a few slightly harder words are welcome IF they also appear in "keyVocab".'
       : '- 5–7 paragraphs, 250–400 words total. Short sentences (max ~20 words). Everyday vocabulary; a few slightly harder words are welcome IF they also appear in "keyVocab".'
+  // กติกาเฉพาะบทพูด — ป้องกันชื่อผู้พูดหลุดเข้า text (schema มี speaker แยกอยู่แล้ว)
+  const turnRules = dialogue
+    ? `- Each turn's "text" is plain speech only — never include the speaker's name or a "Name:" prefix inside "text" (the schema carries "speaker" separately).
+- Take "keyVocab" from the turn texts.
+`
+    : ''
   return `You are the daily reading engine for "RiPhSa", a language app for Thai learners of ${meta.name}. Write ONE short ${meta.name} reading article for Thai learners at easy-intermediate level (CEFR A2–B1).
 
 Rules:
 ${lengthRule}
-- Follow the requested article TYPE for today. "topic" = the specific topic you actually wrote about (2–6 words).
+${turnRules}- Follow the requested article TYPE for today. "topic" = the specific topic you actually wrote about (2–6 words).
 - "title": a catchy short title (max 10 words).
 - "keyVocab": 8–10 useful words or phrases taken FROM the article. For each: ${KEYVOCAB_READING_RULE[meta.reading ?? 'none']}, "pos" (part of speech abbreviation), "thai" (accurate Thai gloss of the word AS USED in the article), "example" (a NEW ${meta.name} sentence using the word in a different context), "exampleThai" (accurate Thai translation of that example).
 - The title and topic must be clearly different from the previously written articles listed in the request.
@@ -161,6 +174,49 @@ export const ARTICLE_SCHEMA = {
   required: ['title', 'topic', 'type', 'paragraphs', 'keyVocab'],
 } as const
 
+// สคีมาเฉพาะวัน dialogue — เหมือน ARTICLE_SCHEMA ยกเว้น: ไม่มี property "paragraphs" เลย
+// (structured output ของ Gemini ไม่ปล่อย property ที่ไม่อยู่ในสคีมา → ตัดทางหนีไปเขียน prose ตั้งแต่ต้น)
+// แล้วเพิ่ม "turns" เป็น required แทน — บทพูดแต่ละรอบแยก speaker/text ให้ render เป็น transcript ได้
+export const ARTICLE_DIALOGUE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    title: { type: 'STRING', description: 'Catchy short title, max 10 words.' },
+    topic: { type: 'STRING', description: 'The specific topic you wrote about, 2–6 words.' },
+    type: { type: 'STRING', description: 'The article type you were asked to write: news | story | dialogue | howto.' },
+    turns: {
+      type: 'ARRAY',
+      minItems: 8,
+      maxItems: 16,
+      items: {
+        type: 'OBJECT',
+        properties: {
+          speaker: { type: 'STRING', description: "The speaker's name only — never inside 'text'." },
+          text: { type: 'STRING', description: 'Plain speech of this turn, no markdown, no name prefix.' },
+        },
+        required: ['speaker', 'text'],
+      },
+    },
+    keyVocab: {
+      type: 'ARRAY',
+      minItems: 6,
+      maxItems: 10,
+      items: {
+        type: 'OBJECT',
+        properties: {
+          word: { type: 'STRING', description: 'A useful word or phrase taken from the dialogue.' },
+          reading: { type: 'STRING', description: 'Reading aid for this word per the system rules; empty string if not needed.' },
+          pos: { type: 'STRING', description: 'Part of speech abbreviation: n., v., adj., adv., phrase, etc.' },
+          thai: { type: 'STRING', description: 'Accurate Thai gloss of this word AS USED in the dialogue.' },
+          example: { type: 'STRING', description: 'A NEW sentence in the article language using this word in a different context.' },
+          exampleThai: { type: 'STRING', description: 'Accurate Thai translation of the example sentence.' },
+        },
+        required: ['word', 'reading', 'pos', 'thai', 'example', 'exampleThai'],
+      },
+    },
+  },
+  required: ['title', 'topic', 'type', 'turns', 'keyVocab'],
+} as const
+
 // ---- coerce ----
 
 // ขนาดสูงสุดของแต่ละ field (clamp ก่อนเก็บ DB — กัน payload ผิดปกติเหมือน LIMIT ใน lib/gemini.ts)
@@ -170,6 +226,11 @@ export const ARTICLE_LIMIT = {
   type: 20,
   paragraph: 2000,
   maxParagraphs: 8,
+  // บทพูด (dialogue รุ่นใหม่)
+  speaker: 100,
+  turn: 2000,
+  maxTurns: 16,
+  minTurns: 2,
   word: 100,
   reading: 300,
   pos: 50,
@@ -195,7 +256,22 @@ export function coerceArticle(raw: unknown, date: string, level: string): Articl
     .map((p) => clamp(p, ARTICLE_LIMIT.paragraph).trim())
     .filter((p) => p.length > 0)
     .slice(0, ARTICLE_LIMIT.maxParagraphs)
-  if (paragraphs.length === 0) return null
+
+  // บทพูดของ dialogue รุ่นใหม่ — speaker/text คือใจของ turn ขาดอย่างใดอย่างหนึ่ง = ใช้ไม่ได้ ทิ้ง
+  const turns: ArticleTurn[] = (Array.isArray(o.turns) ? o.turns : [])
+    .map((e) => {
+      const x = (e ?? {}) as Record<string, unknown>
+      return {
+        speaker: clamp(x.speaker, ARTICLE_LIMIT.speaker).trim(),
+        text: clamp(x.text, ARTICLE_LIMIT.turn).trim(),
+      }
+    })
+    .filter((t) => t.speaker.length > 0 && t.text.length > 0)
+    .slice(0, ARTICLE_LIMIT.maxTurns)
+  const hasTurns = turns.length >= ARTICLE_LIMIT.minTurns
+
+  // ไม่มีเนื้อเลย (ทั้งย่อหน้าและบทพูด) — เรื่องที่ตัดกลางคันบันทึกไปก็ได้ของพัง ไม่เอา
+  if (paragraphs.length === 0 && !hasTurns) return null
 
   const keyVocab: ArticleKeyVocab[] = (Array.isArray(o.keyVocab) ? o.keyVocab : [])
     .map((e) => {
@@ -215,7 +291,8 @@ export function coerceArticle(raw: unknown, date: string, level: string): Articl
 
   // นับคำเองจากเนื้อหาจริง — ไม่เชื่อ count ของโมเดล
   // ja/zh ไม่เว้นวรรค → นับตัวอักษรคานะ/ฮั่นทีละตัวแทน "คำ" (ko/en เว้นวรรคอยู่แล้ว นับตามช่องว่างปกติ)
-  const text = paragraphs.join(' ')
+  // ชื่อผู้พูดไม่นับ — ซ้ำทุก turn จะพองตัวเลขให้ดูเยอะกว่าเนื้อหาจริง
+  const text = [paragraphs.join(' '), ...turns.map((t) => t.text)].filter((s) => s).join(' ')
   const cjkChars = (text.match(/[぀-ヿ㐀-䶿一-鿿豈-﫿]/gu) ?? []).length
   const spacedWords = (text.replace(/[぀-ヿ㐀-䶿一-鿿豈-﫿]/gu, ' ').match(/[\p{L}\p{N}'’-]+/gu) ?? []).length
   const wordCount = cjkChars + spacedWords
@@ -229,6 +306,8 @@ export function coerceArticle(raw: unknown, date: string, level: string): Articl
     type: clamp(o.type, ARTICLE_LIMIT.type).trim(),
     wordCount,
     paragraphs,
+    // มีบทพูดครบจำนวนจึงเก็บ (โมเดลแอบให้ทั้งย่อหน้าและบทพูด = เก็บทั้งคู่ render ชอบ turns ก่อน)
+    ...(hasTurns ? { turns } : {}),
     keyVocab,
   }
 }

@@ -19,6 +19,7 @@ import {
   ARTICLE_LEVEL,
   ARTICLE_LIMIT,
   ARTICLE_SCHEMA,
+  ARTICLE_DIALOGUE_SCHEMA,
   DEFINE_SCHEMA,
   articleIdFor,
   articleTypeForDate,
@@ -78,16 +79,19 @@ export async function ensureTodayArticle(lang: string): Promise<TodayArticleResu
   // 4. รายชื่อเรื่องย้อนหลัง (anti-dup) + ประเภท/หัวข้อของวัน — ล้มตรงนี้ก็เจนแบบไม่มีบล็อกกันซ้ำ
   //    ดีกว่าพังทั้งฟีเจอร์ (แค่เสี่ยงเรื่องคล้ายเดิมมากกว่า)
   const recent = await getRecentArticleMetaStrict(lang, 14).catch(() => [])
+  // ประเภทของวัน — วัน dialogue ใช้สคีมาบทพูด (turns) แทนย่อหน้า ส่วนวันอื่นจับ pattern ก่อนหน้าไว้เดิม
+  const typeInfo = articleTypeForDate(date)
+  const isDialogueDay = typeInfo.id === 'dialogue'
   const body = {
-    systemInstruction: { parts: [{ text: buildArticleSystemPrompt(lang) }] },
+    systemInstruction: { parts: [{ text: buildArticleSystemPrompt(lang, typeInfo.id) }] },
     contents: [
-      { role: 'user', parts: [{ text: buildArticleUserPrompt(articleTypeForDate(date).hint, topicForDate(date), date, recent) }] },
+      { role: 'user', parts: [{ text: buildArticleUserPrompt(typeInfo.hint, topicForDate(date), date, recent) }] },
     ],
     generationConfig: {
       temperature: 0.9, // งานเขียนสร้างสรรค์ (เทียบ: 0.3 lookup / 0.5 rephrase)
       maxOutputTokens: 4096, // บทความ + keyVocab ≈ 1500–2500 tokens — ใช้ 1024 เหมือน action เดิมจะโดนตัดกลาง JSON
       responseMimeType: 'application/json',
-      responseSchema: ARTICLE_SCHEMA,
+      responseSchema: isDialogueDay ? ARTICLE_DIALOGUE_SCHEMA : ARTICLE_SCHEMA,
     },
   }
 
@@ -113,6 +117,7 @@ export async function ensureTodayArticle(lang: string): Promise<TodayArticleResu
         type: article.type,
         wordCount: article.wordCount,
         paragraphs: article.paragraphs,
+        turns: article.turns, // undefined วัน prose → drizzle ข้าม → NULL
         keyVocab: article.keyVocab,
       })
       .onConflictDoNothing()

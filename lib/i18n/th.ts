@@ -245,6 +245,7 @@ export const th: Dict = {
   "article.wordCount": "{n} คำ",
   "article.readAll": "อ่านทั้งบทความ",
   "article.listenParagraph": "ฟังย่อหน้าที่ {n}",
+  "article.listenTurn": "ฟังบทพูดที่ {n}",
   "article.keyVocabTitle": "คำศัพท์น่ารู้ในบทความ ({n})",
   "article.savedToast": "บันทึก \"{word}\" เข้าคลังแล้ว",
   "article.saveFailed": "บันทึกไม่สำเร็จ — ลองอีกครั้ง",

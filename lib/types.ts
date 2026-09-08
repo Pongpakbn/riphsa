@@ -75,6 +75,12 @@ export type ArticleKeyVocab = {
   exampleThai: string // คำแปลไทยของประโยคตัวอย่าง
 }
 
+// บทพูดหนึ่งรอบของบทสนทนา — มีเฉพาะ type 'dialogue' รุ่นใหม่ (รุ่นเก่าฝัง "Name: ..." ใน paragraphs)
+export type ArticleTurn = {
+  speaker: string // ชื่อผู้พูด (สั้น ไม่รวม ":")
+  text: string // คำพูดของรอบนี้ล้วนๆ ไม่มีชื่อผู้พูดนำหน้า
+}
+
 export type Article = {
   id: string // `${date}-${level}` เช่น "2026-09-02-easy" — PK คือกลไก "1 เรื่อง/วัน/ระดับ"
   date: string // "2026-09-02" (เวลา Asia/Bangkok เก็บเป็นข้อความ)
@@ -82,8 +88,9 @@ export type Article = {
   title: string
   topic: string // หัวข้อชี้เจาะของเรื่องนี้ (ใช้กันเรื่องซ้ำใน prompt รอบถัดไป)
   type: string // news | story | dialogue | howto (หมุนตามวัน)
-  wordCount: number // นับจาก paragraphs ฝั่ง server (ไม่เชื่อ count ของโมเดล)
-  paragraphs: string[]
+  wordCount: number // นับจาก paragraphs + turns ฝั่ง server (ไม่เชื่อ count ของโมเดล)
+  paragraphs: string[] // ว่าง [] เมื่อเป็น dialogue รุ่นใหม่ที่มี turns
+  turns?: ArticleTurn[] // dialogue รุ่นใหม่เท่านั้น — row เก่า/prose = undefined → render เป็นย่อหน้า
   keyVocab: ArticleKeyVocab[]
   createdAt?: string
 }

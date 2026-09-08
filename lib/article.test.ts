@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import {
   ARTICLE_TYPES,
   ARTICLE_LIMIT,
+  ARTICLE_SCHEMA,
+  ARTICLE_DIALOGUE_SCHEMA,
   TOPIC_POOL,
   articleIdFor,
   articleTypeForDate,
@@ -115,6 +117,107 @@ describe('บทความหลายภาษา (isArticleLang + prompt ต
     expect(buildDefineSystemPrompt('ja')).toContain('Japanese')
     expect(buildDefineSystemPrompt('ja')).toContain('Hepburn romaji')
     expect(buildDefineSystemPrompt('en')).not.toContain('Hepburn')
+  })
+})
+
+describe('วัน dialogue (บทพูดแบบโครงสร้าง)', () => {
+  it('สคีมาบทพูด: ไม่มี property paragraphs เลย + turns เป็น required — สคีมา prose เดิมไม่มี turns', () => {
+    expect(ARTICLE_DIALOGUE_SCHEMA.properties).not.toHaveProperty('paragraphs')
+    expect(ARTICLE_DIALOGUE_SCHEMA.required).toContain('turns')
+    expect(ARTICLE_SCHEMA.properties).not.toHaveProperty('turns')
+  })
+
+  it('prompt วัน dialogue: กติกาบทพูดแทนย่อหน้า + ห้ามชื่อผู้พูดหลุดเข้า text', () => {
+    const p = buildArticleSystemPrompt('en', 'dialogue')
+    expect(p).toContain('dialogue turns')
+    expect(p).not.toContain('5–7 paragraphs')
+    expect(p).toContain('"speaker" separately')
+    expect(p).toContain('Take "keyVocab" from the turn texts')
+  })
+
+  it('วันอื่น/ไม่ระบุ typeId = prompt prose เดิม (call site เดิมไม่กระทบ) + ja/zh dialogue ยังขนาดเป็นอักษร', () => {
+    expect(buildArticleSystemPrompt('en')).toContain('5–7 paragraphs')
+    expect(buildArticleSystemPrompt('en', 'news')).toContain('5–7 paragraphs')
+    expect(buildArticleSystemPrompt('en', 'news')).not.toContain('dialogue turns')
+    expect(buildArticleSystemPrompt('zh', 'dialogue')).toContain('400–600 characters')
+  })
+
+  it('hint ของ dialogue เปลี่ยนเป็น turns โครงสร้าง — ไม่ฝัง "Name: ..." ในย่อหน้าอีก', () => {
+    const dialogue = ARTICLE_TYPES.find((t) => t.id === 'dialogue')!
+    expect(dialogue.hint).toContain('alternating turns')
+    expect(dialogue.hint).not.toContain('Name:')
+  })
+})
+
+describe('coerceArticle วัน dialogue', () => {
+  const rawDialogue = {
+    title: 'Coffee After Class',
+    topic: 'Friendship',
+    type: 'dialogue',
+    turns: [
+      { speaker: 'Anna', text: 'Do you want to get coffee?' },
+      { speaker: 'Bell', text: 'Sure! I have thirty minutes.' },
+      { speaker: '', text: 'no speaker' }, // ไม่มี speaker → ทิ้ง
+      { speaker: 'Anna', text: '   ' }, // ไม่มีคำพูด → ทิ้ง
+    ],
+    keyVocab: [{ word: 'coffee', pos: 'n.', thai: 'กาแฟ', example: 'I need coffee.', exampleThai: 'ฉันต้องการกาแฟ' }],
+  }
+
+  it('เก็บ turns ที่สมบูรณ์ + paragraphs เป็น [] + wordCount นับเฉพาะคำพูด (ชื่อผู้พูดไม่นับ)', () => {
+    const a = coerceArticle(rawDialogue, '2026-09-02', 'easy')!
+    expect(a.paragraphs).toEqual([])
+    expect(a.turns).toHaveLength(2)
+    // "Do you want to get coffee?" 6 คำ + "Sure! I have thirty minutes." 5 คำ = 11 — ชื่อ Anna/Bell ซ้ำไม่นับ
+    expect(a.wordCount).toBe(11)
+  })
+
+  it('ตัด turn เกิน cap + clamp ความยาว speaker/text', () => {
+    const many = coerceArticle(
+      { ...rawDialogue, turns: Array.from({ length: ARTICLE_LIMIT.maxTurns + 5 }, () => ({ speaker: 'A', text: 'Hello there.' })) },
+      '2026-09-02',
+      'easy',
+    )!
+    expect(many.turns).toHaveLength(ARTICLE_LIMIT.maxTurns)
+
+    const long = coerceArticle(
+      {
+        ...rawDialogue,
+        turns: [
+          { speaker: 'x'.repeat(ARTICLE_LIMIT.speaker + 10), text: 'y'.repeat(ARTICLE_LIMIT.turn + 10) },
+          { speaker: 'A', text: 'ok' },
+        ],
+      },
+      '2026-09-02',
+      'easy',
+    )!
+    expect(long.turns).toHaveLength(2)
+    expect(long.turns![0]!.speaker).toHaveLength(ARTICLE_LIMIT.speaker)
+    expect(long.turns![0]!.text).toHaveLength(ARTICLE_LIMIT.turn)
+  })
+
+  it('โมเดลให้ทั้งย่อหน้าและบทพูด → เก็บทั้งคู่ (render ชอบ turns ก่อน)', () => {
+    const both = {
+      ...rawDialogue,
+      paragraphs: ['One paragraph.', 'Two paragraphs.'],
+    }
+    const a = coerceArticle(both, '2026-09-02', 'easy')!
+    expect(a.paragraphs).toHaveLength(2)
+    expect(a.turns).toHaveLength(2)
+    // นับรวมทั้งสองส่วน: 2+2 ย่อหน้า + 6+5 บทพูด
+    expect(a.wordCount).toBe(15)
+  })
+
+  it('turns ไม่ใช่ array / turn เดี่ยวผ่านไม่ได้ → กลับไปใช้ย่อหน้าอย่างเดียว', () => {
+    const proseOnly = coerceArticle(
+      { ...rawDialogue, paragraphs: ['One paragraph.', 'Two.', 'Three.'], turns: [{ speaker: 'A', text: 'only one turn' }] },
+      '2026-09-02',
+      'easy',
+    )!
+    expect(proseOnly.turns).toBeUndefined()
+    expect(proseOnly.paragraphs).toHaveLength(3)
+
+    const junkTurns = coerceArticle({ ...rawDialogue, paragraphs: ['Ok.'], turns: 'no-array' }, '2026-09-02', 'easy')!
+    expect(junkTurns.turns).toBeUndefined()
   })
 })
 

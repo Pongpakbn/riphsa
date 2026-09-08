@@ -5,7 +5,7 @@
 //
 // ทำ: cancel เสียงเดิม → สร้าง utterance เลือก voice ตามภาษา (match ที่ตรงแค่ base ก็ยอม) → speak
 
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import { LANG_BY_CODE } from '@/lib/languages'
 import { DEFAULT_SPEECH_RATE, resolveRate } from '@/lib/speech-rate'
 
@@ -27,6 +27,15 @@ export type SpeakOpts = { rate?: number; lang?: string }
 // defaultRate = ความเร็ว base ที่ผู้ใช้ตั้งในเมนู ⚙ — opts.rate กลายเป็น "ตัวคูณสัมพัทธ์" กับ base
 // (ไม่ส่ง opts.rate = ความเร็ว base เป๊ะ, ส่ง 0.7 = ช้ากว่า base อีก เช่น base 1 → 0.7)
 export function useSpeak(defaultLangCode: string, defaultRate: number = DEFAULT_SPEECH_RATE) {
+  // ออกจากหน้า (unmount) = หยุดเสียง — speechSynthesis เป็นของ tab ไม่ใช่ของ component
+  // ไม่ clean ไว้แล้วเสียงจะเล่นตามไปหน้าใหม่จนจบ (กดกลับจากบทความกลาง "อ่านทั้งเรื่อง" แล้วเสียงยังดัง)
+  // dep ว่าง = cleanup ทำงานเฉพาะตอน unmount เท่านั้น (hook นี้อยู่แค่ระดับหน้า: RiPhSaApp/ArticleReader/ReviewSession)
+  useEffect(() => {
+    return () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+    }
+  }, [])
+
   const speak = useCallback(
     (text: string, opts?: SpeakOpts) => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return

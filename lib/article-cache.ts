@@ -21,6 +21,19 @@ export function isUsableCachedArticle(x: unknown, lang?: string): x is CachedArt
   const art = a as Record<string, unknown>
   if (typeof art.title !== "string" || !art.title) return false
   if (!Array.isArray(art.paragraphs) || !art.paragraphs.every((p) => typeof p === "string")) return false
+  // บทสนทนารุ่นใหม่เก็บ turns แทนย่อหน้า (paragraphs ว่างได้) — มี turns ต้องเป็นรูป {speaker, text} ครบ
+  const turns = art.turns
+  const hasValidTurns =
+    Array.isArray(turns) &&
+    turns.length > 0 &&
+    turns.every((t) => {
+      if (!t || typeof t !== "object") return false
+      const turn = t as Record<string, unknown>
+      return typeof turn.speaker === "string" && typeof turn.text === "string" && turn.text.length > 0
+    })
+  if (turns !== undefined && !hasValidTurns) return false
+  // ไม่มีเนื้อเลย (ทั้งย่อหน้าและบทพูด) — cache เสีย ปฏิเสธ
+  if ((art.paragraphs as string[]).length === 0 && !hasValidTurns) return false
   if (
     !Array.isArray(art.keyVocab) ||
     !art.keyVocab.every((k) => {
