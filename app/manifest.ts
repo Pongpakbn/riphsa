@@ -2,7 +2,8 @@ import type { MetadataRoute } from "next"
 
 // Web App Manifest — ทำให้ติดตั้งเป็น PWA บนมือถือได้ (ตอบ identity "ใช้ตอนคุยจริง")
 // Next 16 ฝัง <link rel="manifest"> ให้อัตโนมัติเมื่อมี app/manifest.ts
-// ไอคอนใช้ SVG (สเกลได้ทุกขนาด) แยก any กับ maskable เพื่อโชว์สวยทั้งแบบปกติและถูก crop เป็นวงกลม/สี่เหลี่ยม
+// ไอคอน PNG จากโลโก้การ์ด 3 ใบบนพื้น zinc — แยก any (มุมมน) กับ maskable (เต็มพื้น + safe zone)
+// เพื่อโชว์สวยทั้งแบบปกติและถูก crop เป็นวงกลม/สี่เหลี่ยมโดย launcher
 export default function manifest(): MetadataRoute.Manifest {
   return {
     // คำอธิบายเป็นอังกฤษเฉยๆ (ไม่ localize ตาม cookie) — OS ดึง manifest ใน context ที่ cookie ไม่รับประกัน
@@ -18,8 +19,8 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#18181b",
     categories: ["education", "productivity"],
     icons: [
-      { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-      { src: "/maskable-icon.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
+      { src: "/icon.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/maskable-icon.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   }
 }

@@ -323,7 +323,11 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         )}
       >
         <div className="w-full px-4 md:px-8 lg:px-12 flex flex-wrap items-center gap-2 py-2 sm:gap-3 sm:flex-nowrap sm:py-0 sm:h-14">
-          <h1 className="font-display text-lg font-bold tracking-tight text-white shrink-0">riphsa</h1>
+          {/* brand mark — การ์ด 3 ใบ (logo.jpg ตัดพื้นขาวเป็นโปร่งใส) ใช้ <img> ตรง ๆ ตามธรรมเนียมไอคอนเล็ก (เดียวกับ Flag) */}
+          <div className="flex shrink-0 items-center gap-2">
+            <img src="/logo.png" alt="" width={34} height={28} className="h-7 w-auto" />
+            <h1 className="font-display text-lg font-bold tracking-tight text-white">riphsa</h1>
+          </div>
           {/* search: มือถือ → ขึ้นบรรทัดใหม่เต็มความกว้าง (order-last + basis-full);
               desktop → inline ซ้าย (sm:flex-1 sm:max-w-md) */}
           <div className="relative order-last basis-full sm:order-0 sm:basis-auto sm:flex-1 sm:max-w-md" title={t('header.searchShortcutTitle')}>

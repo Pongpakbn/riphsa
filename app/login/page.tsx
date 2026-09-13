@@ -20,8 +20,9 @@ export default async function LoginPage({
       <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 z-0 opacity-[0.04]" />
 
       <div className="relative z-10 w-full max-w-sm flex flex-col items-center">
-        {/* wordmark — font-display + เส้นขีดบางแยกจากแท็กไลน์ */}
+        {/* wordmark — โลโก้การ์ด 3 ใบ + font-display + เส้นขีดบางแยกจากแท็กไลน์ */}
         <div className="animate-rise flex flex-col items-center gap-3 mb-8">
+          <img src="/logo.png" alt="" width={79} height={64} className="h-16 w-auto" />
           <h1 className="font-display text-4xl font-bold tracking-tight text-foreground leading-none">riphsa</h1>
           <div aria-hidden className="h-px w-10 bg-foreground/25" />
           <p className="text-[11px] uppercase tracking-[0.26em] text-muted-foreground/70">{t('login.tagline')}</p>

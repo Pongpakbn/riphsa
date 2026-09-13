@@ -3,8 +3,9 @@
 // ต้องการ webpack (โปรเจกต์นี้ build ด้วย Turbopack) → hand-rolled SW เป็นทางที่ docs รับรอง
 //
 // กลยุทธ์:
-// - /_next/static/** และ .svg → cache-first (asset เป็น content-hash = cache ยาวได้,
-//   รวม woff2 ของ next/font ที่เสิร์ฟ same-origin → ออฟไลน์ก็ยังได้ฟอนต์จริง)
+// - /_next/static/** และ .svg/.png (ไอคอน, โลโก้, ธง — ไฟล์นิ่งใน public/) → cache-first
+//   (asset เป็น content-hash = cache ยาวได้, รวม woff2 ของ next/font ที่เสิร์ฟ same-origin
+//   → ออฟไลน์ก็ยังได้ฟอนต์จริงและ header โลโก้ครบ)
 // - navigation → network-first มี timeout 4 วิ (กัน lie-fi: ต่อ wifi ไว้แต่เน็ตไม่ออก)
 //   → fallback ไปหน้าเดียวกันที่เก็บไว้ล่าสุด ("/" มีคลัง embed ใน RSC, "/article" เป็น shell บทความ
 //   ที่จะไปดึงเนื้อหาจาก localStorage cache ของ ArticleReader, "/review?lang=" เก็บแยกตาม URL เต็ม
@@ -19,7 +20,7 @@
 // ของอุปกรณ์นี้ (same-origin) — โอเคสำหรับแอป single-user บนเครื่องตัวเอง / ส่วน "/article" เป็น shell
 // เปล่า (ข้อมูลบทความมาจาก action ไม่ได้ฝังในหน้า — เนื้อหา offline อยู่ใน localStorage ที่ logout ลบให้)
 
-const VERSION = 'riphsa-v6'
+const VERSION = 'riphsa-v7'
 const STATIC = `${VERSION}-static` // /_next/static/** + icons — cache-first (prod) / network-first (dev)
 const PAGES = `${VERSION}-pages` // "/" ที่ดีที่สุดล่าสุด — fallback ตอน offline
 const PRECACHE = `${VERSION}-precache` // /offline + icons — ใส่ตอน install
@@ -39,7 +40,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(PRECACHE)
-      .then((c) => c.addAll(['/offline', '/icon.svg', '/maskable-icon.svg', ...FLAG_PRECACHE]))
+      .then((c) => c.addAll(['/offline', '/logo.png', '/icon.png', '/maskable-icon.png', ...FLAG_PRECACHE]))
       .then(() => self.skipWaiting()),
   )
 })
@@ -129,7 +130,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url)
   if (url.origin !== location.origin) return // cross-origin ไม่มีแล้ว (ฟอนต์ same-origin ผ่าน next/font)
   if (url.pathname === '/login') return // หน้า auth ไม่ cache
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.endsWith('.svg')) {
+  if (url.pathname.startsWith('/_next/static/') || url.pathname.endsWith('.svg') || url.pathname.endsWith('.png')) {
     e.respondWith(IS_DEV ? networkFirstWithCacheFallback(STATIC, req) : cacheFirst(STATIC, req))
     return
   }
