@@ -6,7 +6,7 @@
 // (ผลพลอยได้: ในชั้นที่ปนคำ+ประโยค เช่น to-review ขนาดต่างกันช่วยแยกชนิดให้เห็นด้วยตา)
 // คลิก = อ่านออกเสียง (ส่งขึ้น parent); ปุ่ม × (ถ้ามี) = เอาออกจากชั้น (เฉพาะ to-review)
 
-import { X, Quote, Languages } from "lucide-react"
+import { X } from "lucide-react"
 import { useI18n } from "@/components/I18nProvider"
 import { cn } from "@/lib/utils"
 import type { ShelfItem } from "@/lib/collections"
@@ -18,16 +18,16 @@ type BookSpineProps = {
   onRemove?: () => void
 }
 
-// metadata ตามชนิด — ไอคอนเล็กๆ หน้าคำแปล ช่วยให้สายตาแยก "คำ" กับ "ประโยค" ได้เร็วขึ้น (ป้ายข้อความแปลตามภาษา UI)
+// metadata ตามชนิด — เหลือไว้ให้ aria-label บอกชนิดแก่ screen reader
+// (ไอคอนหน้าคำแปลถอดออก: แถวนั้นตอนนี้แสดงความหมายล้วน ส่วนสายตาแยกชนิดจากความกว้างของกระเบื้องอยู่แล้ว)
 const KIND_META = {
-  vocab: { icon: Languages, labelKey: "shelves.kindVocab" },
-  sentence: { icon: Quote, labelKey: "shelves.kindSentence" },
+  vocab: { labelKey: "shelves.kindVocab" },
+  sentence: { labelKey: "shelves.kindSentence" },
 } as const
 
 export default function BookSpine({ item, index, onClick, onRemove }: BookSpineProps) {
   const { t } = useI18n()
   const kind = KIND_META[item.kind]
-  const KindIcon = kind.icon
   return (
     <div
       role="button"
@@ -55,8 +55,7 @@ export default function BookSpine({ item, index, onClick, onRemove }: BookSpineP
         <p className="font-display text-sm sm:text-base font-semibold tracking-tight leading-snug text-foreground line-clamp-4 wrap-break-word">
           {item.primary}
         </p>
-        <div className="mt-auto flex items-start gap-1 min-w-0">
-          <KindIcon aria-hidden className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground/50" />
+        <div className="mt-auto min-w-0">
           <p className="text-xs sm:text-sm leading-snug text-foreground/80 line-clamp-2 wrap-break-word">
             {item.thai}
           </p>
