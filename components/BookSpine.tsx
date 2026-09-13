@@ -18,8 +18,8 @@ type BookSpineProps = {
   onRemove?: () => void
 }
 
-// metadata ตามชนิด — เหลือไว้ให้ aria-label บอกชนิดแก่ screen reader
-// (ไอคอนหน้าคำแปลถอดออก: แถวนั้นตอนนี้แสดงความหมายล้วน ส่วนสายตาแยกชนิดจากความกว้างของกระเบื้องอยู่แล้ว)
+// metadata ตามชนิด — ใช้กับ aria-label ให้ screen reader บอกชนิด
+// (หน้ากระเบื้องแยกชนิดด้วยสายตาจากความกว้างของกระเบื้องอยู่แล้ว)
 const KIND_META = {
   vocab: { labelKey: "shelves.kindVocab" },
   sentence: { labelKey: "shelves.kindSentence" },
@@ -55,7 +55,11 @@ export default function BookSpine({ item, index, onClick, onRemove }: BookSpineP
         <p className="font-display text-sm sm:text-base font-semibold tracking-tight leading-snug text-foreground line-clamp-4 wrap-break-word">
           {item.primary}
         </p>
-        <div className="mt-auto min-w-0">
+        {/* คำแปลไทย — นำหน้าด้วยหนังสือเปิด (งานศิลป์ชุดโลโก้: meaning.jpg ตัดพื้นตารางหมากรุกออกเป็นโปร่งใส)
+            ใช้ร่วมทั้งกระเบื้องคำและประโยค — เป็นเครื่องหมาย "แถวคำแปล" เดียวกันทั้งคลัง */}
+        <div className="mt-auto flex items-start gap-1 min-w-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/meaning.png" alt="" aria-hidden className="mt-0.5 h-3.5 w-auto shrink-0" />
           <p className="text-xs sm:text-sm leading-snug text-foreground/80 line-clamp-2 wrap-break-word">
             {item.thai}
           </p>
