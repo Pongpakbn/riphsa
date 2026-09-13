@@ -6,7 +6,7 @@
 // (ผลพลอยได้: ในชั้นที่ปนคำ+ประโยค เช่น to-review ขนาดต่างกันช่วยแยกชนิดให้เห็นด้วยตา)
 // คลิก = อ่านออกเสียง (ส่งขึ้น parent); ปุ่ม × (ถ้ามี) = เอาออกจากชั้น (เฉพาะ to-review)
 
-import { X } from "lucide-react"
+import { X, MessageSquare, Languages } from "lucide-react"
 import { useI18n } from "@/components/I18nProvider"
 import { cn } from "@/lib/utils"
 import type { ShelfItem } from "@/lib/collections"
@@ -18,16 +18,17 @@ type BookSpineProps = {
   onRemove?: () => void
 }
 
-// metadata ตามชนิด — ใช้กับ aria-label ให้ screen reader บอกชนิด
-// (หน้ากระเบื้องแยกชนิดด้วยสายตาจากความกว้างของกระเบื้องอยู่แล้ว)
+// metadata ตามชนิด — ไอคอนเล็กๆ หน้าคำแปล ช่วยให้สายตาแยก "คำ" กับ "ประโยค" ได้เร็วขึ้น (ป้ายข้อความแปลตามภาษา UI)
+// ประโยคใช้ MessageSquare (ลูกโป่งพูดคุย — ตัวเดียวกับโน้ตใน SentenceCard) แทน Quote เดิม
 const KIND_META = {
-  vocab: { labelKey: "shelves.kindVocab" },
-  sentence: { labelKey: "shelves.kindSentence" },
+  vocab: { icon: Languages, labelKey: "shelves.kindVocab" },
+  sentence: { icon: MessageSquare, labelKey: "shelves.kindSentence" },
 } as const
 
 export default function BookSpine({ item, index, onClick, onRemove }: BookSpineProps) {
   const { t } = useI18n()
   const kind = KIND_META[item.kind]
+  const KindIcon = kind.icon
   return (
     <div
       role="button"
@@ -55,11 +56,8 @@ export default function BookSpine({ item, index, onClick, onRemove }: BookSpineP
         <p className="font-display text-sm sm:text-base font-semibold tracking-tight leading-snug text-foreground line-clamp-4 wrap-break-word">
           {item.primary}
         </p>
-        {/* คำแปลไทย — นำหน้าด้วยหนังสือเปิด (งานศิลป์ชุดโลโก้: meaning.jpg ตัดพื้นตารางหมากรุกออกเป็นโปร่งใส)
-            ใช้ร่วมทั้งกระเบื้องคำและประโยค — เป็นเครื่องหมาย "แถวคำแปล" เดียวกันทั้งคลัง */}
         <div className="mt-auto flex items-start gap-1 min-w-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/meaning.png" alt="" aria-hidden className="mt-0.5 h-3.5 w-auto shrink-0" />
+          <KindIcon aria-hidden className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground/50" />
           <p className="text-xs sm:text-sm leading-snug text-foreground/80 line-clamp-2 wrap-break-word">
             {item.thai}
           </p>
