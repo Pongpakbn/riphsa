@@ -325,6 +325,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         <div className="w-full px-4 md:px-8 lg:px-12 flex flex-wrap items-center gap-2 py-2 sm:gap-3 sm:flex-nowrap sm:py-0 sm:h-14">
           {/* brand mark — การ์ด 3 ใบ (logo.jpg ตัดพื้นขาวเป็นโปร่งใส) ใช้ <img> ตรง ๆ ตามธรรมเนียมไอคอนเล็ก (เดียวกับ Flag) */}
           <div className="flex shrink-0 items-center gap-2">
+            {/* เหมือน Flag: asset เล็ก same-origin ที่ SW cache-first อยู่แล้ว (.png) — next/image ไม่คุ้ม */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.png" alt="" width={34} height={28} className="h-7 w-auto" />
             <h1 className="font-display text-lg font-bold tracking-tight text-white">riphsa</h1>
           </div>

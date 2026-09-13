@@ -22,7 +22,10 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # node 24 = เวอร์ชันเดียวกับเครื่อง dev (npm 11) — lockfile ที่ regenerate ในเครื่อง
+          # ต้อง install ด้วย npm รุ่นเดียวกัน ไม่งั้น npm 10 (node 22) เจ็บตัวกับ optional deps
+          # ข้ามแพลตฟอร์ม (esbuild/@emnapi ครึ่งเดียวใน lock → npm ci EUSAGE)
+          node-version: 24
           cache: npm
 
       - run: npm ci
