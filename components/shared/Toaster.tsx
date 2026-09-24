@@ -10,7 +10,7 @@ import { useSyncExternalStore } from "react"
 import { Check, AlertTriangle, X } from "lucide-react"
 import { subscribe, getSnapshot, dismiss, type ToastItem } from "@/lib/toast"
 import { cn } from "@/lib/utils"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 
 export default function Toaster() {
   const items = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)

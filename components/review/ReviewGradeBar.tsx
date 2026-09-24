@@ -7,7 +7,7 @@
 // สี sematic ต่อระดับ (แดง=ลืม … เขียว=สบาย) ต่างจากชุด amber/accent ของ toolbar
 // เพราะที่นี่สีบอก "ผลจำได้/ลืม" ไม่ใช่สถานะตัวกรอง — คนละ concept กับ Star/Bookmark
 
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 import type { TKey } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import type { Grade } from "@/lib/types"

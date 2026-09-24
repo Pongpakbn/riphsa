@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { exportAllCorpus, importCorpus } from "@/lib/db/actions"
 import { toast } from "@/lib/toast"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 import type { ExportFile } from "@/lib/data"
 
 type ManageDataDialogProps = {

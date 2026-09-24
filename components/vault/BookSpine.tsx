@@ -7,7 +7,7 @@
 // คลิก = อ่านออกเสียง (ส่งขึ้น parent); ปุ่ม × (ถ้ามี) = เอาออกจากชั้น (เฉพาะ to-review)
 
 import { X, MessageSquare, Languages } from "lucide-react"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 import { cn } from "@/lib/utils"
 import type { ShelfItem } from "@/lib/collections"
 

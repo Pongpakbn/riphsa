@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { rephrase, type RephraseAlt, type RephraseResult } from "@/lib/gemini"
 import { uid, nowISO } from "@/lib/data"
 import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 import type { Sentence } from "@/lib/types"
 
 // cache เล็กๆ สำหรับ rephrase (เหมือน lookup) — ประโยคเดิมซ้ำ ใช้ของเดิม ไม่เรียก Gemini อีก

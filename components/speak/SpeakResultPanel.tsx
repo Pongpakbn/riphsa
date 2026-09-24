@@ -1,7 +1,7 @@
 "use client"
 
-import { speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/SpeakButton"
-import { useI18n } from "@/components/I18nProvider"
+import { speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/speak/SpeakButton"
+import { useI18n } from "@/components/shared/I18nProvider"
 import { cn } from "@/lib/utils"
 
 // ผลฝึกพูดล่าสุด — แผงลอยล่างซ้ายจอทุกขนาด (สไตล์ wrapper คุมผ่าน className ที่ call site)

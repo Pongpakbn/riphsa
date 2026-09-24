@@ -8,8 +8,8 @@
 import { ChevronRight } from "lucide-react"
 import { COLLECTIONS, type CollectionId, type ShelfItem } from "@/lib/collections"
 import type { LangData } from "@/lib/types"
-import BookSpine from "@/components/BookSpine"
-import { useI18n } from "@/components/I18nProvider"
+import BookSpine from "@/components/vault/BookSpine"
+import { useI18n } from "@/components/shared/I18nProvider"
 import type { TKey } from "@/lib/i18n"
 
 type CollectionShelvesProps = {

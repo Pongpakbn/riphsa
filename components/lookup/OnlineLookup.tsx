@@ -15,7 +15,7 @@ import { uid, nowISO } from "@/lib/data"
 import { canAutoRead, generateReading } from "@/lib/reading"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 import type { Sentence, Vocab } from "@/lib/types"
 import { applyThaiRegister, type ThaiRegister } from "@/lib/thai-register"
 

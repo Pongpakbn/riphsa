@@ -1,5 +1,5 @@
 // core กลางของระบบสองภาษา (client-safe — ห้าม import next/headers ที่นี่)
-// ฝั่ง server ใช้ lib/i18n/server.ts / ฝั่ง client ใช้ผ่าน components/I18nProvider.tsx
+// ฝั่ง server ใช้ lib/i18n/server.ts / ฝั่ง client ใช้ผ่าน components/shared/I18nProvider.tsx
 // ไม่พึ่ง lib i18n ภายนอก: dictionary typed + interpolate ~20 บรรทัดก็ครบตามที่แอปต้องการ
 
 import { en } from "./en"

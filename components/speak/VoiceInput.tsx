@@ -10,7 +10,7 @@ import * as React from 'react'
 import { Mic, X } from 'lucide-react'
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 import { useSpeechRecognition } from "@/lib/use-speech-recognition"
 import { cn } from "@/lib/utils"
 

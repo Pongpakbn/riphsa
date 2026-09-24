@@ -10,7 +10,7 @@
 import { Settings, Database, LogOut } from "lucide-react"
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 import { cn } from "@/lib/utils"
 import { useSpeechRate } from "@/lib/use-speech-rate"
 import { SPEECH_RATES, formatSpeechRate } from "@/lib/speech-rate"

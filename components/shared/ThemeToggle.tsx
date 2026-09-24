@@ -8,7 +8,7 @@
 import { useSyncExternalStore } from "react"
 import { Moon, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 
 const STORAGE_KEY = "riphsa:theme"
 const EVENT = "riphsa:theme-change"

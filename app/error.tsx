@@ -3,7 +3,7 @@
 // (ตาม docs ของ Next 16.2: ปุ่มลองใหม่ใช้ unstable_retry — re-fetch + re-render ลูกของ boundary ให้)
 // error.digest = รหัสอ้างอิงตอน debug (ข้อความจริงถูก redact ฝั่ง server กัน leak)
 
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 
 export default function ErrorPage({
   error,

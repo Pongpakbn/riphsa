@@ -9,8 +9,8 @@
 
 import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { speakScoreMeta, SpeakDiff } from "@/components/SpeakButton"
-import { useI18n } from "@/components/I18nProvider"
+import { speakScoreMeta, SpeakDiff } from "@/components/speak/SpeakButton"
+import { useI18n } from "@/components/shared/I18nProvider"
 import { scoreTyping } from "@/lib/text-diff"
 import { cn } from "@/lib/utils"
 

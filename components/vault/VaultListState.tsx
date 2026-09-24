@@ -5,8 +5,8 @@
 
 import { Languages, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import Flag from "@/components/Flag"
-import { useI18n } from "@/components/I18nProvider"
+import Flag from "@/components/shared/Flag"
+import { useI18n } from "@/components/shared/I18nProvider"
 
 type VaultListStateKind = "sentences" | "vocab"
 

@@ -11,7 +11,7 @@
 import { Star, Bookmark, GraduationCap } from "lucide-react"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 import { cn } from "@/lib/utils"
 import { SORT_MODES, type SortMode } from "@/lib/vault-query"
 import { LEVELS } from "@/lib/level"

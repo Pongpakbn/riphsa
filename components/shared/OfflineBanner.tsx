@@ -7,7 +7,7 @@
 // แถบคงอยู่ตลอด (คือสภาวะ ไม่ใช่แจ้งเตือน) — ไม่มีปุ่มปิด
 
 import { WifiOff, CloudOff } from "lucide-react"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 import { formatTime } from "@/lib/i18n/format"
 
 export default function OfflineBanner({ kind, savedAt }: { kind: "offline" | "stale"; savedAt?: number }) {

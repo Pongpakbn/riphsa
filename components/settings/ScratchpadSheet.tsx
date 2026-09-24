@@ -4,7 +4,7 @@ import { StickyNote, Plus, Eraser } from 'lucide-react'
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 
 // Quick Note / Scratchpad — sheet จดด่วน (มือถือ = sheet ล่างจอ, desktop = แผงลอยชิดมุมล่างขวา)
 // เปิดจากปุ่ม StickyNote ในแถวแท็บของ RiPhSaApp; controlled ทั้งหมด (state อยู่ที่ parent)

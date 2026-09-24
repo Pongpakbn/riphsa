@@ -1,6 +1,6 @@
 // Server Action "ค้นออนไลน์" — เรียก Gemini แปลคำ/วลีไทย → ภาษาเป้าหมาย (lookup สำหรับตอนคุยจริง)
 // 'use server' → รันฝั่ง server เท่านั้น (key ไม่รั่วไป browser); read-only ไม่แตะ DB → แยกจาก lib/db/actions.ts
-// เมื่อผู้ใช้กดบันทึก จะวนกลับไปใช้ upsertSentence/upsertVocab เดิม (ดู components/OnlineLookup.tsx)
+// เมื่อผู้ใช้กดบันทึก จะวนกลับไปใช้ upsertSentence/upsertVocab เดิม (ดู components/lookup/OnlineLookup.tsx)
 
 'use server'
 
@@ -208,7 +208,7 @@ export async function lookupOnline(
 // ============================================================================
 // "พูดอีกแบบ" (rephrase) — รับประโยคในภาษาเป้าหมาย + ความหมายไทย → เสนอแบบอื่นที่เป็นธรรมชาติ
 // ตอบโจทย์ "สื่อได้ถูกต้อง/เป็นธรรมชาติ" ของ reference tool (รวมทั้ง naturalize + alternatives)
-// read-only ไม่แตะ DB — ตอนบันทึกวนกลับไปใช้ upsertSentence เดิม (ดู components/RephraseDialog.tsx)
+// read-only ไม่แตะ DB — ตอนบันทึกวนกลับไปใช้ upsertSentence เดิม (ดู components/lookup/RephraseDialog.tsx)
 // ============================================================================
 
 export type RephraseAlt = {

@@ -5,7 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 import { X } from "lucide-react"
 
 // Sheet — ใช้ primitive Dialog ตัวเดียวกับ ui/dialog.tsx (base-ui) แต่ anchor ขอบจอแทนกลางจอ:

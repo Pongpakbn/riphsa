@@ -4,7 +4,7 @@
 // (แทน pill ซ้อนกัน 2 แถวเดิม: toggle มุมมอง + LibraryToggle ที่หน้าตาเหมือนกันจนแยกไม่ออกว่าตัวไหนสลับมุมมอง/ตัวไหนสลับคลัง)
 // ป้ายรอง = อีกภาษาหนึ่ง (สลับตามภาษา UI — คงดีไซน์สองภาษาเดิมของ LibraryToggle)
 
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 import { getDict } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import type { ActiveList, ViewMode } from "@/lib/use-vault-query"

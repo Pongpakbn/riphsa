@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from 'react'
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 
 // หน้าที่จะแสดงใน pager: รวมหน้าแรก/หน้าสุดท้าย และ current ± span — ใส่ … ตรงช่องว่างระหว่างหน้าที่ตัดออก
 function pageWindow(current: number, total: number, span = 2): (number | '…')[] {

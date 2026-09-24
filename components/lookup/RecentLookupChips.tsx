@@ -6,8 +6,8 @@
 import { History } from "lucide-react"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { LANG_BY_CODE } from "@/lib/languages"
-import Flag from "@/components/Flag"
-import { useI18n } from "@/components/I18nProvider"
+import Flag from "@/components/shared/Flag"
+import { useI18n } from "@/components/shared/I18nProvider"
 
 type RecentItem = { q: string; langCode: string; mode: "word" | "sentence"; ts: number }
 

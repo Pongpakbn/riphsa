@@ -22,7 +22,7 @@ reference feature เพราะเป็นเส้นทางเดีย�
 | Logic ดิบ | `lib/vault-search.ts`, `lib/vault-query.ts` | pure function: ดัชนีค้นหา, ตัวกรอง/เรียง/แบ่งหน้า — ไม่มี React เลย เทสต์ node env ได้ |
 | Hook มุมมอง | `lib/use-vault-search.ts`, `lib/use-vault-query.ts` | debounce + memo + state ของ "การดู" (กรอง/เรียง/หน้า) ครอบ pure logic ด้านบน |
 | UI ประกอบ | `components/RiPhSaApp.tsx` | composition + render เท่านั้น — แทบไม่มี business logic |
-| UI ชิ้นเดี่ยว | `components/VocabCard.tsx`, `components/LibraryToggle.tsx`, ... | การ์ด/ปุ่ม/ไดอะล็อก — รับ props + callback ไม่รู้จัก DB |
+| UI ชิ้นเดี่ยว | `components/vault/VocabCard.tsx`, `components/vault/VaultTabs.tsx`, ... | การ์ด/ปุ่ม/ไดอะล็อก — รับ props + callback ไม่รู้จัก DB; จัดโฟลเดอร์ตาม feature (`vault/ review/ speak/ lookup/ settings/ shared/`) — หน้า composition เท่านั้นที่อยู่ root |
 
 ## 2) เดินเส้นทางจริง
 

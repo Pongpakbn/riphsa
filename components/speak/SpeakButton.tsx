@@ -14,7 +14,7 @@
 import { createContext, useContext, useEffect } from 'react'
 import { Mic, Check } from 'lucide-react'
 import { Button } from "@/components/ui/button"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 import type { TFunction } from "@/lib/i18n"
 import { useSpeechRecognition } from "@/lib/use-speech-recognition"
 import { scoreSpeech, type DiffToken } from "@/lib/levenshtein"

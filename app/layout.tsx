@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, IBM_Plex_Sans_Thai } from "next/font/google";
 import "./globals.css";
-import Toaster from "@/components/Toaster";
-import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
-import I18nProvider from "@/components/I18nProvider";
+import Toaster from "@/components/shared/Toaster";
+import ServiceWorkerRegister from "@/components/shared/ServiceWorkerRegister";
+import I18nProvider from "@/components/shared/I18nProvider";
 import { getLocale, getT } from "@/lib/i18n/server";
 
 // ฟอนต์จริงของ design system "Language Atelier" — next/font ดาวน์โหลดตอน build แล้วเสิร์ฟ same-origin

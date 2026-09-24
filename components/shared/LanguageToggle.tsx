@@ -4,7 +4,7 @@
 // ปุ่มแสดงป้ายของ "ภาษาที่จะสลับไป" (ตอน en → 'ไทย', ตอน th → 'EN') บอกผลลัพธ์ของการกด
 
 import { Button } from "@/components/ui/button"
-import { useI18n } from "@/components/I18nProvider"
+import { useI18n } from "@/components/shared/I18nProvider"
 
 export default function LanguageToggle() {
   const { locale, setLocale, t } = useI18n()
