@@ -43,7 +43,7 @@ export default function Pagination({ current, pageCount, onPageChange }: {
     else setDraft(String(current))
   }
 
-  const numBtn = "h-8 min-w-8 px-1 inline-flex items-center justify-center rounded-md border border-border/60 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors tabular-nums"
+  const numBtn = "h-8 min-w-8 px-1 inline-flex items-center justify-center rounded-md border border-border/60 bg-card text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors tabular-nums"
 
   return (
     // pr เว้นโซน FAB ล่างขวาบนจอ sm–md (หน้ายัง scroll ตามธรรมชาติ + FAB ยังแสดง)
@@ -62,7 +62,7 @@ export default function Pagination({ current, pageCount, onPageChange }: {
             onBlur={commit}
             onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
             aria-label={t("pagination.inputAria")}
-            className="h-8 w-9 text-center rounded-md border border-primary/60 bg-primary/5 text-xs font-semibold text-foreground tabular-nums focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+            className="h-8 w-9 text-center rounded-md border border-primary bg-primary text-xs font-semibold text-primary-foreground tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           />
         ) : (
           <button key={p} type="button" onClick={() => go(p)} className={numBtn}>

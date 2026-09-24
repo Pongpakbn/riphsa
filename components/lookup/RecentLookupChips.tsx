@@ -42,7 +42,7 @@ export default function RecentLookupChips({
               key={`${r.q}-${r.langCode}-${i}`}
               type="button"
               onClick={() => onPick(r.q, r.mode === "word" ? "word" : "sentence")}
-              className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full border border-border/60 bg-background hover:bg-muted text-foreground transition-colors"
+              className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full border border-border/60 bg-card hover:bg-muted text-foreground transition-colors"
             >
               {l && <Flag cc={l.cc} className="h-2.5 w-2.5" />}
               <span className="truncate max-w-24">{r.q}</span>

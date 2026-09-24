@@ -109,7 +109,7 @@ export default function VaultToolbar({
           CHIP_BASE,
           onlyFavorite
             ? "border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 hover:text-amber-700 dark:border-amber-400/40 dark:bg-amber-400/10 dark:text-amber-300 dark:hover:bg-amber-400/15 dark:hover:text-amber-300"
-            : "border-border/60 bg-input/30 text-muted-foreground hover:bg-input/50 hover:text-foreground dark:border-white/15",
+            : "border-border/60 bg-card text-muted-foreground hover:bg-muted hover:text-foreground dark:border-white/15",
         )}
       >
         <Star className={cn("h-3.5 w-3.5", onlyFavorite && "fill-amber-400 text-amber-500 dark:text-amber-300")} /> {t("filters.favorite")}
@@ -125,7 +125,7 @@ export default function VaultToolbar({
           CHIP_BASE,
           onlyToReview
             ? "border-(--lang-accent-ink)/40 bg-(--lang-accent-ink)/10 text-(--lang-accent-ink) hover:bg-(--lang-accent-ink)/15 hover:text-(--lang-accent-ink)"
-            : "border-border/60 bg-input/30 text-muted-foreground hover:bg-input/50 hover:text-foreground dark:border-white/15",
+            : "border-border/60 bg-card text-muted-foreground hover:bg-muted hover:text-foreground dark:border-white/15",
         )}
       >
         <Bookmark className={cn("h-3.5 w-3.5", onlyToReview && "fill-(--lang-accent-ink)")} /> {t("filters.bookmark")}

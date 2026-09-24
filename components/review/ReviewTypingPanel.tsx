@@ -56,7 +56,7 @@ export default function ReviewTypingPanel({ target, reading, checked, onCheck }:
         placeholder={t("review.typePlaceholder")}
         aria-label={t("review.typePrompt")}
         className={cn(
-          "w-full rounded-xl border bg-background px-3 py-2.5 text-base text-center outline-none transition-colors",
+          "w-full rounded-xl border bg-card px-3 py-2.5 text-base text-center outline-none transition-colors",
           "border-border/60 focus-visible:border-(--lang-accent-ink)/50 focus-visible:ring-2 focus-visible:ring-(--lang-accent)/25",
           checked && "opacity-70",
         )}

@@ -40,7 +40,7 @@ function Segmented<T extends string | number>({ value, onChange, options, ariaLa
             className={cn(
               "h-8 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
               active
-                ? "bg-background text-foreground shadow-sm dark:bg-zinc-100/10 dark:shadow-none"
+                ? "bg-card text-foreground shadow-sm dark:bg-zinc-100/10 dark:shadow-none"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

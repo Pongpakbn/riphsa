@@ -35,7 +35,7 @@ export default function ReviewGradeBar({ onGrade, className }: ReviewGradeBarPro
           type="button"
           onClick={() => onGrade(opt.rating)}
           className={cn(
-            "flex flex-col items-center gap-0.5 rounded-xl border bg-background px-1 py-2 transition-colors",
+            "flex flex-col items-center gap-0.5 rounded-xl border bg-card px-1 py-2 transition-colors",
             opt.tone,
           )}
         >
