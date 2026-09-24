@@ -16,8 +16,8 @@ export default async function LoginPage({
 
   return (
     <div className="relative overflow-hidden min-h-screen bg-background text-foreground flex items-center justify-center p-4">
-      {/* พื้นผิวกระดาษเรียบ — ไม่มี glow */}
-      <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 z-0 opacity-[0.04]" />
+      {/* พื้นหลังกริดกราฟจางๆ (grid pattern โทนหมึก) — เดียวกับหน้าอื่น */}
+      <div aria-hidden className="grid-paper pointer-events-none absolute inset-0 z-0" />
 
       <div className="relative z-10 w-full max-w-sm flex flex-col items-center">
         {/* wordmark — โลโก้การ์ด 3 ใบ + font-display + เส้นขีดบางแยกจากแท็กไลน์ */}

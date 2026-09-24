@@ -309,8 +309,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   return (
     <div className="relative min-h-screen bg-background text-foreground overflow-x-hidden">
 
-      {/* พื้นผิวกระดาษเรียบ (paper grain บางๆ) */}
-      <div aria-hidden className="paper-grain pointer-events-none fixed inset-0 z-0 opacity-[0.04]" />
+      {/* พื้นหลังกริดกราฟจางๆ (grid pattern โทนหมึก — ปรับตามธีมเอง) */}
+      <div aria-hidden className="grid-paper pointer-events-none fixed inset-0 z-0" />
 
       {/* ================= HEADER สีเข้ม (GitHub-style, sticky) — brand + ค้นหา =================
           มือถือ: 2 บรรทัด (brand+ปุ่ม / search เต็ม) — กัน horizontal scroll

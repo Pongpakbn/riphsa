@@ -347,7 +347,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   if (loadFailed) {
     return (
       <div className="relative min-h-screen bg-background text-foreground">
-        <div aria-hidden className="paper-grain pointer-events-none fixed inset-0 z-0 opacity-[0.04]" />
+        <div aria-hidden className="grid-paper pointer-events-none fixed inset-0 z-0" />
         {chrome}
         <main className="relative z-10 min-h-[calc(100dvh-3.5rem)] flex items-center justify-center p-4">
           <div className="text-center max-w-sm rounded-2xl border border-dashed border-destructive/40 px-6 py-10">
@@ -364,8 +364,8 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
 
   return (
     <div className="relative min-h-screen bg-background text-foreground">
-      {/* พื้นผิวกระดาษเรียบ (paper grain บางๆ) — เดียวกับหน้าหลัก */}
-      <div aria-hidden className="paper-grain pointer-events-none fixed inset-0 z-0 opacity-[0.04]" />
+      {/* พื้นหลังกริดกราฟจางๆ (grid pattern โทนหมึก) — เดียวกับหน้าหลัก */}
+      <div aria-hidden className="grid-paper pointer-events-none fixed inset-0 z-0" />
 
       {chrome}
 
