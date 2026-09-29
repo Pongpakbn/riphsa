@@ -6,7 +6,6 @@ import {
   uid,
   isDuplicateSentence,
   isDuplicateVocab,
-  hasNormalizedWord,
 } from '@/lib/data'
 import type { Sentence, Vocab } from '@/lib/types'
 
@@ -119,25 +118,5 @@ describe('isDuplicateSentence / isDuplicateVocab (กันบันทึกซ
   it('โหมดแก้ (id เดิม) → ตัวเองไม่นับเป็นซ้ำ', () => {
     expect(isDuplicateSentence({ ...baseSentence, id: '1', sentence: 'HELLO THERE!!' }, sentences)).toBe(false)
     expect(isDuplicateVocab({ ...baseVocab, id: '1', word: 'COFFEE' }, vocab)).toBe(false)
-  })
-})
-
-describe('hasNormalizedWord (guard ซ้ำแบบเบา — ใช้กับ {id, word} เท่านั้น)', () => {
-  const rows = [
-    { id: '1', word: 'coffee' },
-    { id: '2', word: 'tea' },
-  ]
-
-  it('ต่างตัวพิมพ์/วรรคตอน → ถือว่ามีแล้ว', () => {
-    expect(hasNormalizedWord('Coffee!', rows)).toBe(true)
-  })
-
-  it('ไม่มีคำนี้ → false', () => {
-    expect(hasNormalizedWord('milk', rows)).toBe(false)
-  })
-
-  it('excludeId ข้ามรายการตัวเอง', () => {
-    expect(hasNormalizedWord('COFFEE', rows, '1')).toBe(false)
-    expect(hasNormalizedWord('COFFEE', rows, '2')).toBe(true)
   })
 })

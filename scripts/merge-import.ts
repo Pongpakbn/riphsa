@@ -17,6 +17,8 @@ import { drizzle } from 'drizzle-orm/neon-http'
 import { sql } from 'drizzle-orm'
 import { sentences, vocab } from '../lib/db/schema'
 import { sanitizeSentence, sanitizeVocab } from '../lib/db/validate'
+import { bisectInsert } from '../lib/db/bisect'
+import { searchNorm } from '../lib/utils'
 import type { LangData } from '../lib/types'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -63,6 +65,7 @@ function vocabRow(lang: string, v: LangData['vocab'][number]): VRow {
     lang,
     id: v.id,
     word: v.word,
+    wordNorm: searchNorm(v.word),
     reading: v.reading || null,
     pos: v.pos,
     thai: v.thai,
@@ -76,22 +79,7 @@ function vocabRow(lang: string, v: LangData['vocab'][number]): VRow {
   }
 }
 
-// chunk ล้ม → ลองซ้ำทั้ง chunk หนึ่งครั้ง (เน็ตสะดุด) แล้วค่อย bisect ลงไปจนแถวเดียว (ล้มสองรอบ = แถวนั้นเสีย)
-// โครงเดียวกับ bisectInsert ใน lib/db/actions.ts — คัดลอกมาเพราะของนั่นอยู่ใน 'use server' (ติด assertAuthed)
-async function bisectInsert<T>(items: T[], bulk: (rows: T[]) => Promise<void>): Promise<number> {
-  if (items.length === 0) return 0
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      await bulk(items)
-      return items.length
-    } catch {
-      /* ครั้งแรก = ลองซ้ำ / ครั้งที่สอง = ไป bisect หรือตัดทิ้งข้างล่าง */
-    }
-  }
-  if (items.length === 1) return 0
-  const mid = Math.floor(items.length / 2)
-  return (await bisectInsert(items.slice(0, mid), bulk)) + (await bisectInsert(items.slice(mid), bulk))
-}
+// chunk ล้ม → retry+bisect ตัวเดียวกับ importCorpus — import จาก lib/db/bisect (ไม่ copy แล้ว)
 
 async function main() {
   const wanted = process.argv.slice(2).filter((a) => !a.startsWith('--'))
@@ -126,6 +114,7 @@ async function main() {
       target: [vocab.lang, vocab.id],
       set: {
         word: sql`excluded.word`,
+        wordNorm: sql`excluded.word_norm`,
         reading: sql`excluded.reading`,
         pos: sql`excluded.pos`,
         thai: sql`excluded.thai`,

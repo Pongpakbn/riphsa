@@ -46,6 +46,10 @@ export const vocab = pgTable(
     lang: text('lang').notNull(),
     id: text('id').notNull(),
     word: text('word').notNull(),
+    // searchNorm(word) เก็บคู่กับ word ทุกครั้ง — ให้ vocabWordExists จับคู่แบบ normalized
+    // ใน SQL ตรงๆ ได้ (แทนโหลด id+word ทั้งตารางมาเทียบใน JS) — nullable: แถวเก่าก่อน migration
+    // (backfill ด้วย npm run db:backfill-norm)
+    wordNorm: text('word_norm'),
     reading: text('reading'),
     pos: text('pos').notNull(),
     thai: text('thai').notNull(),
@@ -58,7 +62,7 @@ export const vocab = pgTable(
     level: integer('level'), // 1=ง่าย 2=กลาง 3=ยาก — nullable: รายการที่ยังไม่ประเมินระดับ (ดู lib/level.ts)
     ...srsColumns(),
   },
-  (t) => [primaryKey({ columns: [t.lang, t.id] }), index().on(t.lang), index('vocab_due_idx').on(t.lang, t.srsDueAt)],
+  (t) => [primaryKey({ columns: [t.lang, t.id] }), index().on(t.lang), index('vocab_norm_idx').on(t.lang, t.wordNorm), index('vocab_due_idx').on(t.lang, t.srsDueAt)],
 )
 
 // บันทึกการทบทวนรายวันต่อภาษา — เขียน (สะสม) ใน action เดียวกับ applyReviewGrades

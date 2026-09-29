@@ -5,7 +5,7 @@
 // ใช้ร่วมทั้ง lookup/rephrase (lib/gemini.ts) และบทความรายวัน (lib/article-actions.ts)
 //
 // ข้อความ error มาจาก dictionary (errors.*) — ผู้เรียกส่ง translator `t` มาแทน
-// เพราะไฟล์นี้ต้องวิ่งใน vitest ได้ (lib/article.ts import clamp) จึงห้ามแตะ next/headers เอง
+// (ไฟล์นี้รันใน scripts/gen-corpus.ts ด้วย จึงห้ามแตะ next/headers เอง)
 
 import type { TFunction, TKey } from '@/lib/i18n'
 
@@ -13,10 +13,11 @@ const MODEL = 'gemini-3.1-flash-lite' // free-tier flash-lite ตัวเล็
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`
 const TIMEOUT_MS = 20_000
 
+// หมายเหตุ: ไฟล์นี้จึงไม่ใส่ 'server-only' — scripts/gen-corpus.ts import callGemini ตรง
+// (tsx รัน node ธรรมดา ไม่มี react-server condition → จะ throw ทันที) clamp ที่เคยอยู่นี่ย้ายไป
+// lib/utils แล้ว เพื่อไม่ให้ client component ลากไฟล์นี้เข้า bundle ฝั่ง browser
+
 // ---- helpers ----
-export function clamp(v: unknown, max: number): string {
-  return String(v ?? '').slice(0, max)
-}
 
 // เรียก Gemini ครั้งเดียว — คืน { data } (JSON ที่ parse แล้ว) หรือ { error } ไม่ throw
 // blockedKey = คีย์ข้อความตอนโดน safety block (ต่างกันตาม action: blockedLookup / blockedRephrase / ...)

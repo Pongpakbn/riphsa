@@ -5,7 +5,7 @@
 
 import type { Article, ArticleKeyVocab, ArticleTurn } from '@/lib/types'
 import type { TKey } from '@/lib/i18n'
-import { clamp } from '@/lib/gemini-client'
+import { clamp } from '@/lib/utils'
 
 // ---- ค่าคงที่ ----
 

@@ -13,11 +13,13 @@ import { and, eq, inArray, sql } from 'drizzle-orm'
 import { getDb } from './index'
 import { reviewLog, sentences, vocab } from './schema'
 import { getLangCorpusStrict, getAllCorpusStrict } from './queries'
+import { srsFromRow, srsToRow, type SrsFlatRow } from './srs-rows'
+import { bisectInsert } from './bisect'
 import { assertAuthed } from '@/lib/auth-guard'
 import { LIMIT, cleanReviewGrades, cleanStr, assertKey, safeToDate, sanitizeSentence, sanitizeVocab } from './validate'
 import { gradeSrs } from '@/lib/srs'
 import { todayBangkok } from '@/lib/article'
-import { hasNormalizedWord } from '@/lib/data'
+import { searchNorm } from '@/lib/utils'
 import { LANGUAGES } from '@/lib/languages'
 import type { LangData, SrsState, Sentence, Vocab } from '@/lib/types'
 
@@ -50,6 +52,7 @@ function vocabToRow(lang: string, v: Vocab) {
     lang,
     id: v.id,
     word: v.word,
+    wordNorm: searchNorm(v.word),
     reading: v.reading || null,
     pos: v.pos,
     thai: v.thai,
@@ -64,16 +67,7 @@ function vocabToRow(lang: string, v: Vocab) {
   }
 }
 
-// SrsState (string datetime) → คอลัมน์แบนของ DB (Date/null) — แนบเฉพาะตอน INSERT (ใช้กับ import/กู้ข้อมูล)
-function srsToRow(srs: SrsState | undefined) {
-  return {
-    srsIntervalDays: srs?.intervalDays ?? null,
-    srsEase: srs?.ease ?? null,
-    srsDueAt: srs ? new Date(srs.dueAt) : null,
-    srsLapses: srs?.lapses ?? null,
-    srsLastReviewedAt: srs ? new Date(srs.lastReviewedAt) : null,
-  }
-}
+// SrsState (string datetime) → คอลัมน์แบนของ DB — อยู่ที่ ./srs-rows (ใช้ร่วมกับ queries)
 
 // ---- sentence CRUD ----
 // internal: upsert ไม่ revalidate (ใช้ใน importCorpus ที่เขียนหลายรายการ → revalidate ครั้งเดียวตอนท้าย)
@@ -136,6 +130,7 @@ async function _upsertVocab(lang: string, v: Vocab) {
     target: [vocab.lang, vocab.id],
     set: {
       word: sql`excluded.word`,
+      wordNorm: sql`excluded.word_norm`,
       reading: sql`excluded.reading`,
       pos: sql`excluded.pos`,
       thai: sql`excluded.thai`,
@@ -227,14 +222,19 @@ export async function loadLangCorpus(lang: string): Promise<LangData> {
 
 // ---- guard ซ้ำให้หน้า article (read) ----
 // หน้า article ไม่ได้ถือคลังทั้งก้อนเหมือนหน้าหลัก (useGuardedSaves) → ถามคำถามเดียว "คำนี้มีในคลังแล้วหรือยัง"
-// ดึงเฉพาะคอลัมน์ id+word แล้วเทียบ normalized ฝั่ง JS (searchNorm ทำใน SQL ไม่ได้) — ไม่ใช่ action เขียน จึงไม่ revalidate
+// จับคู่ใน SQL ตรงๆ ด้วยคอลัมน์ word_norm (searchNorm คำนวณตอนเขียน — แถวเก่าก่อน migration ยัง NULL
+// → จับไม่เจอจนกว่าจะ backfill: npm run db:backfill-norm) — ไม่ใช่ action เขียน จึงไม่ revalidate
 export async function vocabWordExists(lang: string, word: string): Promise<boolean> {
   await assertAuthed()
   const lc = langOrThrow(lang)
   const w = cleanStr(word, LIMIT.word).trim()
   if (!w) return false
-  const rows = await getDb().select({ id: vocab.id, word: vocab.word }).from(vocab).where(eq(vocab.lang, lc))
-  return hasNormalizedWord(w, rows)
+  const rows = await getDb()
+    .select({ id: vocab.id })
+    .from(vocab)
+    .where(and(eq(vocab.lang, lc), eq(vocab.wordNorm, searchNorm(w))))
+    .limit(1)
+  return rows.length > 0
 }
 
 // ---- ส่งออก/นำเข้าคลังทั้งหมด (Export/Import JSON) ----
@@ -321,25 +321,9 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
   vClean.forEach((x) => langsSet.add(x.lang))
 
   // แทรกทีละ chunk ด้วย ON CONFLICT (lang,id) DO UPDATE — เจอของเดิมแก้เฉพาะเนื้อหา ไม่แตะ favorite/toReview/createdAt
-  // chunk ล้ม → ลองซ้ำทั้ง chunk หนึ่งครั้งก่อน (เน็ตสะดุดชั่วครู่พบบ่อยกว่าแถวเสียจริง — ไม่งั้นโดนนับเป็น
-  // skipped ทั้งที่ข้อมูลดี; ซ้ำปลอดภัยเพราะ statement ล้ม = rollback ทั้ง chunk และ ON CONFLICT ทำให้ insert ซ้ำ idempotent)
-  // แล้วค่อย bisect: แบ่งครึ่งลงไปจนเหลือแถวเดียว (ล้มสองรอบ = ข้อมูลแถวนั้นเสีย ตัดทิ้ง)
-  // เร็วกว่า per-item มากบน Neon HTTP: 1 แถวเสียใน chunk 200 ≈ 16 bulk statements แทน 200×2 round trips
+  // (ตัวทนแถวเสีย retry+bisect อยู่ที่ ./bisect — เร็วกว่า per-item มากบน Neon HTTP:
+  //  1 แถวเสียใน chunk 200 ≈ 16 bulk statements แทน 200×2 round trips)
   const db = getDb()
-  const bisectInsert = async <T,>(items: T[], bulk: (rows: T[]) => Promise<void>): Promise<number> => {
-    if (items.length === 0) return 0
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        await bulk(items)
-        return items.length
-      } catch {
-        /* ครั้งแรก = ลองซ้ำอีก / ครั้งที่สอง = ไป bisect หรือตัดทิ้งข้างล่าง */
-      }
-    }
-    if (items.length === 1) return 0 // แถวเดียวล้มสองรอบ → ข้อมูลแถวนี้เสีย ตัดทิ้ง
-    const mid = Math.floor(items.length / 2)
-    return (await bisectInsert(items.slice(0, mid), bulk)) + (await bisectInsert(items.slice(mid), bulk))
-  }
 
   const sBulk = async (slice: { lang: string; s: Sentence }[]) => {
     await db.insert(sentences).values(slice.map((x) => sentenceToRow(x.lang, x.s))).onConflictDoUpdate({
@@ -361,6 +345,7 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
       target: [vocab.lang, vocab.id],
       set: {
         word: sql`excluded.word`,
+        wordNorm: sql`excluded.word_norm`,
         reading: sql`excluded.reading`,
         pos: sql`excluded.pos`,
         thai: sql`excluded.thai`,
@@ -400,32 +385,24 @@ export async function applyReviewGrades(lang: string, grades: unknown): Promise<
   // โหลดสถานะ SRS ปัจจุบันของเฉพาะการ์ดที่ส่งมา — ตัวจัดตารางต้องรู้ interval/ease เดิมจึงคำนวณรอบถัดไปได้
   const sIds = clean.filter((g) => g.kind === 'sentence').map((g) => g.id)
   const vIds = clean.filter((g) => g.kind === 'vocab').map((g) => g.id)
+  type GradedRow = SrsFlatRow & { id: string }
   const [sRows, vRows] = await Promise.all([
     sIds.length
       ? db
           .select({ id: sentences.id, srsIntervalDays: sentences.srsIntervalDays, srsEase: sentences.srsEase, srsDueAt: sentences.srsDueAt, srsLapses: sentences.srsLapses, srsLastReviewedAt: sentences.srsLastReviewedAt })
           .from(sentences)
           .where(and(eq(sentences.lang, lc), inArray(sentences.id, sIds)))
-      : Promise.resolve([] as { id: string; srsIntervalDays: number | null; srsEase: number | null; srsDueAt: Date | null; srsLapses: number | null; srsLastReviewedAt: Date | null }[]),
+      : Promise.resolve([] as GradedRow[]),
     vIds.length
       ? db
           .select({ id: vocab.id, srsIntervalDays: vocab.srsIntervalDays, srsEase: vocab.srsEase, srsDueAt: vocab.srsDueAt, srsLapses: vocab.srsLapses, srsLastReviewedAt: vocab.srsLastReviewedAt })
           .from(vocab)
           .where(and(eq(vocab.lang, lc), inArray(vocab.id, vIds)))
-      : Promise.resolve([] as { id: string; srsIntervalDays: number | null; srsEase: number | null; srsDueAt: Date | null; srsLapses: number | null; srsLastReviewedAt: Date | null }[]),
+      : Promise.resolve([] as GradedRow[]),
   ])
 
-  // row แบน → SrsState | undefined (แถวที่ interval/dueAt เป็น null = การ์ดใหม่) — สูตรเดียวกับ queries.rowToSrs
-  const rowToState = (r: { srsIntervalDays: number | null; srsEase: number | null; srsDueAt: Date | null; srsLapses: number | null; srsLastReviewedAt: Date | null }): SrsState | undefined =>
-    r.srsIntervalDays === null || r.srsDueAt === null || r.srsLastReviewedAt === null
-      ? undefined
-      : {
-          intervalDays: r.srsIntervalDays,
-          ease: r.srsEase ?? 2.5,
-          dueAt: r.srsDueAt.toISOString(),
-          lapses: r.srsLapses ?? 0,
-          lastReviewedAt: r.srsLastReviewedAt.toISOString(),
-        }
+  // row แบน → SrsState | undefined (แถวที่ interval/dueAt เป็น null = การ์ดใหม่) — ตัวกลางเดียวกับ queries
+  const rowToState = srsFromRow
 
   const sPrev = new Map(sRows.map((r) => [r.id, rowToState(r)]))
   const vPrev = new Map(vRows.map((r) => [r.id, rowToState(r)]))

@@ -13,6 +13,7 @@ import { neon } from '@neondatabase/serverless'
 import { drizzle } from 'drizzle-orm/neon-http'
 import { sql } from 'drizzle-orm'
 import { sentences, vocab } from '../lib/db/schema'
+import { searchNorm } from '../lib/utils'
 import type { LangData } from '../lib/types'
 
 // path ของโฟลเดอร์ seed อิงตำแหน่งสคริปต์ (ไม่ใช่ cwd) — รันจากโฟลเดอร์ไหนก็เจอ
@@ -101,6 +102,7 @@ async function main() {
         lang,
         id: String(v.id),
         word: v.word,
+        wordNorm: searchNorm(v.word),
         reading: v.reading ?? null,
         pos: v.pos,
         thai: v.thai,
@@ -124,7 +126,7 @@ async function main() {
   console.log(`ล้างตารางเดิม...`)
   await db.execute(sql`TRUNCATE sentences, vocab`)
 
-  // insert เป็น chunk — 11 คอลัมน์/แถว ขอบ Postgres 65,535 params ต่อ statement
+  // insert เป็น chunk — ประโยค 11 / คำศัพท์ 13 คอลัมน์/แถว ขอบ Postgres 65,535 params ต่อ statement
   // (11 ภาษา × 500+500 = 5,500 แถว/ตาราง ≈ 60,500 params เกาะเพดานพอดี → แบ่ง chunk ตามแบบ IMPORT_CHUNK ใน lib/db/actions.ts)
   const SEED_CHUNK = 500
   console.log(`insert sentences ${sRows.length} แถว...`)

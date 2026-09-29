@@ -7,7 +7,8 @@
 import { LANGUAGES, LANG_BY_CODE } from '@/lib/languages'
 import { assertAuthed } from '@/lib/auth-guard'
 import { checkGeminiBudget } from '@/lib/gemini-rate-limit'
-import { callGemini, clamp } from '@/lib/gemini-client'
+import { callGemini } from '@/lib/gemini-client'
+import { clamp } from '@/lib/utils'
 import { getT } from '@/lib/i18n/server'
 import type { TFunction } from '@/lib/i18n'
 

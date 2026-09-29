@@ -66,12 +66,8 @@ export function isDuplicateVocab(item: Vocab, corpus: Vocab[]): boolean {
   return corpus.some((v) => v.id !== item.id && searchNorm(v.word) === key)
 }
 
-// มี "word" นี้ (normalized) อยู่แล้วหรือไม่ — ทำงานกับรายการ {id, word} เท่านั้น
-// ใช้ตอนอยากรู้แค่ "ซ้ำไหม" โดยไม่มี Vocab เต็มในมือ (หน้า article ถาม action แบบเฉพาะคอลัมน์)
-export function hasNormalizedWord(word: string, existing: { id: string; word: string }[], excludeId = ""): boolean {
-  const key = searchNorm(word)
-  return existing.some((v) => v.id !== excludeId && searchNorm(v.word) === key)
-}
+// กันซ้ำตอนเขียน DB ฝั่ง server (หน้า article ไม่ถือคลังทั้งก้อน) ใช้คอลัมน์ word_norm ในตาราง vocab
+// แทนการเทียบใน JS — ดู vocabWordExists ใน lib/db/actions.ts
 
 // ---- รูปร่างไฟล์ seed/นำเข้า (seed หลัก scripts/data/<lang>.json หนึ่งไฟล์ต่อภาษา ดูแลด้วยมือ; scripts/csv-to-json.ts ใช้แปลง CSV เป็นไฟล์นำเข้าเท่านั้น) ----
 

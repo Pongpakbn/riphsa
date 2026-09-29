@@ -6,23 +6,10 @@ import 'server-only'
 import { and, desc, eq } from 'drizzle-orm'
 import { getDb } from './index'
 import { articles, reviewLog, sentences, vocab } from './schema'
-import { EASE_START } from '@/lib/srs'
+import { srsFromRow } from './srs-rows'
 import { clampLevel } from '@/lib/level'
 import type { ReviewLogEntry } from '@/lib/streak'
-import type { Article, LangData, Sentence, SrsState, Vocab } from '@/lib/types'
-
-// คอลัมน์ SRS 5 ตัว (แบน) → SrsState object เดียว — แถวที่ยังไม่เคยให้คะแนน srs_interval_days เป็น null
-// ค่าอื่นที่หลุดเป็น null ทั้งที่ interval มีค่า (ย้าย DB มาครึ่งทาง ฯลฯ) → เติม default ตามตัวจัดตาราง ดีกว่าทิ้งทั้งสถานะ
-function rowToSrs(r: { srsIntervalDays: number | null; srsEase: number | null; srsDueAt: Date | null; srsLapses: number | null; srsLastReviewedAt: Date | null }): SrsState | undefined {
-  if (r.srsIntervalDays === null || r.srsDueAt === null || r.srsLastReviewedAt === null) return undefined
-  return {
-    intervalDays: r.srsIntervalDays,
-    ease: r.srsEase ?? EASE_START,
-    dueAt: r.srsDueAt.toISOString(),
-    lapses: r.srsLapses ?? 0,
-    lastReviewedAt: r.srsLastReviewedAt.toISOString(),
-  }
-}
+import type { Article, LangData, Sentence, Vocab } from '@/lib/types'
 
 // แปลง row ของ sentences → Sentence (createdAt ใน DB เป็น Date → แปลงเป็น ISO string ตาม type)
 function rowToSentence(r: typeof sentences.$inferSelect): Sentence {
@@ -38,7 +25,7 @@ function rowToSentence(r: typeof sentences.$inferSelect): Sentence {
     toReview: r.toReview,
     createdAt: r.createdAt.toISOString(),
     level: clampLevel(r.level),
-    srs: rowToSrs(r),
+    srs: srsFromRow(r),
   }
 }
 
@@ -56,7 +43,7 @@ function rowToVocab(r: typeof vocab.$inferSelect): Vocab {
     toReview: r.toReview,
     createdAt: r.createdAt.toISOString(),
     level: clampLevel(r.level),
-    srs: rowToSrs(r),
+    srs: srsFromRow(r),
   }
 }
 
@@ -79,10 +66,8 @@ async function queryAllCorpus(): Promise<Record<string, LangData>> {
 }
 
 // ใช้กับ exportAllCorpus — กัน "DB ล่มแต่ได้ไฟล์เปล่า + toast บอกสำเร็จ"
+// (ยังไม่ได้ตั้ง DATABASE_URL → getDb() โยน error เอง — ตัวเดียวที่แตะ env ตาม ARCHITECTURE_RULES ข้อ 4)
 export async function getAllCorpusStrict(): Promise<Record<string, LangData>> {
-  if (!process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL ยังไม่ได้ตั้ง — ดู .env.example')
-  }
   return queryAllCorpus()
 }
 
@@ -105,9 +90,6 @@ async function queryLangCorpus(lang: string): Promise<LangData> {
 // แบบเข้ม: ไม่กลืน error — ให้ผู้เรียกแยก "คลังว่าง" ออกจาก "โหลดไม่สำเร็จ"
 // (ใช้กับ loadLangCorpus action และ seed หน้าแรก เพื่อโชว์ปุ่ม "ลองใหม่" แทน empty state หลอน ๆ)
 export async function getLangCorpusStrict(lang: string): Promise<LangData> {
-  if (!process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL ยังไม่ได้ตั้ง — ดู .env.example')
-  }
   return queryLangCorpus(lang)
 }
 
@@ -132,9 +114,6 @@ function rowToArticle(r: typeof articles.$inferSelect): Article {
 
 // บทความของวัน (ค้นด้วย PK) — null = ยังไม่มีของวันนี้ (คนละความหมายกับ DB ล่ม ซึ่งจะ throw)
 export async function getArticleStrict(lang: string, id: string): Promise<Article | null> {
-  if (!process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL ยังไม่ได้ตั้ง — ดู .env.example')
-  }
   const db = getDb()
   const rows = await db
     .select()
@@ -149,9 +128,6 @@ export async function getRecentArticleMetaStrict(
   lang: string,
   limit = 14,
 ): Promise<{ title: string; topic: string; date: string }[]> {
-  if (!process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL ยังไม่ได้ตั้ง — ดู .env.example')
-  }
   const db = getDb()
   const rows = await db
     .select({ title: articles.title, topic: articles.topic, date: articles.date })
@@ -165,9 +141,6 @@ export async function getRecentArticleMetaStrict(
 // ประวัติทบทวนรายวันทุกภาษา — สำหรับ streak + เป้าประจำวันใน done-screen (ดู lib/streak.ts)
 // โตช้ามาก (ภาษาละ 1 แถว/วัน) จึงดึงทั้งหมดได้ไม่ต้อง limit
 export async function getReviewLogStrict(): Promise<ReviewLogEntry[]> {
-  if (!process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL ยังไม่ได้ตั้ง — ดู .env.example')
-  }
   const db = getDb()
   return db.select({ date: reviewLog.date, reviewCount: reviewLog.reviewCount }).from(reviewLog)
 }

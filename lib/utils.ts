@@ -35,3 +35,10 @@ export function searchNorm(input: string): string {
     .replace(/\s+/g, ' ')
     .trim()
 }
+
+// coerce เป็น string + clamp ความยาว (กันค่าผิด type / ยาวเกินจริง)
+// อยู่ไฟล์กลาง (ไม่ใช่ lib/gemini-client) เพื่อไม่ให้ client component ที่แค่ต้องการ clamp
+// ถูกลากเอา callGemini/endpoint เข้า client bundle ไปด้วย
+export function clamp(v: unknown, max: number): string {
+  return String(v ?? '').slice(0, max)
+}
