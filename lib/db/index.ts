@@ -9,8 +9,8 @@ import * as schema from './schema'
 
 type DB = ReturnType<typeof drizzle>
 
-// สร้าง client แบบ lazy — ไม่ throw ตอน module load เพื่อให้ build/prerender ที่ไม่มี DATABASE_URL
-// ยังทำงานได้ (getSeedCorpus จะ catch error นี้แล้วคืน {} → graceful degrade)
+// สร้าง client แบบ lazy — ไม่ throw ตอน module load เพื่อให้ build/prerender ที่ไม่มี DATABASE_URL ยังผ่านได้
+// (error โยนตอน getDb() ถูกเรียกจริง — queries.ts ปล่อยต่อให้ caller ตัดสินใจโชว์ error state เอง)
 let _db: DB | null = null
 
 export function getDb(): DB {

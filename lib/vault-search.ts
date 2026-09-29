@@ -51,7 +51,10 @@ export function hasQMatch(data: LangData, index: SearchIndex, q: string): boolea
 // hasMatch = ผลค้นปกติเจออย่างน้อยหนึ่งรายการในคลังใดคลังหนึ่ง (เจอแล้วไม่ต้องเสนอคำแก้)
 // q ต้องผ่าน searchNorm แล้วเช่นกัน
 export function suggestTypos(q: string, corpus: LangData, hasMatch: boolean): string[] {
-  if (q.length < 3 || hasMatch) return []
+  // q ยาวระดับย่อหน้า (วาง verse/ข้อความยาวเข้าช่องค้นหา) → "did you mean" ไม่มีความหมาย
+  // และ editDistance(q, tok) ต่อ token ทั้งคลังเปลือง DP ฟรี — d ≥ ความต่างความยาว > maxD เสมอ ผลจะว่างอยู่ดี
+  // 60 = เพดานความยาวที่มนุษย์พิมพ์ผิดระดับคำ/วลี — ยาวกว่านี้ไม่ใช่ typo
+  if (q.length < 3 || q.length > 60 || hasMatch) return []
   const maxD = Math.max(1, Math.floor(q.length / 3))
   const cands: { text: string; d: number }[] = []
   const scan = (primary: string) => {

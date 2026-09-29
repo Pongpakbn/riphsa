@@ -117,4 +117,10 @@ describe('suggestTypos', () => {
     }
     expect(suggestTypos('สวัสดีคับ', thai, false)).toEqual(['สวัสดี'])
   })
+
+  it('คำค้นยาวระดับย่อหน้า (>60) → ไม่เสนอ (did-you-mean ไม่มีความหมาย + เลี่ยง DP ฟรีทั้งคลัง)', () => {
+    const longQ = searchNorm('hello world this is a long pasted lyric verse line one more time '.repeat(3))
+    expect(longQ.length).toBeGreaterThan(60)
+    expect(suggestTypos(longQ, corpus, false)).toEqual([])
+  })
 })
