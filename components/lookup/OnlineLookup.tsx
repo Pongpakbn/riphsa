@@ -223,7 +223,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
 
   // การ์ดประโยคตัวอย่าง (ใช้ร่วมทั้งของคำแปลหลักและความหมายอื่น)
   const exampleCard = (sIdx: number, eIdx: number, ex: { text: string; reading: string; thai: string }) => (
-    <div className="rounded-lg border border-border/40 p-2.5 bg-background/50">
+    <div className="rounded-lg border border-foreground/25 dark:border-white/15 p-2.5 bg-background/50">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-foreground wrap-break-word">{ex.text}</p>

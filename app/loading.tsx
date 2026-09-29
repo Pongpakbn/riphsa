@@ -22,14 +22,14 @@ export default function Loading() {
           {/* กริดการ์ด skeleton */}
           <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3">
             {Array.from({ length: 6 }, (_, i) => (
-              <div key={i} className="animate-pulse h-40 rounded-2xl bg-muted border border-border/40" />
+              <div key={i} className="animate-pulse h-40 rounded-2xl bg-muted border border-foreground/25 dark:border-white/15" />
             ))}
           </div>
           {/* aside skeleton */}
           <div className="flex flex-col gap-4 order-2 lg:order-0">
-            <div className="animate-pulse h-12 rounded-md bg-muted border border-border/40" />
-            <div className="animate-pulse h-44 rounded-md bg-muted border border-border/40" />
-            <div className="animate-pulse h-9 rounded-md bg-muted border border-border/40" />
+            <div className="animate-pulse h-12 rounded-md bg-muted border border-foreground/25 dark:border-white/15" />
+            <div className="animate-pulse h-44 rounded-md bg-muted border border-foreground/25 dark:border-white/15" />
+            <div className="animate-pulse h-9 rounded-md bg-muted border border-foreground/25 dark:border-white/15" />
           </div>
         </div>
       </main>

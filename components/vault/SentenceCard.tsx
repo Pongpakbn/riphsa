@@ -50,7 +50,8 @@ export default function SentenceCard({ item, tts, register, onSpeak, onEdit, onD
   // [--card-spacing:3] ลด py ของ Card เหลือ 12px ให้เท่า p-3 ของ CardContent —
   // ไม่งั้น padding บน/ล่างเป็น 24+12=36px ขณะที่ซ้าย/ขวามีแค่ 12px (การ์ดอ้วนล่าง)
   return (
-    <Card className="rounded-xl border border-border/70 bg-card transition-colors hover:border-foreground/25 h-full [--card-spacing:--spacing(3)]">
+    // border สืบทอดจาก Card (หมึก 25%) — hover ไล่ขึ้น /40 ให้รู้ว่าการ์ดนี้โดนชี้
+    <Card className="rounded-xl bg-card transition-colors hover:border-foreground/40 dark:hover:border-white/25 h-full [--card-spacing:--spacing(3)]">
       <CardContent className="p-3 flex flex-col gap-2.5">
         {/* แถบไอคอนบนสุด — ปุ่มทุกอันอยู่บรรทัดเดียวชิดขวา: กลุ่มซ้าย = สถานะของการ์ด
             (ดาวโปรด amber · คั่นหน้าสี accent ของภาษา) คั่นด้วยเส้นบาง กลุ่มขวา = action ต่อข้อความ

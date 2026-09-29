@@ -12,7 +12,9 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-2xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(6)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        // ขอบหมึก 25% — เดิม ring-foreground/10: การ์ดขาว (L1.0) บนกระดาษ (L0.985) แทบไม่มีเขต
+        // พอไล่การ์ดบนพื้นกริดเลยหายทั้งหน้า; ใช้ border แทน ring เพื่อให้ hover ต่อยอดด้วย border-color ได้
+        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-2xl border border-foreground/25 dark:border-white/15 bg-card py-(--card-spacing) text-sm text-card-foreground [--card-spacing:--spacing(6)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
         className
       )}
       {...props}

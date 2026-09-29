@@ -63,8 +63,11 @@
   --accent: oklch(0.93 0.012 82);
   --accent-foreground: oklch(0.32 0.014 70);
   --destructive: oklch(0.55 0.20 25);
-  --border: oklch(0.90 0.006 80);
-  --input: oklch(0.90 0.006 80);
+  /* เส้น hairline ที่ "มองเห็นได้" บนกระดาษ — เดิม 0.90 กับพื้น 0.985 ต่างกันแค่ ~1.1:1 (แทบไม่เห็น)
+     ทุกเส้น default ของแอปไหลมาจาก token นี้ (base layer: * { border-border }) จึงคุมที่ต้นทางจุดเดียว
+     คอนโทรล/empty state ที่ต้องเด่นกว่า hairline ใช้ class หมึก 25% (border-foreground/25) ทับอีกชั้น */
+  --border: oklch(0.85 0.01 78);
+  --input: oklch(0.85 0.01 78);
   --ring: oklch(0.45 0.016 70);
   --translation: oklch(0.45 0.055 50); /* หมึกสีน้ำตาลอุ่น (sepia) สำหรับคำแปลไทย */
   --radius: 0.625rem;

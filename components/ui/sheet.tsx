@@ -38,7 +38,7 @@ function SheetContent({
         className={cn(
           // มือถือ: bottom sheet เต็มความกว้าง โค้งบน สูงสุด 85% จอ
           // (slide-in-from-bottom ไม่ใส่ค่า = 100% — พอดีขอบล่างจอ ไม่ต้องใช้ arbitrary value)
-          "fixed inset-x-0 bottom-0 z-50 grid max-h-[85dvh] gap-4 overflow-y-auto rounded-t-2xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/5 duration-100 outline-none",
+          "fixed inset-x-0 bottom-0 z-50 grid max-h-[85dvh] gap-4 overflow-y-auto rounded-t-2xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/25 dark:ring-white/15 duration-100 outline-none",
           "data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom",
           // lg: drawer ออกจากขวา กว้าง 24rem โค้งซ้าย สูงเต็มจอ
           // (เคลียร์ translate แกน y ด้วยค่า 0 ก่อน ไม่งั้น slide ของ bottom ติดมาด้วยกลายเป็นเฉียง)

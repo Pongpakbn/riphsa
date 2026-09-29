@@ -405,8 +405,8 @@ export default function ArticleReader({ lang }: { lang: string }) {
               ))}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <div className="h-24 rounded-xl border border-border/40 bg-muted animate-pulse" />
-              <div className="h-24 rounded-xl border border-border/40 bg-muted animate-pulse" />
+              <div className="h-24 rounded-xl border border-foreground/25 dark:border-white/15 bg-muted animate-pulse" />
+              <div className="h-24 rounded-xl border border-foreground/25 dark:border-white/15 bg-muted animate-pulse" />
             </div>
             <p className="mt-4 text-sm text-muted-foreground flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin" /> {t("article.generating")}
@@ -493,7 +493,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
 
             {/* คำศัพท์น่ารู้ของเรื่อง — มาพร้อมบทความ ดู/ฟัง/บันทึกได้เลยโดยไม่ใช้ quota */}
             {article.keyVocab.length > 0 && (
-              <section className="flex flex-col gap-2 pt-2 border-t border-border/40">
+              <section className="flex flex-col gap-2 pt-2 border-t border-foreground/25 dark:border-white/15">
                 <h3 className="text-xs font-semibold text-muted-foreground pt-2">{t("article.keyVocabTitle", { n: article.keyVocab.length })}</h3>
                 {article.keyVocab.map((v, i) => (
                   <div key={i} className="rounded-xl border border-foreground/25 dark:border-white/15 bg-muted/20 p-3">

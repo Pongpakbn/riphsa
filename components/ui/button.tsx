@@ -10,9 +10,9 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
         // ขอบหมึก 25% + เงาบาง — พื้นขาวลอยบนกระดาษไม่ช่วยสร้างขอบเขต (bg L1.0 vs 0.985) เส้นต้องทำหน้าที่แทน
-        // (เดิม border-border L0.90 บนกระดาษ L0.985 ≈ 1.1:1 — มองแทบไม่เห็น, dark คงขอบเดิมไว้)
+        // (เดิม border-border L0.90 บนกระดาษ L0.985 ≈ 1.1:1 — มองแทบไม่เห็น; dark ใช้ขาว 15% ให้ตรงชุด dark อื่นของแอป)
         outline:
-          "border-foreground/25 bg-card shadow-xs dark:border-border dark:bg-input/30 dark:shadow-none hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-input/50",
+          "border-foreground/25 bg-card shadow-xs dark:border-white/15 dark:bg-input/30 dark:shadow-none hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:

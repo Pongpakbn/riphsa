@@ -44,7 +44,7 @@ export default function ScratchpadSheet({ open, onOpenChange, value, onChange, o
         <Textarea
           autoFocus
           placeholder={t("scratchpad.placeholder")}
-          className="resize-none min-h-28 lg:min-h-36 bg-background border-border/40 focus-visible:ring-1 text-sm rounded-xl p-3 leading-relaxed"
+          className="resize-none min-h-28 lg:min-h-36 bg-background focus-visible:ring-1 text-sm rounded-xl p-3 leading-relaxed"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
