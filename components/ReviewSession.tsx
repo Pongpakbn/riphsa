@@ -391,7 +391,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                     aria-pressed={active}
                     className={cn(
                       "flex flex-col items-center gap-1 rounded-xl border p-3 transition-colors",
-                      active ? "border-(--lang-accent-ink)/50 bg-(--lang-accent)/10" : "border-border/60 bg-muted/30 hover:bg-muted/60",
+                      active ? "border-(--lang-accent-ink)/50 bg-(--lang-accent)/10" : "border-foreground/25 dark:border-white/15 bg-muted/30 hover:bg-muted/60",
                     )}
                   >
                     <Icon className={cn("h-4 w-4", active ? "text-(--lang-accent-ink)" : "text-muted-foreground")} />
@@ -415,7 +415,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                 aria-pressed={mode === "flip"}
                 className={cn(
                   "flex flex-col items-center gap-1 rounded-xl border p-3 transition-colors",
-                  mode === "flip" ? "border-(--lang-accent-ink)/50 bg-(--lang-accent)/10" : "border-border/60 bg-muted/30 hover:bg-muted/60",
+                  mode === "flip" ? "border-(--lang-accent-ink)/50 bg-(--lang-accent)/10" : "border-foreground/25 dark:border-white/15 bg-muted/30 hover:bg-muted/60",
                 )}
               >
                 <Eye className={cn("h-4 w-4", mode === "flip" ? "text-(--lang-accent-ink)" : "text-muted-foreground")} />
@@ -427,7 +427,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                 aria-pressed={mode === "typing"}
                 className={cn(
                   "flex flex-col items-center gap-1 rounded-xl border p-3 transition-colors",
-                  mode === "typing" ? "border-(--lang-accent-ink)/50 bg-(--lang-accent)/10" : "border-border/60 bg-muted/30 hover:bg-muted/60",
+                  mode === "typing" ? "border-(--lang-accent-ink)/50 bg-(--lang-accent)/10" : "border-foreground/25 dark:border-white/15 bg-muted/30 hover:bg-muted/60",
                 )}
               >
                 <Keyboard className={cn("h-4 w-4", mode === "typing" ? "text-(--lang-accent-ink)" : "text-muted-foreground")} />
@@ -441,7 +441,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
               aria-pressed={listening}
               className={cn(
                 "flex items-center gap-2 rounded-xl border p-3 text-left transition-colors",
-                listening ? "border-(--lang-accent-ink)/50 bg-(--lang-accent)/10" : "border-border/60 bg-muted/30 hover:bg-muted/60",
+                listening ? "border-(--lang-accent-ink)/50 bg-(--lang-accent)/10" : "border-foreground/25 dark:border-white/15 bg-muted/30 hover:bg-muted/60",
               )}
             >
               <Headphones className={cn("h-4 w-4 shrink-0", listening ? "text-(--lang-accent-ink)" : "text-muted-foreground")} />
@@ -459,7 +459,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                   aria-pressed={levelFilter === null}
                   className={cn(
                     "h-8 flex-1 rounded-lg border text-xs font-medium transition-colors",
-                    levelFilter === null ? "border-(--lang-accent-ink)/50 bg-(--lang-accent)/10 text-foreground" : "border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/60",
+                    levelFilter === null ? "border-(--lang-accent-ink)/50 bg-(--lang-accent)/10 text-foreground" : "border-foreground/25 dark:border-white/15 bg-muted/30 text-muted-foreground hover:bg-muted/60",
                   )}
                 >
                   {t("filters.levelAll")}
@@ -473,7 +473,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                     title={t("filters.levelN", { n })}
                     className={cn(
                       "h-8 flex-1 rounded-lg border text-xs font-semibold tabular-nums transition-colors",
-                      levelFilter === n ? "border-(--lang-accent-ink)/50 bg-(--lang-accent)/10 text-foreground" : "border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/60",
+                      levelFilter === n ? "border-(--lang-accent-ink)/50 bg-(--lang-accent)/10 text-foreground" : "border-foreground/25 dark:border-white/15 bg-muted/30 text-muted-foreground hover:bg-muted/60",
                     )}
                   >
                     {n}
@@ -483,11 +483,11 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
             )}
 
             <div className="grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-xl border border-border/60 p-3">
+              <div className="rounded-xl border border-foreground/25 dark:border-white/15 p-3">
                 <p className="font-display text-3xl font-semibold tabular-nums">{fSentences.length}</p>
                 <p className="text-xs text-muted-foreground">{t("review.statSentences")}</p>
               </div>
-              <div className="rounded-xl border border-border/60 p-3">
+              <div className="rounded-xl border border-foreground/25 dark:border-white/15 p-3">
                 <p className="font-display text-3xl font-semibold tabular-nums">{fVocab.length}</p>
                 <p className="text-xs text-muted-foreground">{t("review.statVocab")}</p>
               </div>
@@ -525,7 +525,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
             {/* การ์ด — flex-1 ให้กินพื้นที่เหลือของจอ และตัวใหญ่ขึ้นให้อ่านสบาย
                 โหมดฟัง: คำใบ้คือเสียง (เล่นอัตโนมัติตอนเข้าการ์ด — effect ด้านบน) แทนคำแปล
                 โหมดพิมพ์: แผงพิมพ์+ตรวจ (ReviewTypingPanel) แทนการเฉลยแบบอ่านผ่าน */}
-            <div className="rounded-2xl border border-border/60 bg-muted/30 p-5 sm:p-8 min-h-44 flex flex-1 flex-col items-center justify-center text-center gap-2 sm:gap-3">
+            <div className="rounded-2xl border border-foreground/25 dark:border-white/15 bg-muted/30 p-5 sm:p-8 min-h-44 flex flex-1 flex-col items-center justify-center text-center gap-2 sm:gap-3">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {card.type === "sentence" ? t("review.cardTypeSentence") : t("review.cardTypeVocab")}
               </span>
@@ -596,7 +596,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
 
             {/* ผลฝึกพูดของการ์ดนี้ — รับจาก SpeakButton ผ่าน context วาด inline (ไม่มีปัญหาล้นขอบ) */}
             {mode === "flip" && speakResult && speakMeta && (
-              <div className="rounded-xl border border-border/60 bg-muted/30 p-3 text-center">
+              <div className="rounded-xl border border-foreground/25 dark:border-white/15 bg-muted/30 p-3 text-center">
                 <span className={cn("inline-block text-xs font-semibold px-2 py-0.5 rounded-md", speakMeta.className)}>
                   {speakMeta.text} ({speakResult.score}%)
                 </span>

@@ -57,7 +57,7 @@ export default function ReviewTypingPanel({ target, reading, checked, onCheck }:
         aria-label={t("review.typePrompt")}
         className={cn(
           "w-full rounded-xl border bg-card px-3 py-2.5 text-base text-center outline-none transition-colors",
-          "border-border/60 focus-visible:border-(--lang-accent-ink)/50 focus-visible:ring-2 focus-visible:ring-(--lang-accent)/25",
+          "border-foreground/25 dark:border-white/15 focus-visible:border-(--lang-accent-ink)/50 focus-visible:ring-2 focus-visible:ring-(--lang-accent)/25",
           checked && "opacity-70",
         )}
       />
@@ -68,7 +68,7 @@ export default function ReviewTypingPanel({ target, reading, checked, onCheck }:
         </Button>
       ) : (
         result && meta && (
-          <div className="flex flex-col gap-1.5 rounded-xl border border-border/60 bg-background/60 p-3 text-center">
+          <div className="flex flex-col gap-1.5 rounded-xl border border-foreground/25 dark:border-white/15 bg-background/60 p-3 text-center">
             <span className={cn("inline-block self-center text-xs font-semibold px-2 py-0.5 rounded-md", meta.className)}>
               {meta.text} ({result.score}%)
             </span>

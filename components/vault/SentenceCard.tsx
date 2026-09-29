@@ -157,7 +157,7 @@ export default function SentenceCard({ item, tts, register, onSpeak, onEdit, onD
               (โทนกลางเท่านั้น — amber สงวนไว้ให้โปรด, accent ของภาษาสงวนไว้ให้คั่นทบทวน;
               คง canonical register เพราะโน้ตอาจอธิบายเรื่อง ครับ/ค่ะ เอง) */}
           {item.note && (
-            <div className="mt-2 flex items-start gap-2 rounded-r-lg border-l-2 border-border bg-muted/40 py-2 pr-3 pl-2.5 dark:bg-muted/60">
+            <div className="mt-2 flex items-start gap-2 rounded-r-lg border-l-2 border-foreground/25 dark:border-white/15 bg-muted/40 py-2 pr-3 pl-2.5 dark:bg-muted/60">
               <MessageSquare aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <p className="min-w-0 text-[13px] leading-relaxed text-muted-foreground wrap-anywhere md:text-sm">{item.note}</p>
             </div>

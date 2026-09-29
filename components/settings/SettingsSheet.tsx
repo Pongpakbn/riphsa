@@ -133,7 +133,7 @@ export default function SettingsSheet({ open, onOpenChange, onManageData, onLogo
 
         {/* ท้ายแผง: จัดการข้อมูล + ออกจากระบบ — แยกจากกลุ่มการตั้งค่าด้วยเส้นคั่น
             (logout เป็น destructive จึงคนละสี และ desktop ติดล่างสุดห่างพอไม่กดพลาด) */}
-        <div className="mt-auto flex flex-col gap-2 border-t border-border/60 pt-4">
+        <div className="mt-auto flex flex-col gap-2 border-t border-foreground/25 dark:border-white/15 pt-4">
           <Button type="button" variant="outline" className="justify-start rounded-xl" onClick={onManageData}>
             <Database className="h-4 w-4" /> {t("manageData.title")}
           </Button>

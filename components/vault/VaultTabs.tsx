@@ -28,7 +28,7 @@ export default function VaultTabs({ activeList, viewMode, sentences, vocab, onPi
   ]
 
   return (
-    <div className={cn("inline-flex rounded-full border border-border/60 p-1 bg-card", className)}>
+    <div className={cn("inline-flex rounded-full border border-foreground/25 dark:border-white/15 p-1 bg-card", className)}>
       {tabs.map((tab) => {
         const active = viewMode === "list" && activeList === tab.id
         return (

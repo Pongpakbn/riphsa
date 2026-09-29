@@ -64,7 +64,7 @@ export default function VaultListState({
 
   if (state === "loading") {
     return (
-      <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
+      <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/25 dark:border-white/15 bg-card/60 col-span-full">
         <p className="text-sm text-muted-foreground animate-pulse">
           {scope === "all"
             ? t("vault.loadingAll", { lang: langLabel })
@@ -76,7 +76,7 @@ export default function VaultListState({
 
   if (state === "empty-corpus") {
     return (
-      <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full">
+      <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/25 dark:border-white/15 bg-card/60 col-span-full">
         <p className="text-sm text-muted-foreground">
           {(scope === "all" ? t("vault.emptyAll") : t("vault.emptyList", { kind: noun ?? "" }))}{" "}
           {langCc && <Flag cc={langCc} className="mx-0.5" />} {langLabel}
@@ -109,7 +109,7 @@ export default function VaultListState({
 
   // no-match: ค้นแล้วไม่ตรง → เสนอคำใกล้เคียง (ทนพิมพ์ผิด) + แนะนำหาคำแปล (dialog prefill คำเดิมแล้วแปลทันที)
   return (
-    <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/15 col-span-full space-y-4">
+    <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/25 dark:border-white/15 bg-card/60 col-span-full space-y-4">
       <p className="text-sm text-muted-foreground text-center">
         {t("vault.noMatch", { kind: noun ?? "", query: query ?? "" })}
       </p>
@@ -121,7 +121,7 @@ export default function VaultListState({
               key={s}
               type="button"
               onClick={() => onPickSuggestion?.(s)}
-              className="text-xs font-medium px-2 py-0.5 rounded-full border border-border/60 bg-card hover:bg-muted text-foreground transition-colors"
+              className="text-xs font-medium px-2 py-0.5 rounded-full border border-foreground/25 dark:border-white/15 bg-card hover:bg-muted text-foreground transition-colors"
             >
               {s}
             </button>

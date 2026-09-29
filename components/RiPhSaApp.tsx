@@ -457,7 +457,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             className="hidden lg:inline-flex h-8 rounded-full px-3 text-xs font-semibold gap-1.5 shrink-0"
           >
             <Plus className="h-3.5 w-3.5" /> {t('header.add')}
-            <kbd className="rounded border border-border/60 bg-muted px-1 font-mono text-[10px] leading-none text-muted-foreground">N</kbd>
+            <kbd className="rounded border border-foreground/25 dark:border-white/15 bg-muted px-1 font-mono text-[10px] leading-none text-muted-foreground">N</kbd>
           </Button>
           {/* ตัวเลือกภาษา — ย้ายมาแถวแท็บคลัง (ขวาสุด) เพราะภาษา = คลังที่กำลังดู อยู่ใกล้สิ่งที่มันควบคุม
               พร้อมกันนั้น header โล่งขึ้น (เหลือ search + ปุ่มใช้บ่อย) — trigger เปลี่ยนเป็นสไตล์พื้นสว่าง
@@ -539,7 +539,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                       onClick={c.clear}
                       title={t('filters.clearChipAria', { label: c.label })}
                       aria-label={t('filters.clearChipAria', { label: c.label })}
-                      className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-border/60 bg-muted/50 text-foreground/80 hover:border-foreground/30 hover:text-foreground transition-colors max-w-60"
+                      className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-foreground/25 dark:border-white/15 bg-muted/50 text-foreground/80 hover:border-foreground/40 dark:hover:border-white/25 hover:text-foreground transition-colors max-w-60"
                     >
                       {Icon && <Icon aria-hidden className="h-3 w-3 opacity-70 shrink-0" />}
                       <span className="truncate min-w-0">{c.label}</span>
@@ -655,7 +655,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           <VaultListState kind="sentences" scope="all" state="empty-corpus" langLabel={activeLang?.label ?? ''} langCc={activeLang?.cc} onAddFirst={openAddSentence} showCta={online} onFindTranslation={() => setLookupOpen(true)} />
         ) : settledQuery.trim() && shelvesData.sentences.length === 0 && shelvesData.vocab.length === 0 ? (
           // ค้นไม่ตรงเลยทุกชั้น (รอคำค้นนิ่งก่อนสลับ view — กันปุ่มโผล่ใต้นิ้วที่กำลังแตะ) → เหลือแค่การ์ดแนะนำหาคำแปล
-          <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/15 text-center space-y-4">
+          <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/25 dark:border-white/15 bg-card/60 text-center space-y-4">
             <p className="text-sm text-muted-foreground">
               {t('vault.shelvesNoMatch', { query: debouncedQuery, lang: activeLang?.label ?? '' })}
             </p>

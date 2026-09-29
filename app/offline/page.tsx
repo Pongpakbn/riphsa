@@ -14,7 +14,7 @@ export default async function OfflinePage() {
   const { t } = await getT()
   return (
     <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4">
-      <div className="text-center max-w-sm rounded-2xl border border-dashed border-foreground/20 px-6 py-10 space-y-2">
+      <div className="text-center max-w-sm rounded-2xl border border-dashed border-foreground/25 dark:border-white/15 bg-card/60 px-6 py-10 space-y-2">
         <p className="text-sm font-semibold">{t("offlinePage.title")}</p>
         <p className="text-xs text-muted-foreground leading-relaxed">
           {t("offlinePage.desc")}

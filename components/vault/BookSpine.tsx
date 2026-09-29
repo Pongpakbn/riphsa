@@ -43,7 +43,7 @@ export default function BookSpine({ item, index, onClick, onRemove }: BookSpineP
       }}
       style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
       className={cn(
-        "group relative flex h-44 sm:h-48 shrink-0 rounded-md overflow-hidden cursor-pointer transition-transform hover:-translate-y-1 hover:shadow-md border border-border/60 bg-card animate-rise",
+        "group relative flex h-44 sm:h-48 shrink-0 rounded-md overflow-hidden cursor-pointer transition-transform hover:-translate-y-1 hover:shadow-md border border-foreground/25 dark:border-white/15 bg-card animate-rise",
         // คีย์บอร์ด: กระเบื้องเป็นปุ่มเอง (role=button) → ต้องมี focus ring มิฉะนั้น tab ผ่านไปมองไม่เห็น
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
         item.kind === "sentence" ? "w-48 sm:w-56" : "w-32 sm:w-36",

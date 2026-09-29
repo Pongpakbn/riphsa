@@ -279,7 +279,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
           )}
 
           {/* คำแปลหลัก — เห็นทันทีว่า "พูดยังไง" แบบ translate */}
-          <div className="rounded-2xl border border-border/60 bg-muted/30 p-4">
+          <div className="rounded-2xl border border-foreground/25 dark:border-white/15 bg-muted/30 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 {hero.contextNote && (
@@ -340,7 +340,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
                   {otherSenses.map((sense, i) => {
                     const sIdx = i + 1
                     return (
-                      <div key={sIdx} className="rounded-xl border border-border/60 bg-muted/20 p-3">
+                      <div key={sIdx} className="rounded-xl border border-foreground/25 dark:border-white/15 bg-muted/20 p-3">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             {sense.contextNote && (

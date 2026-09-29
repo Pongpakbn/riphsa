@@ -43,7 +43,7 @@ export default function Pagination({ current, pageCount, onPageChange }: {
     else setDraft(String(current))
   }
 
-  const numBtn = "h-8 min-w-8 px-1 inline-flex items-center justify-center rounded-md border border-border/60 bg-card text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors tabular-nums"
+  const numBtn = "h-8 min-w-8 px-1 inline-flex items-center justify-center rounded-md border border-foreground/25 dark:border-white/15 bg-card text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors tabular-nums"
 
   return (
     // pr เว้นโซน FAB ล่างขวาบนจอ sm–md (หน้ายัง scroll ตามธรรมชาติ + FAB ยังแสดง)

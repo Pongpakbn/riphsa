@@ -31,7 +31,7 @@ function ToastRow({ item }: { item: ToastItem }) {
   const { t } = useI18n()
   return (
     <div
-      className="animate-rise pointer-events-auto flex w-full max-w-sm items-center gap-2.5 overflow-hidden rounded-xl border border-border bg-card px-3 py-2.5 shadow-md"
+      className="animate-rise pointer-events-auto flex w-full max-w-sm items-center gap-2.5 overflow-hidden rounded-xl border border-foreground/25 dark:border-white/15 bg-card px-3 py-2.5 shadow-md"
     >
       {/* แถบ accent ซ้าย — เหมือนสีสันปก/ที่คั่นหน้า */}
       <span

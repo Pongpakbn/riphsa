@@ -13,7 +13,7 @@ export default function SpeakResultPanel({ result, onDismiss, className }: {
   const { t } = useI18n()
   const meta = speakScoreMeta(result.score, t)
   return (
-    <div className={cn("rounded-md border border-border/60 bg-muted/30 p-3", className)}>
+    <div className={cn("rounded-md border border-foreground/25 dark:border-white/15 bg-muted/30 p-3", className)}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t("speak.resultTitle")}</span>
         <button type="button" onClick={onDismiss} aria-label={t("speak.closeResultAria")} className="text-muted-foreground hover:text-foreground leading-none">✕</button>

@@ -66,9 +66,9 @@ export default function ScratchpadSheet({ open, onOpenChange, value, onChange, o
             <span />
           )}
           <span className="hidden lg:flex items-center gap-1 text-muted-foreground" aria-hidden>
-            <kbd className="rounded-md border border-border bg-muted px-1.5 py-0.5 font-sans text-[10px] leading-none">Ctrl</kbd>
+            <kbd className="rounded-md border border-foreground/25 dark:border-white/15 bg-muted px-1.5 py-0.5 font-sans text-[10px] leading-none">Ctrl</kbd>
             <span>+</span>
-            <kbd className="rounded-md border border-border bg-muted px-1.5 py-0.5 font-sans text-[10px] leading-none">Enter</kbd>
+            <kbd className="rounded-md border border-foreground/25 dark:border-white/15 bg-muted px-1.5 py-0.5 font-sans text-[10px] leading-none">Enter</kbd>
           </span>
         </div>
 

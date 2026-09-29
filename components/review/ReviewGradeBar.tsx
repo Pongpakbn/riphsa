@@ -40,7 +40,7 @@ export default function ReviewGradeBar({ onGrade, className }: ReviewGradeBarPro
           )}
         >
           <span className="text-xs font-semibold leading-tight">{t(opt.labelKey)}</span>
-          <kbd className="font-mono text-[10px] text-muted-foreground border border-border/60 rounded px-1">{opt.kbd}</kbd>
+          <kbd className="font-mono text-[10px] text-muted-foreground border border-foreground/25 dark:border-white/15 rounded px-1">{opt.kbd}</kbd>
         </button>
       ))}
     </div>

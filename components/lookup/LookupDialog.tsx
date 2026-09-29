@@ -88,7 +88,7 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
                 aria-pressed={manualMode !== null}
                 title={t("lookup.modeToggleTitle")}
                 aria-label={mode === "word" ? t("lookup.modeAriaWord") : t("lookup.modeAriaSentence")}
-                className="ml-auto inline-flex items-center h-6 rounded-full border border-border/60 bg-muted/40 px-2.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
+                className="ml-auto inline-flex items-center h-6 rounded-full border border-foreground/25 dark:border-white/15 bg-muted/40 px-2.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
               >
                 {mode === "word" ? t("lookup.modeWord") : t("lookup.modeSentence")}
               </button>

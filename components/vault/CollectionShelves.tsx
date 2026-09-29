@@ -70,7 +70,7 @@ export default function CollectionShelves({ data, accent, searching, onDrillIn, 
             </button>
 
             {items.length === 0 ? (
-              <div className="rounded-md border border-dashed border-foreground/15 px-4 py-6 text-xs text-muted-foreground">
+              <div className="rounded-md border border-dashed border-foreground/25 dark:border-white/15 px-4 py-6 text-xs text-muted-foreground">
                 {searching
                   ? t("shelves.noMatchShelf")
                   : EMPTY_MESSAGE[c.id]
@@ -93,7 +93,7 @@ export default function CollectionShelves({ data, accent, searching, onDrillIn, 
                     type="button"
                     onClick={() => onDrillIn(c.id)}
                     aria-label={t("shelves.viewAllAria", { label, n: items.length })}
-                    className="group/more flex h-44 sm:h-48 w-32 sm:w-36 shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border/60 bg-background/50 cursor-pointer transition-colors hover:border-foreground/30 hover:bg-muted/50"
+                    className="group/more flex h-44 sm:h-48 w-32 sm:w-36 shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-foreground/25 dark:border-white/15 bg-background/50 cursor-pointer transition-colors hover:border-foreground/40 dark:hover:border-white/25 hover:bg-muted/50"
                   >
                     <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-muted-foreground transition-colors group-hover/more:text-foreground">
                       {t("shelves.viewAll")} <ChevronRight aria-hidden className="h-3.5 w-3.5" />

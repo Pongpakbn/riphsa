@@ -32,7 +32,7 @@ export default async function LoginPage({
 
         <form
           action={login}
-          className="animate-rise w-full bg-card p-6 rounded-md border border-border/60 flex flex-col gap-4"
+          className="animate-rise w-full bg-card p-6 rounded-md border border-foreground/25 dark:border-white/15 flex flex-col gap-4"
           style={{ animationDelay: '90ms' }}
         >
           <input type="hidden" name="from" value={from ?? '/'} />
@@ -48,7 +48,7 @@ export default async function LoginPage({
               autoFocus
               required
               placeholder="••••••••"
-              className="h-11 rounded-xl bg-background border border-border/60 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-ring transition-colors"
+              className="h-11 rounded-xl bg-background border border-foreground/25 dark:border-white/15 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-ring transition-colors"
             />
           </div>
 

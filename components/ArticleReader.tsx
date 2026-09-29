@@ -496,7 +496,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
               <section className="flex flex-col gap-2 pt-2 border-t border-border/40">
                 <h3 className="text-xs font-semibold text-muted-foreground pt-2">{t("article.keyVocabTitle", { n: article.keyVocab.length })}</h3>
                 {article.keyVocab.map((v, i) => (
-                  <div key={i} className="rounded-xl border border-border/60 bg-muted/20 p-3">
+                  <div key={i} className="rounded-xl border border-foreground/25 dark:border-white/15 bg-muted/20 p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">

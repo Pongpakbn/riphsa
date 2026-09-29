@@ -147,7 +147,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
           </p>
 
           {/* ประโยคต้นฉบับ */}
-          <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
+          <div className="rounded-xl border border-foreground/25 dark:border-white/15 bg-muted/30 p-3">
             <p className="font-display text-base font-semibold text-foreground wrap-break-word">{text}</p>
             {thai && <p className="text-xs text-muted-foreground mt-1">{thai}</p>}
           </div>
@@ -173,7 +173,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
           )}
 
           {status === "done" && alts.map((alt, i) => (
-            <div key={i} className="rounded-xl border border-border/60 bg-muted/30 p-3">
+            <div key={i} className="rounded-xl border border-foreground/25 dark:border-white/15 bg-muted/30 p-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   {alt.tone && (
