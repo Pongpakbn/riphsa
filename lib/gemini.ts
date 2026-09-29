@@ -38,10 +38,14 @@ export type LookupResult = {
 
 const ALLOWED_LANGS = new Set(LANGUAGES.map((l) => l.code))
 
-// ขนาดสูงสุดของแต่ละ field ในผลลัพธ์ (clamp ก่อนคืน — กัน payload ผิดปกติ)
+// ขนาดสูงสุดของ input/output (clamp ก่อนใช้/คืน — กัน payload ผิดปกติ)
+// query 1000 = รับถึงระดับ "ย่อหน้าสั้น/เนื้อเพลง 1 ท่อน" ไม่ใช่แค่คำ-ประโยคเดียว
+//   (เดิม 200 ตัดทิ้งเงียบ ๆ ตอน 201 ขึ้นไป → ผู้ใช้เห็น "แปลไม่ครบ" โดยไม่รู้ว่าโดนตัดเอง)
+// translation 2000 = เพดานเดียวกับ thai/exampleText — ผลแปลของ query ยาวไม่โดนตัดท้าย
+//   (กัน abuse ยังพึ่ง budget limiter ต่อผู้ใช้ + assertAuthed ไม่ใช่ความสั้นของ input)
 const LIMIT = {
-  query: 200,
-  translation: 200,
+  query: 1000,
+  translation: 2000,
   reading: 600,
   pos: 50,
   thai: 2000,
