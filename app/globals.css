@@ -228,7 +228,11 @@
    ผลคือ drawer/sheet ชิดขวาไม่สนิทกับขอบจอ และ layout เด้งเวลาเปิด dialog
    → บังคับไม่ให้ html scroll ตั้งแต่ lg ขึ้นไป (มือถือยัง scroll ปกติ — เป็นดีไซน์) */
 @media (min-width: 64rem) {
-  html {
+  /* scope ที่หน้าที่ lock จอจริง (หน้าคลัง — เครื่องหมาย .lock-window-scroll บน root shell)
+     หน้า /article และ /review เป็น document-flow เนื้อหายาวเกินจอ ต้อง scroll หน้าต่างได้
+     (เดิมกด html ทั้งแอป → สองหน้านี้บน desktop เลื่อนไม่ได้ทั้งที่เนื้อหายังเหลือ)
+     browser ที่ไม่รองรับ :has() แค่เสียการ lock หน้าคลัง (อาจมี scrollbar เศษ 1px) ไม่พังอะไร */
+  html:has(.lock-window-scroll) {
     overflow-y: hidden;
   }
 }

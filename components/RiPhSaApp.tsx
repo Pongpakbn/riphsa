@@ -307,7 +307,9 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
   }
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground overflow-x-hidden">
+    // lock-window-scroll = เครื่องหมายให้ globals.css lock html scroll เฉพาะหน้านี้ตั้งแต่ lg
+    // (หน้า /article /review ไม่ใส่ → scroll หน้าต่างได้ปกติ — ดู @media lg ใน globals.css)
+    <div className="lock-window-scroll relative min-h-screen bg-background text-foreground overflow-x-hidden">
 
       {/* พื้นหลังกริดกราฟจางๆ (grid pattern โทนหมึก — ปรับตามธีมเอง) */}
       <div aria-hidden className="grid-paper pointer-events-none fixed inset-0 z-0" />
