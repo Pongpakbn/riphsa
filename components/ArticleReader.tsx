@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { Volume2, Plus, Check, Loader2, AlertCircle, Newspaper, ArrowLeft } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Card } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import ThemeToggle from "@/components/shared/ThemeToggle"
 import LanguageToggle from "@/components/shared/LanguageToggle"
@@ -496,28 +496,35 @@ export default function ArticleReader({ lang }: { lang: string }) {
               <section className="flex flex-col gap-2 pt-2 border-t border-foreground/25 dark:border-white/15">
                 <h3 className="text-xs font-semibold text-muted-foreground pt-2">{t("article.keyVocabTitle", { n: article.keyVocab.length })}</h3>
                 {article.keyVocab.map((v, i) => (
-                  <div key={i} className="rounded-xl border border-foreground/25 dark:border-white/15 bg-muted/20 p-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="font-display text-base font-semibold text-foreground wrap-anywhere min-w-0">{v.word}</p>
-                          {v.reading && <span className="text-[11px] text-muted-foreground wrap-anywhere">{v.reading}</span>}
-                          {v.pos && <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{v.pos}</span>}
+                  // ใช้ Card ชุดเดียวกับ VocabCard ของคลัง (bg-card + hover ไล่ขอบ + [--card-spacing:3] กันการ์ดอ้วนล่าง)
+                  // ให้การ์ดคำศัพท์ทุกหน้าเป็นชุดเดียวกัน — ต่างกันแค่ action: TTS + บันทึกเข้าคลัง
+                  <Card key={i} className="rounded-xl bg-card transition-colors hover:border-foreground/40 dark:hover:border-white/25 [--card-spacing:--spacing(3)]">
+                    <CardContent className="p-3 flex flex-col gap-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-col gap-0.5 min-w-0">
+                          <div className="flex items-baseline gap-2 min-w-0 flex-wrap">
+                            <h4 className="font-display text-xl md:text-2xl font-semibold tracking-tight text-foreground wrap-anywhere min-w-0 leading-snug">{v.word}</h4>
+                            {v.pos && <span className="text-xs italic text-muted-foreground bg-muted px-2 py-0.5 rounded-md font-mono shrink-0">{v.pos}</span>}
+                          </div>
+                          {v.reading && <span className="font-display text-xs text-muted-foreground italic wrap-anywhere">{v.reading}</span>}
                         </div>
-                        <p className="text-sm text-translation mt-0.5 wrap-anywhere">{v.thai}</p>
+                        {ttsBtn(v.word)}
+                      </div>
+                      {/* คำแปล + ตัวอย่าง — ข้อความลอยแบบเดียวกับ VocabCard (text-translation แยก semantic จาก primary) */}
+                      <div className="mt-auto">
+                        <p className="text-sm md:text-base text-translation wrap-anywhere">{v.thai}</p>
                         {v.example && (
-                          <p className="text-xs text-muted-foreground mt-1 wrap-anywhere">
+                          <p className="mt-1 text-xs md:text-sm text-muted-foreground italic wrap-anywhere">
                             {v.example}
-                            {v.exampleThai && <span className="block">{v.exampleThai}</span>}
+                            {v.exampleThai && <span className="block not-italic text-translation">{v.exampleThai}</span>}
                           </p>
                         )}
                       </div>
-                      {ttsBtn(v.word)}
-                    </div>
-                    <div className="mt-2 flex justify-end">
-                      {saveBtn(v)}
-                    </div>
-                  </div>
+                      <div className="flex justify-end">
+                        {saveBtn(v)}
+                      </div>
+                    </CardContent>
+                  </Card>
                 ))}
               </section>
             )}
