@@ -348,15 +348,14 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   if (loadFailed) {
     return (
       <div className="relative min-h-screen bg-background text-foreground">
-        <div aria-hidden className="grid-paper pointer-events-none fixed inset-0 z-0" />
         {chrome}
         <main className="relative z-10 min-h-[calc(100dvh-3.5rem)] flex items-center justify-center p-4">
           <div className="text-center max-w-sm rounded-2xl border border-dashed border-destructive/40 px-6 py-10">
             <p className="text-sm font-semibold">{t("vault.seedFailedTitle")}</p>
             <p className="mt-1.5 text-xs text-muted-foreground">{t("vault.seedFailedDesc")}</p>
-            <button type="button" onClick={() => window.location.reload()} className="mt-4 text-sm font-medium text-primary hover:underline">
+            <Button type="button" variant="link" className="mt-4 h-auto p-0" onClick={() => window.location.reload()}>
               {t("common.retry")}
-            </button>
+            </Button>
           </div>
         </main>
       </div>
@@ -365,9 +364,6 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
 
   return (
     <div className="relative min-h-screen bg-background text-foreground">
-      {/* พื้นหลังกริดกราฟจางๆ (grid pattern โทนหมึก) — เดียวกับหน้าหลัก */}
-      <div aria-hidden className="grid-paper pointer-events-none fixed inset-0 z-0" />
-
       {chrome}
 
       {/* min-h ตามจอเต็มลบ header — ให้ session/done กางการ์ดเต็มความสูงที่เหลือเหมือนสมัยเป็น dialog เต็มจอ */}

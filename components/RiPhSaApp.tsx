@@ -311,9 +311,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
     // (หน้า /article /review ไม่ใส่ → scroll หน้าต่างได้ปกติ — ดู @media lg ใน globals.css)
     <div className="lock-window-scroll relative min-h-screen bg-background text-foreground overflow-x-hidden">
 
-      {/* พื้นหลังกริดกราฟจางๆ (grid pattern โทนหมึก — ปรับตามธีมเอง) */}
-      <div aria-hidden className="grid-paper pointer-events-none fixed inset-0 z-0" />
-
       {/* ================= HEADER สีเข้ม (GitHub-style, sticky) — brand + ค้นหา =================
           มือถือ: 2 บรรทัด (brand+ปุ่ม / search เต็ม) — กัน horizontal scroll
                   เลื่อนลง = ซ่อนออกจากจอ (คืนพื้นที่ให้การ์ด) / เลื่อนขึ้น = โผล่กลับทันที

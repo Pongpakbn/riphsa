@@ -364,9 +364,6 @@ export default function ArticleReader({ lang }: { lang: string }) {
 
   return (
     <div className="relative min-h-screen bg-background text-foreground">
-      {/* พื้นหลังกริดกราฟจางๆ (grid pattern โทนหมึก) — เดียวกับหน้าหลัก */}
-      <div aria-hidden className="grid-paper pointer-events-none fixed inset-0 z-0" />
-
       {/* header ดำ sticky สไตล์เดียวกับหน้าหลัก — กลับ + ชื่อหน้า + ธีม */}
       <header className="sticky top-0 z-40 bg-zinc-900 text-zinc-100 border-b border-black/40">
         <div className="w-full px-4 md:px-8 lg:px-12 flex items-center gap-2 sm:gap-3 h-14">

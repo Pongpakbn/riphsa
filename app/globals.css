@@ -181,19 +181,9 @@
 }
 
 /* ====== พื้นผิวกระดาษ: noise texture บางมาก — เพิ่มมิติโดยไม่รบกวน ======
-   วันนี้เหลือใช้เฉพาะที่ปกชั้นหนังสือ (BookSpine) — พื้นหลังหน้าเปลี่ยนไปใช้ .grid-paper */
+   วันนี้เหลือใช้เฉพาะที่ปกชั้นหนังสือ (BookSpine) — พื้นหลังหน้าเป็นสีกระดาษเรียบแล้ว */
 .paper-grain {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* ====== พื้นหลัง Grid pattern: เส้นกริดกราฟจางๆ โทนหมึก — ให้พื้นกระดาษมีร่องลงตัวกับธีม
-   "เรียน/จด" (เหมือนวางการ์ดบนกระดาษกราฟ) และไม่ต้องแยกสีสำหรับโหมดมืด เพราะผสมจาก
-   --foreground ของธีมนั้นๆ อยู่แล้ว — ใช้เป็น fixed overlay ใน shell (แทน paper-grain เดิม) */
-.grid-paper {
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--foreground) 8%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 8%, transparent) 1px, transparent 1px);
-  background-size: 32px 32px;
 }
 
 /* ====== Motion ====== */
