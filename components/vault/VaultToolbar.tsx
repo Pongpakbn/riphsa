@@ -55,10 +55,6 @@ type VaultToolbarProps = {
 const SELECT_ON_PAGE_BG =
   "dark:border-white/25 dark:bg-white/10 dark:text-zinc-100 dark:hover:bg-white/15 dark:focus-visible:border-white/40 dark:focus-visible:ring-white/20 dark:[&_svg]:text-zinc-400"
 
-// toggle ตัวกรอง — pill เหมือน trigger ข้างๆ (พื้น input/30 + เส้นบาง) พอกดแล้วเปลี่ยนสีตามชนิดตัวกรอง
-const CHIP_BASE =
-  "h-9 inline-flex shrink-0 items-center justify-center gap-1.5 rounded-4xl border px-3 text-xs font-medium transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-
 export default function VaultToolbar({
   sortMode,
   onSortChange,
@@ -99,37 +95,40 @@ export default function VaultToolbar({
         </SelectContent>
       </Select>
 
-      {/* โปรด (amber — ธีม "amber = โปรด/ไฮไลต์" ใน globals.css) */}
-      <button
+      {/* โปรด (amber — ธีม "amber = โปรด/ไฮไลต์" ใน globals.css) — outline pill เดียวกับ trigger ข้างๆ
+          (สี active สลับตามชนิดตัวกรอง, inactive = outline มาตรฐาน) */}
+      <Button
         type="button"
+        variant="outline"
         onClick={onToggleFavorite}
         aria-pressed={onlyFavorite}
         title={t("filters.favorite")}
         className={cn(
-          CHIP_BASE,
+          "text-xs",
           onlyFavorite
             ? "border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 hover:text-amber-700 dark:border-amber-400/40 dark:bg-amber-400/10 dark:text-amber-300 dark:hover:bg-amber-400/15 dark:hover:text-amber-300"
-            : "border-foreground/25 bg-card text-muted-foreground hover:bg-muted hover:text-foreground dark:border-white/15",
+            : "text-muted-foreground",
         )}
       >
         <Star className={cn("h-3.5 w-3.5", onlyFavorite && "fill-amber-400 text-amber-500 dark:text-amber-300")} /> {t("filters.favorite")}
-      </button>
+      </Button>
 
       {/* คั่นหน้า (accent ของภาษา — เดียวกับสีคั่นหน้าบนการ์ด ให้เชื่อมโยงกัน) */}
-      <button
+      <Button
         type="button"
+        variant="outline"
         onClick={onToggleToReview}
         aria-pressed={onlyToReview}
         title={t("filters.bookmark")}
         className={cn(
-          CHIP_BASE,
+          "text-xs",
           onlyToReview
             ? "border-(--lang-accent-ink)/40 bg-(--lang-accent-ink)/10 text-(--lang-accent-ink) hover:bg-(--lang-accent-ink)/15 hover:text-(--lang-accent-ink)"
-            : "border-foreground/25 bg-card text-muted-foreground hover:bg-muted hover:text-foreground dark:border-white/15",
+            : "text-muted-foreground",
         )}
       >
         <Bookmark className={cn("h-3.5 w-3.5", onlyToReview && "fill-(--lang-accent-ink)")} /> {t("filters.bookmark")}
-      </button>
+      </Button>
 
       {/* กรองตามระดับความยาก — dropdown เหมือนตัวกรองอื่น (เดิมปุ่มเลข 1/2/3 เปล่า ต้องเดาว่ามาก = ยาก)
           โผล่เฉพาะภาษาที่คลังมีข้อมูลระดับ; value "all" = null (ทุกระดับ) */}

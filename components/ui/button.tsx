@@ -20,6 +20,10 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // onDark: ปุ่มบนพื้นมืดถาวร (header bg-zinc-900 ที่ไม่สลับตาม theme) — กระจกขาวจางแทนพื้น token
+        // เดียวกับ Input variant="onDark"; focus ring ขาวจางเพราะ ring token โหมดสว่างมองไม่เห็นบน header มืด
+        onDark:
+          "border-white/15 bg-white/10 text-zinc-200 shadow-none hover:bg-white/15 hover:text-white focus-visible:border-white/30 focus-visible:ring-white/20",
       },
       size: {
         default:
@@ -55,4 +59,4 @@ function Button({
   )
 }
 
-export { Button }
+export { Button, buttonVariants }

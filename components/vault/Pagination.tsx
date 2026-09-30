@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from 'react'
+import { Button } from "@/components/ui/button"
 import { useI18n } from "@/components/shared/I18nProvider"
 
 // หน้าที่จะแสดงใน pager: รวมหน้าแรก/หน้าสุดท้าย และ current ± span — ใส่ … ตรงช่องว่างระหว่างหน้าที่ตัดออก
@@ -43,7 +44,8 @@ export default function Pagination({ current, pageCount, onPageChange }: {
     else setDraft(String(current))
   }
 
-  const numBtn = "h-8 min-w-8 px-1 inline-flex items-center justify-center rounded-md border border-foreground/25 dark:border-white/15 bg-card text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors tabular-nums"
+  // ปุ่มเลขหน้า = outline มาตรฐาน (ได้ focus ring ตามชุดปุ่มทั้งแอป) — บีบเป็นสี่เหลี่ยมเล็กให้พอดีเลข
+  const numBtn = "h-8 min-w-8 px-1 rounded-md text-xs text-muted-foreground hover:text-foreground tabular-nums"
 
   return (
     // pr เว้นโซน FAB ล่างขวาบนจอ sm–md (หน้ายัง scroll ตามธรรมชาติ + FAB ยังแสดง)
@@ -65,9 +67,9 @@ export default function Pagination({ current, pageCount, onPageChange }: {
             className="h-8 w-9 text-center rounded-md border border-primary bg-primary text-xs font-semibold text-primary-foreground tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           />
         ) : (
-          <button key={p} type="button" onClick={() => go(p)} className={numBtn}>
+          <Button key={p} type="button" variant="outline" size="sm" onClick={() => go(p)} className={numBtn}>
             {p}
-          </button>
+          </Button>
         ),
       )}
     </div>

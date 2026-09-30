@@ -4,6 +4,8 @@
 
 import { login } from './actions'
 import { Lock } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { getT } from '@/lib/i18n/server'
 
 export default async function LoginPage({
@@ -41,14 +43,14 @@ export default async function LoginPage({
             <label htmlFor="password" className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
               <Lock className="w-3 h-3" /> {t('login.password')}
             </label>
-            <input
+            <Input
               id="password"
               name="password"
               type="password"
               autoFocus
               required
               placeholder="••••••••"
-              className="h-11 rounded-xl bg-background border border-foreground/25 dark:border-white/15 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-ring transition-colors"
+              className="h-11"
             />
           </div>
 
@@ -58,12 +60,13 @@ export default async function LoginPage({
             <p className="text-xs text-destructive text-center">{t('login.errorInvalid')}</p>
           ) : null}
 
-          <button
+          <Button
             type="submit"
-            className="h-11 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity"
+            size="lg"
+            className="h-11 w-full font-semibold"
           >
             {t('login.submit')}
-          </button>
+          </Button>
         </form>
       </div>
     </div>

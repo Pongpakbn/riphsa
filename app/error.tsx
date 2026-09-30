@@ -4,6 +4,7 @@
 // error.digest = รหัสอ้างอิงตอน debug (ข้อความจริงถูก redact ฝั่ง server กัน leak)
 
 import { useI18n } from "@/components/shared/I18nProvider"
+import { Button } from "@/components/ui/button"
 
 export default function ErrorPage({
   error,
@@ -21,9 +22,9 @@ export default function ErrorPage({
           {t("error.desc")}
           {error.digest && <span className="block mt-1 text-[11px] text-muted-foreground">({error.digest})</span>}
         </p>
-        <button type="button" onClick={() => unstable_retry()} className="mt-4 text-sm font-medium text-primary hover:underline">
+        <Button type="button" variant="link" className="mt-4 h-auto p-0" onClick={() => unstable_retry()}>
           {t("common.retry")}
-        </button>
+        </Button>
       </div>
     </div>
   )

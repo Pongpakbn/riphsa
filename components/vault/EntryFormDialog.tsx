@@ -223,9 +223,9 @@ export default function EntryFormDialog({
               <Input id="add-sentence-reading" placeholder={t("entryForm.readingPlaceholderSentence")} className="text-sm" value={sentenceForm.reading} onChange={(e) => setSentenceForm({ ...sentenceForm, reading: e.target.value })} />
               {canAutoRead(activeCode) && (
                 <div className="flex flex-col gap-0.5">
-                  <button type="button" disabled={!sentenceForm.sentence.trim() || readingBusy !== null} onClick={() => handleAutoReading("sentence")} className="self-start text-[11px] font-medium text-primary hover:underline disabled:opacity-40 disabled:no-underline">
+                  <Button type="button" variant="link" disabled={!sentenceForm.sentence.trim() || readingBusy !== null} onClick={() => handleAutoReading("sentence")} className="self-start h-auto p-0 text-[11px] disabled:opacity-40">
                     {readingBusy === "sentence" ? t("entryForm.generateReadingBusy") : t("entryForm.generateReadingSentence")}
-                  </button>
+                  </Button>
                   {readingErrMsg?.which === "sentence" && (
                     <span className="text-[11px] text-destructive">{t(readingErrMsg.key)}</span>
                   )}
@@ -265,9 +265,9 @@ export default function EntryFormDialog({
               <Input id="add-vocab-reading" placeholder={t("entryForm.readingPlaceholderVocab")} className="text-sm" value={vocabForm.reading} onChange={(e) => setVocabForm({ ...vocabForm, reading: e.target.value })} />
               {canAutoRead(activeCode) && (
                 <div className="flex flex-col gap-0.5">
-                  <button type="button" disabled={!vocabForm.word.trim() || readingBusy !== null} onClick={() => handleAutoReading("vocab")} className="self-start text-[11px] font-medium text-primary hover:underline disabled:opacity-40 disabled:no-underline">
+                  <Button type="button" variant="link" disabled={!vocabForm.word.trim() || readingBusy !== null} onClick={() => handleAutoReading("vocab")} className="self-start h-auto p-0 text-[11px] disabled:opacity-40">
                     {readingBusy === "vocab" ? t("entryForm.generateReadingBusy") : t("entryForm.generateReadingVocab")}
-                  </button>
+                  </Button>
                   {readingErrMsg?.which === "vocab" && (
                     <span className="text-[11px] text-destructive">{t(readingErrMsg.key)}</span>
                   )}

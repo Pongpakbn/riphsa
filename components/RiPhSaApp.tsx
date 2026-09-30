@@ -3,7 +3,7 @@
 import { useCallback, useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, Star, Tags, Bookmark, Languages, Newspaper, X, Settings, Signal, StickyNote } from 'lucide-react'
 import SentenceCard from "@/components/vault/SentenceCard"
@@ -298,9 +298,9 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
         <div className="text-center max-w-sm rounded-2xl border border-dashed border-destructive/40 px-6 py-10">
           <p className="text-sm font-semibold">{t("vault.seedFailedTitle")}</p>
           <p className="mt-1.5 text-xs text-muted-foreground">{t("vault.seedFailedDesc")}</p>
-          <button type="button" onClick={() => window.location.reload()} className="mt-4 text-sm font-medium text-primary hover:underline">
+          <Button type="button" variant="link" className="mt-4 h-auto p-0" onClick={() => window.location.reload()}>
             {t("common.retry")}
-          </button>
+          </Button>
         </div>
       </div>
     )
@@ -359,17 +359,18 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
           </div>
           {/* หาคำแปล (AI) — การกระทำหลักของ reference tool: เปิดได้ตลอด ไม่ต้องรอค้นคลังไม่เจอ
               (ออฟไลน์ใช้ไม่ได้ — Gemini ต้องมีเน็ต → disable ไปเลยกัน dead-end เงียบๆ) */}
-          <button
+          <Button
             type="button"
+            variant="onDark"
             onClick={() => setLookupOpen(true)}
             disabled={!online}
             title={online ? t('header.lookupTitleOnline') : t('header.lookupTitleOffline')}
             aria-label={t('header.lookup')}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white/10 border border-white/15 px-2.5 sm:px-3 text-zinc-200 hover:bg-white/15 hover:text-white transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="h-9 rounded-md px-2.5 sm:px-3"
           >
             <Languages className="h-4 w-4" />
             <span className="hidden sm:inline text-xs font-medium">{t('header.lookup')}</span>
-          </button>
+          </Button>
           {/* บทความวันนี้ (AI) — หน้าแยก /article: อ่านเต็มจอ แตะคำดูความหมายแบบ dialog
               เจนครั้งแรกของวันแล้วเก็บใน DB (ใช้ quota วันละ 1 ครั้ง) — ตามภาษาที่ผู้ใช้เลือกอยู่ (?lang=)
               (ออฟไลน์ใช้ไม่ได้ — ต้องมีเน็ตถึงดึง/เจนได้ → กัน navigation กัน dead-end; Link ไม่มี prop disabled) */}
@@ -381,7 +382,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
             title={online ? t('header.articleTitleOnline') : t('header.articleTitleOffline')}
             aria-label={t('header.article')}
             className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-md bg-white/10 border border-white/15 px-2.5 sm:px-3 text-zinc-200 hover:bg-white/15 hover:text-white transition-colors shrink-0",
+              buttonVariants({ variant: "onDark" }),
+              "h-9 rounded-md px-2.5 sm:px-3 shrink-0",
               !online && "opacity-40 cursor-not-allowed hover:bg-white/10 hover:text-zinc-200",
             )}
           >
@@ -535,18 +537,20 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed }: { seed: Lan
                 {filterChips.map((c) => {
                   const Icon = c.icon
                   return (
-                    <button
+                    <Button
                       key={c.key}
                       type="button"
+                      variant="outline"
+                      size="xs"
                       onClick={c.clear}
                       title={t('filters.clearChipAria', { label: c.label })}
                       aria-label={t('filters.clearChipAria', { label: c.label })}
-                      className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-foreground/25 dark:border-white/15 bg-muted/50 text-foreground/80 hover:border-foreground/40 dark:hover:border-white/25 hover:text-foreground transition-colors max-w-60"
+                      className="max-w-60 bg-muted/50 text-foreground/80 hover:border-foreground/40 dark:hover:border-white/25 hover:text-foreground"
                     >
                       {Icon && <Icon aria-hidden className="h-3 w-3 opacity-70 shrink-0" />}
                       <span className="truncate min-w-0">{c.label}</span>
                       <X aria-hidden className="h-3 w-3 opacity-70 shrink-0" />
-                    </button>
+                    </Button>
                   )
                 })}
                 <span className="text-xs text-muted-foreground tabular-nums">

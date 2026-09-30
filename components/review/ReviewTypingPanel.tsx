@@ -9,6 +9,7 @@
 
 import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { speakScoreMeta, SpeakDiff } from "@/components/speak/SpeakButton"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { scoreTyping } from "@/lib/text-diff"
@@ -39,9 +40,9 @@ export default function ReviewTypingPanel({ target, reading, checked, onCheck }:
 
   return (
     <div className="w-full flex flex-col gap-2 mt-1">
-      <input
+      <Input
         ref={inputRef}
-        // เจตนา: โหมดฝึกเต็มจอ เฟกัสช่องพิมพ์ทันทีที่เข้าการ์ด
+        // เจตนา: โหมดฝึกเต็มจอ เฟกัสช่องพิมพ์ทันทีที่เข้าการ์ด (ส่วนหน้าตาเป็น Input มาตรฐานชุดเดียวกับแอป)
         autoFocus
         type="text"
         value={input}
@@ -55,11 +56,7 @@ export default function ReviewTypingPanel({ target, reading, checked, onCheck }:
         }}
         placeholder={t("review.typePlaceholder")}
         aria-label={t("review.typePrompt")}
-        className={cn(
-          "w-full rounded-xl border bg-card px-3 py-2.5 text-base text-center outline-none transition-colors",
-          "border-foreground/25 dark:border-white/15 focus-visible:border-(--lang-accent-ink)/50 focus-visible:ring-2 focus-visible:ring-(--lang-accent)/25",
-          checked && "opacity-70",
-        )}
+        className={cn("text-center", checked && "opacity-70")}
       />
 
       {!checked ? (

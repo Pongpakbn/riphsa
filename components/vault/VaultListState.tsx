@@ -55,9 +55,9 @@ export default function VaultListState({
             ? t("vault.loadFailedAll", { lang: langLabel })
             : t("vault.loadFailedList", { kind: noun ?? "", lang: langLabel })}
         </p>
-        <button type="button" onClick={onRetry} className="mt-2 text-sm font-medium text-primary hover:underline">
+        <Button type="button" variant="link" className="mt-2 h-auto p-0" onClick={onRetry}>
           {t("common.retry")}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -117,14 +117,15 @@ export default function VaultListState({
         <div className="flex flex-wrap items-center justify-center gap-1.5">
           <span className="text-xs text-muted-foreground">{t("vault.suggestLabel")}</span>
           {suggestions.map((s) => (
-            <button
+            <Button
               key={s}
               type="button"
+              variant="outline"
+              size="xs"
               onClick={() => onPickSuggestion?.(s)}
-              className="text-xs font-medium px-2 py-0.5 rounded-full border border-foreground/25 dark:border-white/15 bg-card hover:bg-muted text-foreground transition-colors"
             >
               {s}
-            </button>
+            </Button>
           ))}
         </div>
       )}

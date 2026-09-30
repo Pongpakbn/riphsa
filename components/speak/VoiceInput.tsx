@@ -8,6 +8,7 @@
 
 import * as React from 'react'
 import { Mic, X } from 'lucide-react'
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -77,28 +78,32 @@ export function VoiceInput({
         <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} id={id} disabled={disabled} variant={variant} className={fieldClassName} />
       )}
       {showClear && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           onClick={onClear}
           aria-label={t("voice.clearAria")}
           className={cn(
-            "absolute h-7 w-7 rounded-full flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-foreground/10 transition-colors",
+            "absolute h-7 w-7 rounded-full opacity-70 hover:opacity-100 hover:bg-foreground/10",
             // มีปุ่มไมค์ → เลื่อน X ไปทางซ้ายให้พ้น; ไม่มี → ติดขอบขวา
             supported ? "right-10" : "right-2",
             multiline ? "top-2" : "top-1/2 -translate-y-1/2",
           )}
         >
           <X className="h-4 w-4" />
-        </button>
+        </Button>
       )}
       {supported && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           onClick={() => (isListening ? stop() : start())}
           aria-label={isListening ? t("voice.stopAria") : t("voice.speakAria")}
           aria-pressed={isListening}
           className={cn(
-            "absolute right-2 h-7 w-7 rounded-full flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-foreground/10 transition-colors",
+            "absolute right-2 h-7 w-7 rounded-full opacity-70 hover:opacity-100 hover:bg-foreground/10",
             // Textarea สูง → วางปุ่มมุมขวาบน; Input → กึ่งกลางแนวตั้ง
             multiline ? "top-2" : "top-1/2 -translate-y-1/2",
           )}
@@ -111,7 +116,7 @@ export function VoiceInput({
           ) : (
             <Mic className="h-4 w-4" />
           )}
-        </button>
+        </Button>
       )}
     </div>
   )

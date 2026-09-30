@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Volume2, Languages, Plus, AlertCircle, Loader2, Check, Clock, ChevronDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { lookupOnline, type LookupResult } from "@/lib/gemini"
 import { uid, nowISO } from "@/lib/data"
 import { canAutoRead, generateReading } from "@/lib/reading"
@@ -278,28 +279,30 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
             </p>
           )}
 
-          {/* คำแปลหลัก — เห็นทันทีว่า "พูดยังไง" แบบ translate */}
-          <div className="rounded-2xl border border-foreground/25 dark:border-white/15 bg-muted/30 p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                {hero.contextNote && (
-                  <p className="text-[11px] text-muted-foreground italic mb-1.5 wrap-break-word">{hero.contextNote}</p>
-                )}
-                <p className="font-display text-2xl font-bold text-foreground wrap-break-word leading-snug">{hero.translation}</p>
-                {hero.reading && <p className="text-sm italic text-muted-foreground mt-1 wrap-break-word">{hero.reading}</p>}
-                <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
-                  {hero.pos && (
-                    <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{hero.pos}</span>
+          {/* คำแปลหลัก — เห็นทันทีว่า "พูดยังไง" แบบ translate (Card spacing(4) = py-4 + px-4 เท่า p-4 เดิม) */}
+          <Card className="rounded-2xl bg-card transition-colors hover:border-foreground/40 dark:hover:border-white/25 [--card-spacing:--spacing(4)]">
+            <CardContent>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  {hero.contextNote && (
+                    <p className="text-[11px] text-muted-foreground italic mb-1.5 wrap-break-word">{hero.contextNote}</p>
                   )}
-                  <p className="text-sm text-translation wrap-break-word">{applyThaiRegister(hero.thai, register)}</p>
+                  <p className="font-display text-2xl font-bold text-foreground wrap-break-word leading-snug">{hero.translation}</p>
+                  {hero.reading && <p className="text-sm italic text-muted-foreground mt-1 wrap-break-word">{hero.reading}</p>}
+                  <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                    {hero.pos && (
+                      <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{hero.pos}</span>
+                    )}
+                    <p className="text-sm text-translation wrap-break-word">{applyThaiRegister(hero.thai, register)}</p>
+                  </div>
                 </div>
+                {ttsBtn(hero.translation)}
               </div>
-              {ttsBtn(hero.translation)}
-            </div>
-            <div className="mt-3 flex justify-end">
-              {saveBtn("sense-0", () => saveSense(0), t("common.saveAsVocab"))}
-            </div>
-          </div>
+              <div className="mt-3 flex justify-end">
+                {saveBtn("sense-0", () => saveSense(0), t("common.saveAsVocab"))}
+              </div>
+            </CardContent>
+          </Card>
 
           {/* ประโยคตัวอย่างของคำแปลหลัก — ย่อไว้ กดขยาย */}
           {hero.examples.length > 0 && (
@@ -340,34 +343,37 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
                   {otherSenses.map((sense, i) => {
                     const sIdx = i + 1
                     return (
-                      <div key={sIdx} className="rounded-xl border border-foreground/25 dark:border-white/15 bg-muted/20 p-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            {sense.contextNote && (
-                              <p className="text-[11px] text-muted-foreground italic mb-1 wrap-break-word">{sense.contextNote}</p>
-                            )}
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <p className="font-display text-lg font-semibold text-foreground wrap-break-word">{sense.translation}</p>
-                              {sense.pos && (
-                                <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{sense.pos}</span>
+                      // การ์ด sense — สูตร compact เดียวกับ VocabCard ของคลัง (bg-card + hover ไล่ขอบ + กันการ์ดอ้วนล่าง)
+                      <Card key={sIdx} className="rounded-xl bg-card transition-colors hover:border-foreground/40 dark:hover:border-white/25 [--card-spacing:--spacing(3)]">
+                        <CardContent className="p-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              {sense.contextNote && (
+                                <p className="text-[11px] text-muted-foreground italic mb-1 wrap-break-word">{sense.contextNote}</p>
                               )}
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <p className="font-display text-lg font-semibold text-foreground wrap-break-word">{sense.translation}</p>
+                                {sense.pos && (
+                                  <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{sense.pos}</span>
+                                )}
+                              </div>
+                              {sense.reading && <p className="text-sm italic text-muted-foreground mt-0.5 wrap-break-word">{sense.reading}</p>}
+                              <p className="text-sm text-translation mt-1 wrap-break-word">{applyThaiRegister(sense.thai, register)}</p>
                             </div>
-                            {sense.reading && <p className="text-sm italic text-muted-foreground mt-0.5 wrap-break-word">{sense.reading}</p>}
-                            <p className="text-sm text-translation mt-1 wrap-break-word">{applyThaiRegister(sense.thai, register)}</p>
+                            {ttsBtn(sense.translation)}
                           </div>
-                          {ttsBtn(sense.translation)}
-                        </div>
-                        <div className="mt-2 flex justify-end">
-                          {saveBtn(`sense-${sIdx}`, () => saveSense(sIdx), t("common.saveAsVocab"))}
-                        </div>
-                        {sense.examples.length > 0 && (
-                          <div className="mt-2 flex flex-col gap-2">
-                            {sense.examples.map((ex, eIdx) => (
-                              <div key={eIdx}>{exampleCard(sIdx, eIdx, ex)}</div>
-                            ))}
+                          <div className="mt-2 flex justify-end">
+                            {saveBtn(`sense-${sIdx}`, () => saveSense(sIdx), t("common.saveAsVocab"))}
                           </div>
-                        )}
-                      </div>
+                          {sense.examples.length > 0 && (
+                            <div className="mt-2 flex flex-col gap-2">
+                              {sense.examples.map((ex, eIdx) => (
+                                <div key={eIdx}>{exampleCard(sIdx, eIdx, ex)}</div>
+                              ))}
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
                     )
                   })}
                 </div>

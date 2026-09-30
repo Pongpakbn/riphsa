@@ -16,6 +16,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Volume2, ChevronLeft, ChevronRight, Eye, RotateCcw, GraduationCap, Star, Bookmark, CalendarClock, Turtle, Keyboard, Headphones, Signal, Flame, ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import ThemeToggle from "@/components/shared/ThemeToggle"
 import LanguageToggle from "@/components/shared/LanguageToggle"
 import SpeakButton, { SpeakResultContext, speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/speak/SpeakButton"
@@ -522,69 +523,71 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
               </div>
             </div>
 
-            {/* การ์ด — flex-1 ให้กินพื้นที่เหลือของจอ และตัวใหญ่ขึ้นให้อ่านสบาย
+            {/* การ์ด — flex-1 ให้กินพื้นที่เหลือของจอ และตัวใหญ่ขึ้นให้อ่านสบาย (Card spacing 5/8 = p-5 sm:p-8 เดิม)
                 โหมดฟัง: คำใบ้คือเสียง (เล่นอัตโนมัติตอนเข้าการ์ด — effect ด้านบน) แทนคำแปล
                 โหมดพิมพ์: แผงพิมพ์+ตรวจ (ReviewTypingPanel) แทนการเฉลยแบบอ่านผ่าน */}
-            <div className="rounded-2xl border border-foreground/25 dark:border-white/15 bg-muted/30 p-5 sm:p-8 min-h-44 flex flex-1 flex-col items-center justify-center text-center gap-2 sm:gap-3">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                {card.type === "sentence" ? t("review.cardTypeSentence") : t("review.cardTypeVocab")}
-              </span>
-              {listening ? (
-                <Button
-                  variant="outline"
-                  className="rounded-full h-12 px-6 gap-2 text-sm"
-                  onClick={() => onSpeak(card.target)}
-                  aria-label={t("review.replayAria")}
-                  title={t("review.replayAria")}
-                >
-                  <Volume2 className="h-5 w-5" /> {t("common.listen")}
-                </Button>
-              ) : (
-                <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-foreground wrap-anywhere">{card.cue}</p>
-              )}
-              {mode === "typing" ? (
-                <ReviewTypingPanel
-                  key={card.id}
-                  target={card.target}
-                  reading={card.reading}
-                  checked={revealed}
-                  onCheck={() => setRevealed(true)}
-                />
-              ) : revealed ? (
-                <div className="mt-2 flex flex-col items-center gap-1">
-                  <p className="font-display text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-primary wrap-anywhere">{card.target}</p>
-                  {card.reading && <p className="text-sm italic text-muted-foreground">{card.reading}</p>}
-                  {card.hint && <span className="text-[11px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded-md">{card.hint}</span>}
-                  {/* ปุ่มเสียงกระทัดรัดในการ์ด — เฉลยแล้วเสียงเล่นอัตโนมัติแล้ว ปุ่มนี้ไว้ฟังซ้ำ/ฟังช้า/ฝึกพูดด้วยแตะเดียว
-                      (วางในการ์ดไม่กินแถวใต้การ์ด — จอเต็มจอต้องสะอาด ให้พื้นที่สมองอยู่กับคำเฉลย; 40px กันพลาดนิ้วบนมือถือ) */}
-                  <div className="mt-3 flex items-center justify-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="icon-lg"
-                      className="rounded-full"
-                      onClick={() => onSpeak(card.target)}
-                      aria-label={t("common.listen")}
-                      title={t("common.listen")}
-                    >
-                      <Volume2 className="h-5 w-5" />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="icon-lg"
-                      className="rounded-full"
-                      onClick={() => onSpeak(card.target, { rate: SLOW_SPEAK_RATE })}
-                      aria-label={t("review.listenSlowAria")}
-                      title={t("review.listenSlowAria")}
-                    >
-                      <Turtle className="h-5 w-5" />
-                    </Button>
-                    <SpeakButton target={card.target} lang={tts} buttonClassName="h-10 w-10" />
+            <Card className="min-h-44 flex-1 text-center [--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(8)]">
+              <CardContent className="flex w-full flex-1 flex-col items-center justify-center gap-2 sm:gap-3">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {card.type === "sentence" ? t("review.cardTypeSentence") : t("review.cardTypeVocab")}
+                </span>
+                {listening ? (
+                  <Button
+                    variant="outline"
+                    className="rounded-full h-12 px-6 gap-2 text-sm"
+                    onClick={() => onSpeak(card.target)}
+                    aria-label={t("review.replayAria")}
+                    title={t("review.replayAria")}
+                  >
+                    <Volume2 className="h-5 w-5" /> {t("common.listen")}
+                  </Button>
+                ) : (
+                  <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-foreground wrap-anywhere">{card.cue}</p>
+                )}
+                {mode === "typing" ? (
+                  <ReviewTypingPanel
+                    key={card.id}
+                    target={card.target}
+                    reading={card.reading}
+                    checked={revealed}
+                    onCheck={() => setRevealed(true)}
+                  />
+                ) : revealed ? (
+                  <div className="mt-2 flex flex-col items-center gap-1">
+                    <p className="font-display text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-primary wrap-anywhere">{card.target}</p>
+                    {card.reading && <p className="text-sm italic text-muted-foreground">{card.reading}</p>}
+                    {card.hint && <span className="text-[11px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded-md">{card.hint}</span>}
+                    {/* ปุ่มเสียงกระทัดรัดในการ์ด — เฉลยแล้วเสียงเล่นอัตโนมัติแล้ว ปุ่มนี้ไว้ฟังซ้ำ/ฟังช้า/ฝึกพูดด้วยแตะเดียว
+                        (วางในการ์ดไม่กินแถวใต้การ์ด — จอเต็มจอต้องสะอาด ให้พื้นที่สมองอยู่กับคำเฉลย; 40px กันพลาดนิ้วบนมือถือ) */}
+                    <div className="mt-3 flex items-center justify-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="icon-lg"
+                        className="rounded-full"
+                        onClick={() => onSpeak(card.target)}
+                        aria-label={t("common.listen")}
+                        title={t("common.listen")}
+                      >
+                        <Volume2 className="h-5 w-5" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon-lg"
+                        className="rounded-full"
+                        onClick={() => onSpeak(card.target, { rate: SLOW_SPEAK_RATE })}
+                        aria-label={t("review.listenSlowAria")}
+                        title={t("review.listenSlowAria")}
+                      >
+                        <Turtle className="h-5 w-5" />
+                      </Button>
+                      <SpeakButton target={card.target} lang={tts} buttonClassName="h-10 w-10" />
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground mt-1">{t("review.guessHint")}</p>
-              )}
-            </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground mt-1">{t("review.guessHint")}</p>
+                )}
+              </CardContent>
+            </Card>
 
             {/* ใต้การ์ด (โหมดพลิก ก่อนเฉลย) = ปุ่มเฉลยเต็มกว้าง — จุดเดียวที่นิ้ว/สายตาหา "ทำอะไรต่อ" เจอแน่นอน
                 (โหมดพิมพ์: ปุ่ม "ตรวจ" อยู่ใน ReviewTypingPanel แล้ว; หลังเฉลย ปุ่มเสียงอยู่ในการ์ด) */}

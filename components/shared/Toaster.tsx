@@ -8,6 +8,7 @@
 
 import { useSyncExternalStore } from "react"
 import { Check, AlertTriangle, X } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { subscribe, getSnapshot, dismiss, type ToastItem } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -52,14 +53,16 @@ function ToastRow({ item }: { item: ToastItem }) {
         {isError ? <AlertTriangle className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
       </span>
       <p className="min-w-0 flex-1 text-sm leading-snug text-foreground/90">{item.message}</p>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon-xs"
         aria-label={t("common.closeToast")}
         onClick={() => dismiss(item.id)}
-        className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
+        className="shrink-0"
       >
         <X className="h-3.5 w-3.5" />
-      </button>
+      </Button>
     </div>
   )
 }

@@ -11,6 +11,7 @@
 import { useState } from "react"
 import { Languages } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import OnlineLookup from "@/components/lookup/OnlineLookup"
 import RecentLookupChips from "@/components/lookup/RecentLookupChips"
@@ -80,18 +81,20 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
             <Languages className="h-5 w-5 text-(--lang-accent)" />
             <DialogTitle className="text-lg font-bold">{t("lookup.title")}</DialogTitle>
             <span className="text-xs text-muted-foreground">{t("lookup.direction", { lang: langLabel })}</span>
-            {/* chip โหมด — โชว์ว่ากำลังแปลเป็นคำหรือประโยค กดสลับได้เมื่อเดาไม่ตรงใจ */}
+            {/* chip โหมด — โชว์ว่ากำลังแปลเป็นคำหรือประโยค กดสลับได้เมื่อเดาไม่ตรงใจ (outline xs ชุดเดียวกับ chip อื่น) */}
             {submitted && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="xs"
                 onClick={() => setManualMode(mode === "word" ? "sentence" : "word")}
                 aria-pressed={manualMode !== null}
                 title={t("lookup.modeToggleTitle")}
                 aria-label={mode === "word" ? t("lookup.modeAriaWord") : t("lookup.modeAriaSentence")}
-                className="ml-auto inline-flex items-center h-6 rounded-full border border-foreground/25 dark:border-white/15 bg-muted/40 px-2.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
+                className="ml-auto bg-muted/40 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
               >
                 {mode === "word" ? t("lookup.modeWord") : t("lookup.modeSentence")}
-              </button>
+              </Button>
             )}
           </div>
 

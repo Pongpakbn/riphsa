@@ -11,7 +11,7 @@ import Link from "next/link"
 import { Volume2, Plus, Check, Loader2, AlertCircle, Newspaper, ArrowLeft } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import ThemeToggle from "@/components/shared/ThemeToggle"
 import LanguageToggle from "@/components/shared/LanguageToggle"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -20,7 +20,7 @@ import { ensureTodayArticle, defineWord } from "@/lib/article-actions"
 import { upsertVocab, vocabWordExists } from "@/lib/db/actions"
 import { ARTICLE_TYPE_LABEL_KEY, type WordDefinition } from "@/lib/article"
 import { uid, nowISO } from "@/lib/data"
-import { searchNorm } from "@/lib/utils"
+import { cn, searchNorm } from "@/lib/utils"
 import { useSpeak } from "@/lib/use-speech"
 import { useSpeechRate } from "@/lib/use-speech-rate"
 import { useLocalStorage } from "@/lib/use-local-storage"
@@ -370,11 +370,15 @@ export default function ArticleReader({ lang }: { lang: string }) {
       {/* header ดำ sticky สไตล์เดียวกับหน้าหลัก — กลับ + ชื่อหน้า + ธีม */}
       <header className="sticky top-0 z-40 bg-zinc-900 text-zinc-100 border-b border-black/40">
         <div className="w-full px-4 md:px-8 lg:px-12 flex items-center gap-2 sm:gap-3 h-14">
+          {/* ปุ่มกลับ = ghost บน header มืด (override โทนขาวจางแบบ ThemeToggle ที่ใช้ Button อยู่แล้ว) */}
           <Link
             href="/"
             title={t("article.backHomeAria")}
             aria-label={t("article.backHomeAria")}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md text-zinc-300 hover:bg-white/10 hover:text-white transition-colors px-2.5 sm:px-3"
+            className={cn(
+              buttonVariants({ variant: "ghost" }),
+              "h-9 rounded-md px-2.5 sm:px-3 text-zinc-300 hover:bg-white/10 hover:text-white",
+            )}
           >
             <ArrowLeft className="h-4 w-4" />
             <span className="hidden sm:inline text-xs font-medium">{t("article.backHomeLabel")}</span>

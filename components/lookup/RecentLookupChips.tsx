@@ -4,6 +4,7 @@
 // ตอนยังไม่ได้พิมพ์อะไร กดแล้วเติมคำเก่าให้แปลทันที — เหมาะกับการใช้คำเดิมซ้ำตอนคุยจริง
 
 import { History } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { LANG_BY_CODE } from "@/lib/languages"
 import Flag from "@/components/shared/Flag"
@@ -38,15 +39,16 @@ export default function RecentLookupChips({
         {items.slice(0, 6).map((r, i) => {
           const l = LANG_BY_CODE[r.langCode]
           return (
-            <button
+            <Button
               key={`${r.q}-${r.langCode}-${i}`}
               type="button"
+              variant="outline"
+              size="xs"
               onClick={() => onPick(r.q, r.mode === "word" ? "word" : "sentence")}
-              className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full border border-foreground/25 dark:border-white/15 bg-card hover:bg-muted text-foreground transition-colors"
             >
               {l && <Flag cc={l.cc} className="h-2.5 w-2.5" />}
               <span className="truncate max-w-24">{r.q}</span>
-            </button>
+            </Button>
           )
         })}
       </div>
