@@ -97,6 +97,8 @@ describe('บทความหลายภาษา (isArticleLang + prompt ต
     expect(isArticleLang('fr')).toBe(false) // มีในแอปแต่ยังไม่เปิดบทความ
     expect(isArticleLang('')).toBe(false)
     expect(isArticleLang('english')).toBe(false)
+    // key ของ Object.prototype ต้องไม่หลุด whitelist (กันเผาโควตา Gemini + แถว lang ขยะใน DB)
+    for (const l of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) expect(isArticleLang(l)).toBe(false)
   })
 
   it('prompt ปรับตามภาษา: ชื่อภาษา + กติกาคำอ่านของภาษานั้น', () => {
