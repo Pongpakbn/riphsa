@@ -32,7 +32,7 @@ export default function ScratchpadSheet({ open, onOpenChange, value, onChange, o
       {/* desktop ไม่ยืดเต็มความสูงจอแบบ drawer แต่ลอยเท่าเนื้อหาชิดมุมล่างขวา (โค้งทุกมุม)
           (! จำเป็น: base sheet มี lg:inset-y-0 / lg:inset-x-auto ซึ่ง twMerge ไม่ถือว่า conflict
           กับ top/bottom/right ต้องชนะด้วย important เพื่อไม่ให้ผลขึ้นกับลำดับ utility ใน CSS) */}
-      <SheetContent className="gap-3 lg:top-auto! lg:bottom-4! lg:end-4! lg:h-auto lg:rounded-(--wds-dialog-radius)">
+      <SheetContent className="gap-3 lg:top-auto lg:bottom-4 lg:end-4 lg:h-auto lg:rounded-(--wds-dialog-radius)">
         <div className="flex h-8 items-center gap-2 pr-8">
           <StickyNoteIcon size="sm" aria-hidden className="shrink-0 text-text-secondary" />
           <SheetTitle>{t("scratchpad.title")}</SheetTitle>

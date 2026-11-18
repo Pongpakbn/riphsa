@@ -23,6 +23,10 @@ import LanguageToggle from "@/components/shared/LanguageToggle"
 import SpeakButton, { SpeakResultContext, speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/speak/SpeakButton"
 import ReviewGradeBar, { GRADE_OPTIONS, useGradeIntervalLabel } from "@/components/review/ReviewGradeBar"
 import ReviewTypingPanel from "@/components/review/ReviewTypingPanel"
+import ReviewSidePanel from "@/components/review/ReviewSidePanel"
+import MemoryStatusBadge from "@/components/vault/MemoryStatusBadge"
+import { AppRail } from "@/components/layout/AppNav"
+import { useOnlineStatus } from "@/lib/use-online-status"
 import EntryFormDialog, { type EntryFormIntent } from "@/components/vault/EntryFormDialog"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { SLOW_SPEAK_RATE } from "@/lib/use-long-press"
@@ -112,6 +116,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   // ตราประทับ "เจออีก 3 วัน" ของการ์ดที่เพิ่งให้คะแนน — โชว์บนการ์ดใบถัดไปแล้วจางหาย (key ใหม่ = เล่นแอนิเมชันใหม่)
   const [stamp, setStamp] = useState<{ key: number; text: string; ink: string } | null>(null)
   const intervalLabel = useGradeIntervalLabel()
+  const online = useOnlineStatus()
 
   // streak + เป้าประจำวัน (done-screen) — snapshot ปูม "วันนี้" ตอนเปิดหน้าเท่านั้น:
   // คะแนนส่งตอนจบ session → refresh จาก server อาจไหลมาระหว่างอยู่หน้านี้ ถ้าอ่าน reviewLog สดตลอด
@@ -353,8 +358,8 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
 
   // header ดำ sticky สไตล์เดียวกับหน้าคลัง/บทความ — กลับคลัง + ชื่อหน้า + ธีม
   const chrome = (
-    <header className="sticky top-0 z-40 bg-background-canvas/95 backdrop-blur text-text-primary border-b border-border-subtle">
-      <div className="w-full px-4 md:px-8 lg:px-12 flex items-center gap-2 sm:gap-3 h-14">
+    <header className="sticky top-0 z-30 bg-surface-card/95 backdrop-blur text-text-primary border-b border-border-subtle">
+      <div className="w-full px-4 md:px-6 flex items-center gap-2 sm:gap-3 h-16">
         <Link
           href="/"
           title={t("review.backAria")}
@@ -394,10 +399,14 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
 
   return (
     <div className="relative min-h-screen bg-background-canvas text-text-primary">
+      {/* แถบไอคอนซ้าย (desktop) — เมนู "ทบทวน" ไฮไลต์ · จดด่วน/ตั้งค่าอยู่ที่หน้าคลัง */}
+      <AppRail current="review" activeCode={lang} online={online} dueCount={dueCount} hasNote={false} onReview={() => {}} />
+      <div className="lg:pl-[72px]">
       {chrome}
 
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px]">
       {/* min-h ตามจอเต็มลบ header — ให้ session/done กางการ์ดเต็มความสูงที่เหลือเหมือนสมัยเป็น dialog เต็มจอ */}
-      <main className="relative z-10 mx-auto w-full max-w-2xl px-4 md:px-6 py-4 sm:py-6 flex flex-col min-h-[calc(100dvh-3.5rem)]">
+      <main className="relative z-10 mx-auto w-full max-w-3xl px-4 md:px-6 py-4 sm:py-6 flex flex-col min-h-[calc(100dvh-4rem)]">
 
         {phase === "setup" && (
           // หน้าเริ่มรอบ (โทน clean): เริ่มที่ "ค้างวันนี้" ทันที — ตัวเลือกทั้งหมดซ่อนใต้ "ปรับแต่ง"
@@ -562,7 +571,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
               <Card
                 key={mode === "flip" ? `${card.id}-${revealed ? "back" : "front"}` : card.id}
                 className={cn(
-                  "min-h-64 flex-1 rounded-container-lg border-0 bg-transparent text-center shadow-none [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(10)]",
+                  "relative min-h-64 flex-1 rounded-container-xl border border-border-subtle bg-surface-card text-center shadow-raised [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(10)]",
                   mode === "flip" && revealed && "animate-reveal",
                   mode === "flip" && !revealed && "cursor-pointer",
                 )}
@@ -571,6 +580,8 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                 tabIndex={mode === "flip" && !revealed ? 0 : undefined}
                 aria-label={mode === "flip" && !revealed ? t("review.flipAria") : undefined}
               >
+                {/* ป้ายสถานะความจำของการ์ดใบนี้ (มุมซ้ายบน — ตาม mockup) */}
+                <div className="absolute left-5 top-5"><MemoryStatusBadge item={{ srs: card.srs }} /></div>
                 <CardContent className="flex w-full flex-1 flex-col items-center justify-center gap-3 sm:gap-4">
                   <span className="text-caption text-text-secondary">
                     {card.type === "sentence" ? t("review.cardTypeSentence") : t("review.cardTypeVocab")}
@@ -633,7 +644,10 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                       </div>
                     </div>
                   ) : (
-                    <p className="text-caption text-text-secondary mt-2">{t("review.guessHint")}</p>
+                    <p className="text-caption text-text-secondary mt-2">
+                      <span className="sm:hidden">{t("review.guessHint")}</span>
+                      <span className="hidden sm:inline">{t("review.flipHintKey", { key: "Space" })}</span>
+                    </p>
                   )}
                 </CardContent>
               </Card>
@@ -756,6 +770,11 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
         )}
 
       </main>
+
+      {/* แผงข้าง (desktop): streak · สัปดาห์ · เป้ารายวัน · ออฟไลน์ · คีย์ลัด */}
+      <ReviewSidePanel reviewLog={reviewLog} todayCount={todayBase + sessionReviewed} dailyGoal={dailyGoal} newPerDay={newPerDay} online={online} className="lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)]" />
+      </div>
+      </div>
 
       {/* ฟอร์มแก้การ์ด (คีย์ E) — key = nonce ให้ remount อ่านรายการล่าสุดทุกครั้งที่เปิด */}
       <EntryFormDialog

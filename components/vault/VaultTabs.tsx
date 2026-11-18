@@ -1,28 +1,36 @@
 "use client"
 
-// แท็บคลังระดับบนสุด — รวม "ประโยค / คำศัพท์ / ชั้นหนังสือ" ไว้ในแถวเดียว
-// (แทน pill ซ้อนกัน 2 แถวเดิม: toggle มุมมอง + LibraryToggle ที่หน้าตาเหมือนกันจนแยกไม่ออกว่าตัวไหนสลับมุมมอง/ตัวไหนสลับคลัง)
-// ป้ายรอง = อีกภาษาหนึ่ง (สลับตามภาษา UI — คงดีไซน์สองภาษาเดิมของ LibraryToggle)
+// แท็บคลัง (ตาม mockup) — ขีดเส้นใต้ "ประโยค / คำศัพท์" พร้อมจำนวน (Tabs underline ของ design system)
+// และตัวสลับมุมมอง "รายการ / ชั้นหนังสือ" (SegmentedControl) แยกกัน — เดิมรวม 3 ตัวเลือกในแถบเดียวจนแยกไม่ออกว่าอะไรสลับคลัง/มุมมอง
 
+import { SegmentedControl, Tabs, TabsList, TabsTrigger } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
-import { SegmentedControl } from "@pongpakbn/ui"
 import type { ActiveList, ViewMode } from "@/lib/use-vault-query"
 
-type VaultTabsProps = {
+export function VaultTabs({ activeList, sentences, vocab, onPickList, className }: {
   activeList: ActiveList
-  viewMode: ViewMode
   sentences: number
   vocab: number
   onPickList: (id: ActiveList) => void
-  onPickShelves: () => void
   className?: string
+}) {
+  const { t } = useI18n()
+  return (
+    <Tabs variant="underline" value={activeList} onValueChange={(v) => onPickList(v as ActiveList)} className={className}>
+      <TabsList>
+        <TabsTrigger value="sentences" className="capitalize">
+          {t("common.nounSentences")} <span className="ml-1 text-caption tabular-nums text-text-secondary">{sentences}</span>
+        </TabsTrigger>
+        <TabsTrigger value="vocab" className="capitalize">
+          {t("common.nounVocab")} <span className="ml-1 text-caption tabular-nums text-text-secondary">{vocab}</span>
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+  )
 }
 
-export default function VaultTabs({ activeList, viewMode, sentences, vocab, onPickList, onPickShelves, className }: VaultTabsProps) {
+export function ViewToggle({ viewMode, onChange, className }: { viewMode: ViewMode; onChange: (m: ViewMode) => void; className?: string }) {
   const { t } = useI18n()
-
-  const value = viewMode === "shelves" ? "shelves" : activeList
-
   return (
     <SegmentedControl
       aria-label={t("viewMode.label")}
@@ -30,13 +38,14 @@ export default function VaultTabs({ activeList, viewMode, sentences, vocab, onPi
       pill
       size="sm"
       className={className}
-      value={value}
-      onValueChange={(v) => (v === "shelves" ? onPickShelves() : onPickList(v as ActiveList))}
+      value={viewMode}
+      onValueChange={(v) => onChange(v as ViewMode)}
       options={[
-        { value: "sentences", label: t("common.nounSentences"), count: sentences },
-        { value: "vocab", label: t("common.nounVocab"), count: vocab },
+        { value: "list", label: t("viewMode.list") },
         { value: "shelves", label: t("viewMode.shelves") },
       ]}
     />
   )
 }
+
+export default VaultTabs

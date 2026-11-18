@@ -53,6 +53,12 @@ export function checkAiBudget(t: TFunction): Outcome {
   return { ok: true }
 }
 
+// จำนวนครั้งที่เรียก Gemini ใน 24 ชม.ล่าสุด (นับจากเครื่องนี้) + เพดานต่อวัน — ไว้โชว์ในแผงตั้งค่า
+export function aiUsageToday(): { used: number; max: number } {
+  const now = Date.now()
+  return { used: readTimes().filter((ts) => now - ts < DAY_MS).length, max: MAX_PER_DAY }
+}
+
 // บันทึกว่าเรียก Gemini ไป 1 ครั้ง — เรียกหลังผ่าน checkAiBudget แล้ว (ก่อน/หลัง fetch ก็ได้)
 export function recordAiCall() {
   if (typeof window === 'undefined') return

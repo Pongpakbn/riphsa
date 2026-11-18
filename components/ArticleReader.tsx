@@ -8,11 +8,13 @@
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
-import { AlertCircleIcon, ArrowLeftIcon, CheckIcon, NewspaperIcon, PlusIcon, Volume2Icon } from "@pongpakbn/icons"
+import { AlertCircleIcon, ArrowLeftIcon, CheckIcon, DownloadIcon, NewspaperIcon, PlusIcon, SparklesIcon, Volume2Icon } from "@pongpakbn/icons"
 import { Spinner } from "@pongpakbn/ui"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { AppRail } from "@/components/layout/AppNav"
+import { useOnlineStatus } from "@/lib/use-online-status"
 import ThemeToggle from "@/components/shared/ThemeToggle"
 import LanguageToggle from "@/components/shared/LanguageToggle"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -138,6 +140,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
   // บทความของวัน + fallback ออฟไลน์ (lib/use-today-article.ts)
   const { status, article, fromCache, errorMsg, retry: retryFetch } = useTodayArticle(lang)
   const [active, setActive] = useState<ActiveWord | null>(null)
+  const online = useOnlineStatus()
   const [savedWords, setSavedWords] = useLocalStorage<string[]>(SAVED_WORDS_KEY, [])
 
   // TTS — ใช้ hook กลาง (เสียงตามภาษาบทความ), คำ/ย่อหน้าบันทึก chips "ล่าสุด" ให้หน้าหลัก
@@ -276,9 +279,13 @@ export default function ArticleReader({ lang }: { lang: string }) {
           type="button"
           onClick={() => tapWord(tk.word, contextText)}
           className={
-            vocabMap.has(searchNorm(tk.word))
-              ? "underline decoration-dotted decoration-border underline-offset-4 hover:bg-background-subtle/70 hover:decoration-(--lang-accent) transition-colors"
-              : "hover:bg-background-subtle/70 hover:underline decoration-(--lang-accent) underline-offset-2 transition-colors"
+            cn(
+              "cursor-pointer rounded-[4px] px-px transition-colors hover:bg-(--lang-accent)/15",
+              vocabMap.has(searchNorm(tk.word)) &&
+                (savedSet.has(searchNorm(tk.word))
+                  ? "underline decoration-2 decoration-label-success-solid underline-offset-4"
+                  : "underline decoration-dotted decoration-border-default underline-offset-4"),
+            )
           }
         >
           {tk.word}
@@ -311,9 +318,12 @@ export default function ArticleReader({ lang }: { lang: string }) {
 
   return (
     <div className="relative min-h-screen bg-background-canvas text-text-primary">
-      {/* header ดำ sticky สไตล์เดียวกับหน้าหลัก — กลับ + ชื่อหน้า + ธีม */}
-      <header className="sticky top-0 z-40 bg-background-canvas/95 backdrop-blur text-text-primary border-b border-border-subtle">
-        <div className="w-full px-4 md:px-8 lg:px-12 flex items-center gap-2 sm:gap-3 h-14">
+      {/* แถบไอคอนซ้าย (desktop) — เมนู "บทความ" ไฮไลต์ · จดด่วน/ตั้งค่าอยู่ที่หน้าคลัง */}
+      <AppRail current="article" activeCode={lang} online={online} dueCount={0} hasNote={false} onReview={() => { window.location.assign(`/review?lang=${lang}`) }} />
+      <div className="lg:pl-[72px]">
+      {/* แถบบน sticky — กลับ + ชื่อหน้า + วันที่ + สถานะออฟไลน์ + ธีม */}
+      <header className="sticky top-0 z-30 bg-surface-card/95 backdrop-blur text-text-primary border-b border-border-subtle">
+        <div className="w-full px-4 md:px-6 flex items-center gap-2 sm:gap-3 h-16">
           {/* ปุ่มกลับ = ghost บน header มืด (override โทนขาวจางแบบ ThemeToggle ที่ใช้ Button อยู่แล้ว) */}
           <Link
             href="/"
@@ -329,12 +339,18 @@ export default function ArticleReader({ lang }: { lang: string }) {
           <h1 className="font-display text-heading-sm font-semibold tracking-tight text-text-primary">{t("header.article")}</h1>
           {article && <span className="text-caption text-text-secondary">{formatDate(locale, `${article.date}T00:00:00+07:00`)}</span>}
           <div className="flex-1" />
+          {status === "done" && article && !fromCache && (
+            <span className="hidden items-center gap-1.5 rounded-control-sm bg-label-success-background px-2 py-1 text-caption text-label-success-foreground sm:inline-flex">
+              <DownloadIcon size="sm" aria-hidden /> {t("article.savedOffline")}
+            </span>
+          )}
           <ThemeToggle />
           <LanguageToggle />
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto w-full max-w-2xl px-4 md:px-6 py-6 flex flex-col gap-4">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px]">
+      <main className="relative z-10 mx-auto w-full max-w-[44rem] px-4 md:px-6 py-6 lg:py-9 flex flex-col gap-4">
         {status === "loading" && (
           // skeleton ลอยแบบ done-state (animate-pulse แบบเดียวกับ app/loading.tsx) —
           // เจนครั้งแรกของวันใช้ 10-20 วิ spinner เปล่าๆ ทำให้เหมือนหน้าค้าง
@@ -396,6 +412,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
                 {fromCache && (
                   <span className="rounded-pill bg-background-subtle px-2 py-0.5">{t("article.offlineCopy")}</span>
                 )}
+                <span className="inline-flex items-center gap-1"><SparklesIcon size="sm" aria-hidden className="text-label-success-foreground" />{t("article.byAi")}</span>
                 <span className="flex-1" />
                 <Button
                   type="button"
@@ -437,7 +454,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
                   const paragraph = article.paragraphs[pi] ?? ""
                   return (
                     <div key={pi} className="flex items-start gap-1.5">
-                      <p className="flex-1 min-w-0 text-body-md md:text-heading-sm leading-relaxed text-text-primary">
+                      <p className="flex-1 min-w-0 font-display font-normal text-heading-sm md:text-heading-md leading-loose text-text-primary">
                         {renderTokens(tokens, paragraph)}
                       </p>
                       {/* TTS ต่อย่อหน้า — กดฟังซ้ำทีละท่อนสะดวก */}
@@ -450,7 +467,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
 
             {/* คำศัพท์น่ารู้ของเรื่อง — มาพร้อมบทความ ดู/ฟัง/บันทึกได้เลยโดยไม่ใช้ quota */}
             {article.keyVocab.length > 0 && (
-              <section className="flex flex-col gap-2 pt-2 border-t border-border-subtle">
+              <section className="flex flex-col gap-2 pt-2 border-t border-border-subtle lg:hidden">
                 <h3 className="text-caption font-semibold text-text-secondary pt-2">{t("article.keyVocabTitle", { n: article.keyVocab.length })}</h3>
                 {article.keyVocab.map((v, i) => (
                   // ใช้ Card ชุดเดียวกับ VocabCard ของคลัง (bg-surface-card + hover ไล่ขอบ + [--card-spacing:3] กันการ์ดอ้วนล่าง)
@@ -488,6 +505,27 @@ export default function ArticleReader({ lang }: { lang: string }) {
           </>
         )}
       </main>
+
+      {/* แผงข้าง (desktop): คำในบทความนี้ — ฟัง/บันทึกได้ทันที (บันทึกแล้ว = ขีดเส้นใต้เขียวในเนื้อหา) */}
+      {status === "done" && article && article.keyVocab.length > 0 && (
+        <aside className="hidden flex-col gap-3 border-l border-border-subtle bg-background-subtle/60 px-5 py-6 lg:flex lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto">
+          <h3 className="flex items-center text-body-sm font-semibold">
+            {t("article.sideTitle")}
+            <span className="ml-auto text-caption font-normal tabular-nums text-text-secondary">{article.keyVocab.length}</span>
+          </h3>
+          {article.keyVocab.map((v, i) => (
+            <div key={i} className="flex items-center gap-2 rounded-container-md border border-border-subtle bg-surface-card px-3 py-2.5">
+              <div className="min-w-0 flex-1">
+                <div className="font-display text-heading-sm leading-snug wrap-anywhere">{v.word}</div>
+                <div className="text-caption text-text-secondary wrap-anywhere">{v.reading ? `${v.reading} · ` : ""}{v.thai}</div>
+              </div>
+              {ttsBtn(v.word)}
+              {saveBtn(v)}
+            </div>
+          ))}
+        </aside>
+      )}
+      </div>
 
       {/* ความหมายของคำที่แตะ — dialog เล็กกลางจอ (คลิกนอก/Esc/X ปิดได้) */}
       <Dialog open={!!active} onOpenChange={(o) => { if (!o) setActive(null) }}>
@@ -542,6 +580,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
           </div>
         </DialogContent>
       </Dialog>
+      </div>
     </div>
   )
 }

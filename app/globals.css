@@ -30,6 +30,7 @@
   --streak: #c96442;
   --lang-accent: #c96442;
   --lang-accent-ink: color-mix(in oklch, var(--lang-accent) 72%, black);
+
 }
 
 .dark {
@@ -148,6 +149,8 @@
   }
   [data-slot="card"]:hover .card-toolbar > *,
   [data-slot="card"]:focus-within .card-toolbar > *,
+  .group:hover .card-toolbar > *,
+  .group:focus-within .card-toolbar > *,
   .card-toolbar > [aria-pressed="true"],
   .card-toolbar > [aria-expanded="true"] {
     opacity: 1;
@@ -190,8 +193,8 @@
   animation: riphsa-stamp 1.3s ease-out both;
 }
 
-/* ลด motion ตามความต้องการของผู้ใช้ — จับทุกคลาส animate-* (Tailwind core + tw-animate)
-   ด้วย substring selector แทนการนับชื่อทีละตัว เพราะ tw-animate 1.4 ไม่มี reduced-motion ของตัวเอง
+/* ลด motion ตามความต้องการของผู้ใช้ — จับทุกคลาส animate-* (Tailwind core และ utility ที่ไลบรารีเพิ่มให้)
+   ด้วย substring selector แทนการนับชื่อทีละตัว เพราะไลบรารี animation ส่วนใหญ่ไม่มี reduced-motion ของตัวเอง
    และ list ที่นับมือจะเงียบๆ ไม่ทำงานเมื่อมีคลาสใหม่ (bounce/caret-blink/...) ถูกเพิ่มในอนาคต
    (spinner ก็หยุดด้วย — ไอคอนยังแสดง แค่ไม่หมุน ถือว่าถูกต้องสำหรับผู้ไวต่อ motion) */
 @media (prefers-reduced-motion: reduce) {

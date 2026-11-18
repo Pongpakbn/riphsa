@@ -30,12 +30,10 @@ function subscribe(onChange: () => void) {
   }
 }
 
-export default function ThemeToggle() {
+// ธีมปัจจุบัน + ตัวตั้งค่า — ใช้ร่วมกับแผงตั้งค่า (SettingsSheet)
+export function useTheme(): [Theme, (next: Theme) => void] {
   const theme = useSyncExternalStore(subscribe, getTheme, getServerTheme)
-  const { t } = useI18n()
-
-  const toggle = () => {
-    const next: Theme = theme === "dark" ? "light" : "dark"
+  const setTheme = (next: Theme) => {
     document.documentElement.classList.toggle("dark", next === "dark")
     document.documentElement.setAttribute("data-theme", next === "dark" ? "dark" : "light")
     try {
@@ -46,6 +44,13 @@ export default function ThemeToggle() {
     // แจ้ง useSyncExternalStore ให้ re-render (storage event ไม่เกิดในแท็บเดียวกัน)
     window.dispatchEvent(new Event(EVENT))
   }
+  return [theme, setTheme]
+}
+
+export default function ThemeToggle() {
+  const [theme, setTheme] = useTheme()
+  const { t } = useI18n()
+  const toggle = () => setTheme(theme === "dark" ? "light" : "dark")
 
   return (
     <IconButton

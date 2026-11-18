@@ -1,24 +1,26 @@
 "use client"
 
 import { useCallback, useState, useMemo } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { IconButton } from "@pongpakbn/ui"
-import { BookmarkIcon, LanguagesIcon, MessageCircleIcon, NewspaperIcon, PlusIcon, SearchIcon, SettingsIcon, SignalIcon, StarIcon, StickyNoteIcon, TagsIcon, XIcon } from "@pongpakbn/icons"
+import { BookmarkIcon, LanguagesIcon, PlusIcon, SearchIcon, SignalIcon, StarIcon, StickyNoteIcon, TagsIcon, XIcon } from "@pongpakbn/icons"
 import SentenceCard from "@/components/vault/SentenceCard"
 import VocabCard from "@/components/vault/VocabCard"
 import ThemeToggle from "@/components/shared/ThemeToggle"
 import LanguageToggle from "@/components/shared/LanguageToggle"
 import EntryFormDialog, { type EntryFormIntent } from "@/components/vault/EntryFormDialog"
+import EntryDetailSheet, { type DetailEntry } from "@/components/vault/EntryDetailSheet"
 import ConfirmDialog from "@/components/shared/ConfirmDialog"
 import LookupDialog from "@/components/lookup/LookupDialog"
 import RephraseDialog from "@/components/lookup/RephraseDialog"
 import ManageDataDialog from "@/components/settings/ManageDataDialog"
 import CollectionShelves from "@/components/vault/CollectionShelves"
-import VaultTabs from "@/components/vault/VaultTabs"
+import { VaultTabs, ViewToggle } from "@/components/vault/VaultTabs"
 import VaultToolbar from "@/components/vault/VaultToolbar"
-import LanguageSelect from "@/components/vault/LanguageSelect"
+import LanguageSwitcher from "@/components/vault/LanguageSwitcher"
+import LibrarySidebar from "@/components/vault/LibrarySidebar"
+import { AppRail, MobileTabBar } from "@/components/layout/AppNav"
 import Pagination from "@/components/vault/Pagination"
 import ScratchpadSheet from "@/components/settings/ScratchpadSheet"
 import SettingsSheet from "@/components/settings/SettingsSheet"
@@ -50,7 +52,9 @@ import type { Sentence, Vocab, LangData } from "@/lib/types"
 import { LANG_BY_CODE } from "@/lib/languages"
 import type { ReviewLogEntry } from "@/lib/streak"
 import TodayPanel from "@/components/vault/TodayPanel"
-import { LEECH_FILTER, situationKey } from "@/lib/today"
+import { LEECH_FILTER, situationKey, todayQueueCount } from "@/lib/today"
+import { useNewPerDay } from "@/lib/use-review-settings"
+import type { CollectionId } from "@/lib/collections"
 import { normalizeLangData } from "@/lib/data"
 import { logout } from "@/app/login/actions"
 
@@ -107,6 +111,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   const [rephraseTarget, setRephraseTarget] = useState<Sentence | null>(null) // dialog "พูดอีกแบบ"
   const [manageDataOpen, setManageDataOpen] = useState(false) // dialog "จัดการข้อมูล" (import/export)
   const [confirmLogout, setConfirmLogout] = useState(false) // ยืนยันก่อนออกจากระบบ (เพราะล้างข้อมูลในเครื่องด้วย)
+  // แผงรายละเอียดของรายการ — เก็บแค่ชนิด+id แล้วอ่านรายการสดจากคลัง (โปรด/คั่นหน้าที่แก้ในแผงสะท้อนทันที)
+  const [detailRef, setDetailRef] = useState<{ kind: 'sentence' | 'vocab'; id: string } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false) // แผงการตั้งค่า (sheet) — เปิดจากปุ่ม ⚙ ใน header
 
   // ผลฝึกพูดล่าสุด — SpeakButton ส่งขึ้นผ่าน SpeakResultContext → แผงลอยล่างซ้ายจอ
@@ -136,6 +142,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
     levelFilter, changeLevel,
     situation, pickSituation, hasLevels,
     viewMode, setViewMode,
+    status, setStatus,
+    pageSize,
     setPage,
     filteredSentences, filteredVocab,
     typoSuggestions,
@@ -187,10 +195,13 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
 
   // cap "การ์ดใหม่ต่อวัน"/เป้าทบทวนต่อวัน — อ่านเองในหน้า /review แล้ว (ReviewSession หาผ่าน hook ตัวเดียวกัน)
   // รูปผู้พูดของคำแปลไทย (ผม/ครับ ↔ ฉัน/ค่ะ/คะ) — แปลงตอนแสดงผลเท่านั้น ข้อมูลคลังยังเป็น canonical
-  const [thaiRegister] = useThaiRegister()
+  const [thaiRegister, setThaiRegister] = useThaiRegister()
   // คงเรียก useReviewGrades ไว้เพื่อ flush คิวคะแนนที่ค้างจากตอนออฟไลน์ (ส่งเองตอนกล้ามเน็ตกลับมา)
   // — การส่งคะแนนของรอบใหม่เกิดบนหน้า /review แล้ว (ReviewSession เรียก hook ตัวเดียวกัน)
   useReviewGrades(refreshAfterWrite, t)
+  // จำนวนการ์ดที่รอวันนี้ — ป้ายบนเมนู "ทบทวน" ของ AppRail/MobileTabBar (ตัวเลขเดียวกับแผง "วันนี้")
+  const [newPerDay] = useNewPerDay()
+  const dueCount = todayQueueCount(current, newPerDay)
 
   // ---- chip ตัวกรองที่กำลังใช้ (แสดงเหนือกริดการ์ด) ----
   // เดิม feedback ของตัวกรองอยู่แค่ปุ่ม/ดรอปดาวน์ใน sidebar ซึ่งจางเกิน จนกด "ดูทั้งหมด" จากชั้นหนังสือ
@@ -252,34 +263,61 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
     )
   }
 
+  // เปลี่ยนภาษา = ล้างคำค้นเดิมด้วย (คำค้นเป็นของคลังภาษาเก่า)
+  const changeLang = (code: string) => {
+    setActiveCode(code)
+    setSearchQuery('')
+  }
+
+  // เลือกชั้นจากแถบข้าง — "ประโยคประจำวัน" ใช้ตัวกรองหมวด daily (drillIntoCollection ไม่กรองหมวดแล้ว) ที่เหลือใช้ของเดิม
+  const pickCollection = (id: CollectionId) => {
+    if (id === 'daily') {
+      resetFilters()
+      pickSituation('daily')
+    } else {
+      drillIntoCollection(id)
+    }
+  }
+
+  const navProps = {
+    activeCode, online, dueCount, hasNote: !!scratchpad.trim(),
+    onReview: openReview,
+    onScratchpad: () => setScratchpadOpen(true),
+    onSettings: () => setSettingsOpen(true),
+  }
+
   return (
     // lock-window-scroll = เครื่องหมายให้ globals.css lock html scroll เฉพาะหน้านี้ตั้งแต่ lg
     // (หน้า /article /review ไม่ใส่ → scroll หน้าต่างได้ปกติ — ดู @media lg ใน globals.css)
     <div className="lock-window-scroll relative min-h-screen bg-background-canvas text-text-primary overflow-x-hidden">
 
-      {/* ================= HEADER สีเข้ม (GitHub-style, sticky) — brand + ค้นหา =================
-          มือถือ: 2 บรรทัด (brand+ปุ่ม / search เต็ม) — กัน horizontal scroll
-                  เลื่อนลง = ซ่อนออกจากจอ (คืนพื้นที่ให้การ์ด) / เลื่อนขึ้น = โผล่กลับทันที
-          desktop (sm+): 1 บรรทัดเหมือนเดิม (max-lg ของ -translate-y-full ไม่มีผล) */}
+      {/* ================= การนำทางหลัก (ตาม mockup): desktop = แถบไอคอนซ้าย / มือถือ = แถบเมนูล่าง ================= */}
+      <AppRail {...navProps} />
+      <MobileTabBar {...navProps} />
+
+      <div className="lg:pl-[72px]">
+
+      {/* ================= แถบบน (sticky) — ภาษา · ค้นหา · หาคำแปล · ธีม/ภาษา UI · เพิ่มรายการ =================
+          มือถือ: 2 บรรทัด (brand+ปุ่ม / search เต็ม) — เลื่อนลง = ซ่อน (คืนพื้นที่ให้รายการ) / เลื่อนขึ้น = โผล่กลับ
+          desktop (lg+): 1 บรรทัดสูง 64px ตาม mockup */}
       <header
         className={cn(
-          "sticky top-0 z-40 bg-background-canvas/95 backdrop-blur text-text-primary border-b border-border-subtle transition-transform duration-200 motion-reduce:transition-none",
+          "sticky top-0 z-30 border-b border-border-subtle bg-surface-card/95 backdrop-blur transition-transform duration-200 motion-reduce:transition-none",
           headerHidden && "max-lg:-translate-y-full",
         )}
       >
-        <div className="w-full px-4 md:px-8 lg:px-12 flex flex-wrap items-center gap-2 py-2 sm:gap-3 sm:flex-nowrap sm:py-0 sm:h-14">
-          {/* brand mark — การ์ด 3 ใบ (ต้นฉบับ docs/assets/logo.jpg ตัดพื้นขาวเป็นโปร่งใส → public/logo.png) ใช้ <img> ตรง ๆ ตามธรรมเนียมไอคอนเล็ก (เดียวกับ Flag) */}
-          <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 md:px-6 lg:h-16 lg:flex-nowrap lg:gap-3 lg:py-0">
+          {/* brand — มือถือเท่านั้น (desktop โลโก้อยู่บน AppRail) */}
+          <div className="flex shrink-0 items-center gap-2 lg:hidden">
             {/* เหมือน Flag: asset เล็ก same-origin ที่ SW cache-first อยู่แล้ว (.png) — next/image ไม่คุ้ม */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.png" alt="" width={34} height={28} className="h-7 w-auto" />
             <h1 className="font-display text-heading-sm font-semibold tracking-tight text-text-primary">riphsa</h1>
           </div>
-          {/* search: มือถือ → ขึ้นบรรทัดใหม่เต็มความกว้าง (order-last + basis-full);
-              desktop → inline ซ้าย (sm:flex-1 sm:max-w-md) */}
-          <div className="relative order-last basis-full sm:order-0 sm:basis-auto sm:flex-1 sm:max-w-md" title={t('header.searchShortcutTitle')}>
-            {/* บอกทางลัด "/" แบบเห็นด้วยตา (desktop) — เดิมซ่อนใน title ที่ต้อง hover ถึงเห็น
-                แสดงเฉพาะตอนยังไม่พิมพ์ กันชนปุ่ม X ล้างค่า (X โผล่เฉพาะมีค่า) */}
+          <LanguageSwitcher value={activeCode} onChange={changeLang} className="hidden lg:flex" />
+          {/* search: มือถือ → ขึ้นบรรทัดใหม่เต็มความกว้าง (order-last + basis-full); desktop → inline (lg:flex-1 lg:max-w-md) */}
+          <div className="relative order-last basis-full lg:order-0 lg:basis-auto lg:flex-1 lg:max-w-md" title={t('header.searchShortcutTitle')}>
+            {/* บอกทางลัด "/" แบบเห็นด้วยตา (desktop) — แสดงเฉพาะตอนยังไม่พิมพ์ กันชนปุ่ม X ล้างค่า (X โผล่เฉพาะมีค่า) */}
             {!searchQuery && (
               <span
                 aria-hidden
@@ -300,8 +338,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
               className="w-full"
             />
           </div>
-          {/* หาคำแปล (AI) — การกระทำหลักของ reference tool: เปิดได้ตลอด ไม่ต้องรอค้นคลังไม่เจอ
-              (ออฟไลน์ใช้ไม่ได้ — Gemini ต้องมีเน็ต → disable ไปเลยกัน dead-end เงียบๆ) */}
+          <span className="flex-1 lg:hidden" />
+          {/* หาคำแปล (AI) — การกระทำหลักของ reference tool: เปิดได้ตลอด (ออฟไลน์ใช้ไม่ได้ — Gemini ต้องมีเน็ต → disable กัน dead-end เงียบๆ) */}
           <Button
             type="button"
             variant="secondary"
@@ -309,143 +347,76 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
             disabled={!online}
             title={online ? t('header.lookupTitleOnline') : t('header.lookupTitleOffline')}
             aria-label={t('header.lookup')}
-            className="h-9 px-2.5 sm:px-3"
->
+            className="h-9 px-2.5 lg:px-3"
+          >
             <LanguagesIcon size="sm"  />
-            <span className="hidden sm:inline text-caption font-medium">{t('header.lookup')}</span>
+            <span className="hidden xl:inline text-caption font-medium">{t('header.lookup')}</span>
           </Button>
-          {/* บทความวันนี้ (AI) — หน้าแยก /article: อ่านเต็มจอ แตะคำดูความหมายแบบ dialog
-              เจนครั้งแรกของวันแล้วเก็บใน DB (ใช้ quota วันละ 1 ครั้ง) — ตามภาษาที่ผู้ใช้เลือกอยู่ (?lang=)
-              (ออฟไลน์ใช้ไม่ได้ — ต้องมีเน็ตถึงดึง/เจนได้ → กัน navigation กัน dead-end; Link ไม่มี prop disabled) */}
-          <Link
-            href={`/article?lang=${activeCode}`}
-            onClick={(e) => { if (!online) e.preventDefault() }}
-            aria-disabled={!online}
-            tabIndex={online ? 0 : -1}
-            title={online ? t('header.articleTitleOnline') : t('header.articleTitleOffline')}
-            aria-label={t('header.article')}
-            className={cn(
-              buttonVariants({ variant: "secondary" }), "h-9 px-2.5 sm:px-3 shrink-0",
-              !online && "opacity-40 cursor-not-allowed hover:bg-transparent",
-            )}
-          >
-            <NewspaperIcon size="sm"  />
-            <span className="hidden sm:inline text-caption font-medium">{t('header.article')}</span>
-          </Link>
-          {/* คุยกับ AI — หน้าแยก /chat ฝึกสนทนาในภาษาที่เลือก (ไม่เก็บประวัติ) — ออฟไลน์กัน navigation แบบเดียวกับบทความ */}
-          <Link
-            href={`/chat?lang=${activeCode}`}
-            onClick={(e) => { if (!online) e.preventDefault() }}
-            aria-disabled={!online}
-            tabIndex={online ? 0 : -1}
-            title={online ? t('header.chatTitleOnline') : t('header.chatTitleOffline')}
-            aria-label={t('header.chat')}
-            className={cn(
-              buttonVariants({ variant: "secondary" }), "h-9 px-2.5 sm:px-3 shrink-0",
-              !online && "opacity-40 cursor-not-allowed hover:bg-transparent",
-            )}
-          >
-            <MessageCircleIcon size="sm"  />
-            <span className="hidden sm:inline text-caption font-medium">{t('header.chat')}</span>
-          </Link>
-          {/* spacer ดันกลุ่มขวา (toggle/เมนู) ชิดขวาบน desktop — ซ่อนมือถือ */}
-          <div className="hidden sm:block sm:flex-1" />
+          <span className="hidden flex-1 lg:block" />
+          {/* โน้ตด่วน — มือถือเท่านั้น (desktop อยู่บน AppRail) */}
+          <IconButton label={t('scratchpad.title')} size="md" variant="ghost" icon={<StickyNoteIcon size="sm" />} type="button" onClick={() => setScratchpadOpen(true)} className="text-text-secondary lg:hidden" />
           <ThemeToggle />
           <LanguageToggle />
-          {/* ปุ่ม "การตั้งค่าและข้อมูล" — เปิด SettingsSheet (มือถือ sheet ล่าง/desktop drawer ขวา)
-              เดิมเป็น dropdown 15 แถวเบียดกัน: ตัวเลือกเป็นแถวเมนูเล็กๆ เห็นแค่ค่าที่เลือก ไม่มีที่อธิบายผล
-              ของแต่ละค่า และ logout (destructive) ติดกลุ่มการตั้งค่าธรรมดา → ดูรายละเอียดใน SettingsSheet */}
-          <IconButton label={t('header.settingsAria')} size="md" variant="ghost" icon={<SettingsIcon size="sm"  />} type="button" onClick={() => setSettingsOpen(true)} className="text-text-secondary" />
+          <Button
+            type="button"
+            onClick={() => (activeList === 'vocab' ? openAddVocab() : openAddSentence())}
+            aria-label={activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria')}
+            title={t('header.fabTitle', { label: activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria') })}
+            className="hidden h-9 gap-1.5 px-3 text-caption font-semibold lg:inline-flex"
+          >
+            <PlusIcon size="sm" /> {t('header.add')}
+            <kbd className="rounded-control-sm border border-current/40 px-1 font-mono text-caption leading-none opacity-80">N</kbd>
+          </Button>
         </div>
       </header>
 
-      {/* ================= เนื้อหาหลัก ================= */}
-      {/* มือถือ: ปล่อย flow ตามธรรมชาติ + scroll ทั้งหน้า (min-h) เพื่อให้การ์ด+controls อ่านได้ครบ
-          pb-24 = เว้นโซน FAB ล่างขวาไว้ที่เดียว (เดิมกระจาย pb-20 ใน aside/section/ชั้นหนังสือ + pr ใน pagination)
-          desktop (lg): lock ความสูง + scroll เฉพาะพื้นที่การ์ด (h + overflow-hidden) */}
-      <main className="relative z-10 w-full px-4 md:px-8 lg:px-12 py-4 md:py-6 pb-24 lg:pb-6 flex flex-col gap-6 lg:flex-row lg:gap-10 min-h-[60vh] lg:min-h-0 lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
+      {/* ================= เนื้อหาหลัก — desktop 3 คอลัมน์: คอลเลกชัน | รายการ | วันนี้ (ตาม mockup) =================
+          มือถือ: ไหลตามธรรมชาติ scroll ทั้งหน้า (pb-28 = เว้นแถบเมนูล่าง + FAB)
+          desktop (lg): lock ความสูงใต้แถบบน (h-[calc(100dvh-4rem)]) แล้ว scroll เฉพาะพื้นที่รายการ/แผงข้าง */}
+      <main className="relative z-10 flex w-full flex-col gap-4 px-4 py-4 pb-28 md:px-6 lg:grid lg:h-[calc(100dvh-4rem)] lg:grid-cols-[232px_minmax(0,1fr)_320px] lg:gap-0 lg:overflow-hidden lg:p-0">
 
-        {/* แผง "วันนี้" — desktop คอลัมน์ซ้ายกว้างคงที่ scroll ในตัวเอง / มือถือซ้อนบนสุด */}
-        <TodayPanel
+        <LibrarySidebar
           corpus={current}
-          reviewLog={reviewLog}
+          activeList={activeList}
+          activeTag={activeTag}
           situation={situation}
-          onPickSituation={pickSituation}
-          onStart={openReview}
-          onSpeak={handleSpeak}
-          className="lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:pb-4"
+          onlyFavorite={onlyFavorite}
+          onlyToReview={onlyToReview}
+          onPickCollection={pickCollection}
+          onToggleFavorite={() => setOnlyFavorite(!onlyFavorite)}
+          onPickLeech={(on) => pickSituation(on ? LEECH_FILTER : null)}
+          className="hidden lg:flex lg:overflow-y-auto"
         />
 
-        {/* คอลัมน์ขวา: แถบควบคุม + รายการ (โครงเดิม) */}
-        <div className="flex flex-col gap-4 min-w-0 lg:flex-1 lg:min-h-0">
+        {/* คอลัมน์กลาง: หัวภาษา + แท็บ + ตัวกรอง + รายการ */}
+        <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:px-7 lg:py-5">
+
+        {/* ตัวสลับภาษาบนมือถือ — ชิปเลื่อนแนวนอน (desktop อยู่ในแถบบน) */}
+        <LanguageSwitcher value={activeCode} onChange={changeLang} className="overflow-x-auto lg:hidden" />
 
         {/* แถบสถานะ — ออฟไลน์ / กำลังดูฉบับ snapshot (DB ล่มขณะ online) */}
         {!online && <OfflineBanner kind="offline" />}
         {usingSnapshot && <OfflineBanner kind="stale" savedAt={bootSnapshot?.savedAt} />}
 
-        {/* แถบควบคุมคลัง — แท็บ ประโยค/คำศัพท์/ชั้นหนังสือ รวมสองแกน (คลัง × มุมมอง) เป็นแถวเดียว
-            (เดิมเป็น pill สองแถวหน้าตาเหมือนกัน แยกไม่ออกว่าตัวไหนสลับมุมมอง/ตัวไหนสลับคลัง)
-            ปลายขวา = ปุ่มเพิ่มรายการ (desktop — มือถือใช้ FAB) พร้อมป้ายคีย์ลัด N + ตัวเลือกภาษา */}
-        <div className="flex flex-wrap items-center gap-2">
-          <VaultTabs
-            activeList={activeList}
-            viewMode={viewMode}
-            sentences={current.sentences.length}
-            vocab={current.vocab.length}
-            onPickList={(id) => { setViewMode('list'); setActiveList(id) }}
-            onPickShelves={() => setViewMode('shelves')}
-          />
-          {/* กลุ่มขวาของแถว: ปุ่มเพิ่ม (desktop) + ตัวเลือกภาษา (ขวาสุด) — ml-auto ดันชิดขวาเสมอ
-              และตอนจอแคบจนต้อง wrap ก็ตกไปบรรทัดใหม่เป็นกลุ่มชิดขวา ไม่หลุดไปซ้าย */}
-          <div className="ml-auto flex items-center gap-2">
-          {/* Quick Note — ปุ่มเปิด sheet จดด่วน (มือถือ icon เดี่ยว / desktop มี label คู่กับปุ่ม Add)
-              จุดสี accent ตอนมีโน้ตค้าง กันลืม draft ที่จดไว้ (โน้ตอยู่ใน localStorage ไม่หาย) */}
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setScratchpadOpen(true)}
-            aria-label={t('scratchpad.title')}
-            title={t('scratchpad.title')}
-            className="relative h-8 px-2.5 lg:px-3 text-caption font-semibold gap-1.5 shrink-0"
->
-            <StickyNoteIcon size="sm"  />
-            <span className="hidden lg:inline">{t('scratchpad.title')}</span>
-            {!!scratchpad.trim() && (
-              <span aria-hidden className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-pill bg-(--lang-accent-ink) ring-2 ring-background" />
-            )}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => (activeList === 'vocab' ? openAddVocab() : openAddSentence())}
-            aria-label={activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria')}
-            title={t('header.fabTitle', { label: activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria') })}
-            className="hidden lg:inline-flex h-8 px-3 text-caption font-semibold gap-1.5 shrink-0"
->
-            <PlusIcon size="sm"  /> {t('header.add')}
-            <kbd className="rounded-control-sm border border-border-subtle bg-background-subtle px-1 font-mono text-caption leading-none text-text-secondary">N</kbd>
-          </Button>
-          {/* ตัวเลือกภาษา — ย้ายมาแถวแท็บคลัง (ขวาสุด) เพราะภาษา = คลังที่กำลังดู อยู่ใกล้สิ่งที่มันควบคุม
-              พร้อมกันนั้น header โล่งขึ้น (เหลือ search + ปุ่มใช้บ่อย) — trigger เปลี่ยนเป็นสไตล์พื้นสว่าง
-              จับคู่กับ select เรียงลำดับใน toolbar แทนแบบ onDark ของ header เดิม */}
-          <div className="w-36 sm:w-44 shrink-0">
-            <LanguageSelect
-              value={activeCode}
-              onChange={(code) => {
-                setActiveCode(code)
-                setSearchQuery('') // เปลี่ยนภาษา → ล้างคำค้นเดิม
-              }}
-            />
-          </div>
-          </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h2 className="text-heading-md font-semibold tracking-tight">{activeLang?.label ?? ''}</h2>
+          <span className="text-body-sm text-text-secondary tabular-nums">{t('vault.countsLine', { s: current.sentences.length, v: current.vocab.length })}</span>
+          <span className="flex-1" />
+          <ViewToggle viewMode={viewMode} onChange={setViewMode} />
         </div>
 
-        {/* toolbar ตัวกรอง (เรียงลำดับ/โปรด/คั่นหน้า/ทบทวน) — วางเหนือการ์ดทุกจอ (core loop ต้องเห็นเสมอ
-            ไม่ยัดเข้าปุ่มกด เพราะกรอง/ทบทวนใช้บ่อยเกินจะเสีย tap เพิ่ม)
-            กว้างเต็ม content ทุกจอ (select เป็น w-fit แล้ว กลุ่มตัวกรองชิดซ้ายเอง)
-            → ปุ่มทบทวน (ml-auto) ไปชิดขอบขวาสุดตรงขอบขวาของกริดการ์ด */}
+        <VaultTabs
+          activeList={activeList}
+          sentences={current.sentences.length}
+          vocab={current.vocab.length}
+          onPickList={(id) => { setViewMode('list'); setActiveList(id) }}
+        />
+
+        {/* toolbar ตัวกรอง (สถานะ/ระดับ/เรียงลำดับ) — วางเหนือรายการทุกจอ (core loop ต้องเห็นเสมอ) */}
         {viewMode === 'list' && (
           <VaultToolbar
+            status={status}
+            onStatusChange={setStatus}
             sortMode={sortMode}
             onSortChange={setSortMode}
             onlyFavorite={onlyFavorite}
@@ -500,7 +471,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
 
             {/* คลังประโยค */}
             {activeList === 'sentences' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 items-start content-start gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
+            <div className="flex flex-col gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
               {langLoadFailed ? (
                 <VaultListState kind="sentences" state="load-failed" langLabel={activeLang?.label ?? ''} onRetry={retryLangLoad} />
               ) : isLoadingThisLang ? (
@@ -519,9 +490,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
                   onPickSuggestion={setSearchQuery}
                 />
               ) : (
-                pagedSentences.slice.map((item, i) => (
-                  <div key={item.id} className="animate-rise h-full" style={{ animationDelay: `${Math.min(i, 6) * 55}ms` }}>
+                <div className="@container overflow-hidden rounded-container-lg border border-border-subtle bg-surface-card">
+                  {pagedSentences.slice.map((item) => (
                     <SentenceCard
+                      key={item.id}
                       item={item}
                       tts={activeLang?.tts ?? 'en-US'}
                       register={thaiRegister}
@@ -530,17 +502,18 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
                       onDelete={requestDeleteSentence}
                       onToggleFavorite={toggleSentenceFav}
                       onToggleToReview={toggleSentenceReview}
+                      onOpen={(it) => setDetailRef({ kind: 'sentence', id: it.id })}
                       onRephrase={openRephrase}
                     />
-                  </div>
-                ))
+                  ))}
+                </div>
               )}
             </div>
             )}
 
             {/* คลังคำศัพท์ */}
             {activeList === 'vocab' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 items-start content-start gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
+            <div className="flex flex-col gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
               {langLoadFailed ? (
                 <VaultListState kind="vocab" state="load-failed" langLabel={activeLang?.label ?? ''} onRetry={retryLangLoad} />
               ) : isLoadingThisLang ? (
@@ -559,9 +532,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
                   onPickSuggestion={setSearchQuery}
                 />
               ) : (
-                pagedVocab.slice.map((item, i) => (
-                  <div key={item.id} className="animate-rise h-full" style={{ animationDelay: `${Math.min(i, 6) * 55}ms` }}>
+                <div className="@container overflow-hidden rounded-container-lg border border-border-subtle bg-surface-card">
+                  {pagedVocab.slice.map((item) => (
                     <VocabCard
+                      key={item.id}
                       item={item}
                       tts={activeLang?.tts ?? 'en-US'}
                       register={thaiRegister}
@@ -570,15 +544,26 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
                       onDelete={requestDeleteVocab}
                       onToggleFavorite={toggleVocabFav}
                       onToggleToReview={toggleVocabReview}
+                      onOpen={(it) => setDetailRef({ kind: 'vocab', id: it.id })}
                     />
-                  </div>
-                ))
+                  ))}
+                </div>
               )}
             </div>
             )}
 
             {/* pagination ล่าง */}
-            <Pagination current={activePaged.current} pageCount={activePaged.pageCount} onPageChange={setPage} />
+            {(() => {
+              const total = activeList === 'sentences' ? filteredSentences.length : filteredVocab.length
+              const from = total === 0 ? 0 : (activePaged.current - 1) * pageSize + 1
+              const to = from === 0 ? 0 : from + activePaged.slice.length - 1
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-text-secondary">
+                  {total > 0 && <span className="tabular-nums">{t('vault.showingRange', { from, to, total })}</span>}
+                  <Pagination current={activePaged.current} pageCount={activePaged.pageCount} onPageChange={setPage} />
+                </div>
+              )
+            })()}
           </section>
         ) : langLoadFailed ? (
           // ชั้นหนังสือก็ต้องรู้ว่าโหลดพัง/กำลังโหลด เหมือน list view — เดิม render ชั้นเปล่าทั้ง 6 ชั้น
@@ -617,19 +602,57 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
         </SpeakResultContext.Provider>
         </div>
 
+        {/* แผง "วันนี้" — desktop คอลัมน์ขวา / มือถือการ์ดย่อบนสุด (max-lg:order-first ดันขึ้นก่อนคอลัมน์กลาง) */}
+        <TodayPanel
+          corpus={current}
+          reviewLog={reviewLog}
+          situation={situation}
+          onPickSituation={pickSituation}
+          onStart={openReview}
+          onSpeak={handleSpeak}
+          scratchpad={scratchpad}
+          onOpenScratchpad={() => setScratchpadOpen(true)}
+          className="max-lg:order-first"
+        />
+
       </main>
+      </div>
 
       {/* ผลฝึกพูดล่าสุด — แผงลอยล่างซ้ายทุกจอ (เดิม desktop อยู่ใน aside ขวา — ยุบแล้ว)
           right-20 เว้นช่องให้ FAB มือถือ / lg ไม่มี FAB เลยชิดขอบ + cap ความกว้างไม่ให้ยืดเต็มจอใหญ่ */}
       {speakResult && (
-        <div className="fixed bottom-4 left-4 right-20 z-40 lg:right-4 lg:max-w-md">
+        <div className="fixed bottom-20 left-4 right-20 z-40 lg:bottom-4 lg:left-24 lg:right-4 lg:max-w-md">
           <SpeakResultPanel result={speakResult} onDismiss={() => setSpeakResult(null)} className="rounded-container-md bg-surface-card shadow-overlay" />
         </div>
       )}
 
       {/* Floating Action Button (+) — มือถือ/แท็บเล็ตเท่านั้น (desktop ใช้ปุ่ม "เพิ่ม" ในแถวแท็บ + คีย์ลัด N แทน
           → ไม่มีปุ่มลอยทับ pagination บน desktop อีกต่อไป) */}
-      <IconButton label={activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria')} size="lg" variant="ghost" icon={<PlusIcon size="lg"  />} onClick={() => (activeList === 'vocab' ? openAddVocab() : openAddSentence())} className="fixed bottom-6 right-6 shadow-overlay z-50 lg:hidden" />
+      <IconButton label={activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria')} size="lg" variant="ghost" icon={<PlusIcon size="lg"  />} onClick={() => (activeList === 'vocab' ? openAddVocab() : openAddSentence())} className="fixed bottom-24 right-5 shadow-overlay z-50 lg:hidden" />
+
+      {/* แผงรายละเอียด — เปิดจากชื่อรายการ; แก้/ลบ/พูดอีกแบบ ปิดแผงก่อนแล้วเปิด dialog ต่อ (กันสอง modal ซ้อน) */}
+      {(() => {
+        const entry: DetailEntry | null = !detailRef ? null
+          : detailRef.kind === 'sentence'
+            ? (() => { const it = current.sentences.find((s) => s.id === detailRef.id); return it ? { kind: 'sentence' as const, item: it } : null })()
+            : (() => { const it = current.vocab.find((v) => v.id === detailRef.id); return it ? { kind: 'vocab' as const, item: it } : null })()
+        return (
+          <EntryDetailSheet
+            entry={entry}
+            open={!!entry}
+            onOpenChange={(o) => { if (!o) setDetailRef(null) }}
+            tts={activeLang?.tts ?? 'en-US'}
+            register={thaiRegister}
+            onRegisterChange={setThaiRegister}
+            onSpeak={handleSpeak}
+            onToggleFavorite={(e) => (e.kind === 'sentence' ? toggleSentenceFav(e.item.id) : toggleVocabFav(e.item.id))}
+            onToggleToReview={(e) => (e.kind === 'sentence' ? toggleSentenceReview(e.item.id) : toggleVocabReview(e.item.id))}
+            onEdit={(e) => { setDetailRef(null); if (e.kind === 'sentence') openEditSentence(e.item); else openEditVocab(e.item) }}
+            onDelete={(e) => { setDetailRef(null); if (e.kind === 'sentence') requestDeleteSentence(e.item.id); else requestDeleteVocab(e.item.id) }}
+            onRephrase={(it) => { setDetailRef(null); openRephrase(it) }}
+          />
+        )
+      })()}
 
       {/* Dialog ฟอร์มบันทึกข้อมูล (แยก component — คุมด้วย intent + open)
           key = openNonce เปลี่ยนทุกครั้งที่เปิด → remount → lazy-init ฟอร์มใหม่จาก intent (ไม่ต้องใช้ effect) */}

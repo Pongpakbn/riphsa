@@ -201,7 +201,7 @@ export default function EntryFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-106.25">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           {/* หัวเหลือแค่ ธง + ชื่อภาษา/ประเทศ — บริบทว่าเป็นฟอร์มบันทึก ไทแบบ + ปุ่มใต้สุดบอกอยู่แล้ว */}
           <DialogTitle className="text-heading-sm font-bold pr-12">

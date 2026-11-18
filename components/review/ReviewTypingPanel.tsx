@@ -56,7 +56,11 @@ export default function ReviewTypingPanel({ target, reading, checked, onCheck }:
         }}
         placeholder={t("review.typePlaceholder")}
         aria-label={t("review.typePrompt")}
-        className={cn("text-center", checked && "opacity-70")}
+        // ช่องตอบใหญ่ขึ้นตาม mockup (กรอบหนา 2px) — ตรวจแล้วกรอบเปลี่ยนสีตามคะแนน: ≥80 เขียว · ≥50 เหลือง · ต่ำกว่านั้น แดง
+        className={cn(
+          "h-14 rounded-container-lg border-2 text-center text-heading-sm",
+          checked && result && (result.score >= 80 ? "border-label-success-solid" : result.score >= 50 ? "border-label-warning-solid" : "border-label-danger-solid"),
+        )}
       />
 
       {!checked ? (
@@ -65,7 +69,7 @@ export default function ReviewTypingPanel({ target, reading, checked, onCheck }:
         </Button>
       ) : (
         result && meta && (
-          <div className="flex flex-col gap-1.5 rounded-container-md border border-border-subtle bg-background-canvas/60 p-3 text-center">
+          <div className="flex flex-col gap-2 rounded-container-lg border border-border-subtle bg-surface-card p-4 text-center">
             <span className={cn("inline-block self-center text-caption font-semibold px-2 py-0.5 rounded-control-md", meta.className)}>
               {meta.text} ({result.score}%)
             </span>
@@ -74,7 +78,7 @@ export default function ReviewTypingPanel({ target, reading, checked, onCheck }:
               <SpeakDiff diff={result.diff} />
             </p>
             {/* เฉลยจริง + คำอ่าน — diff เทียบคำอ่านจะโชว์คำอ่าน ไม่ใช่อักษรต้นฉบับ ต้องบอกทั้งคู่ */}
-            <p className="text-body-sm font-semibold text-text-primary wrap-anywhere">{target}</p>
+            <p className="font-display text-heading-lg font-normal leading-snug text-text-primary wrap-anywhere">{target}</p>
             {reading && <p className="text-caption italic text-text-secondary">{reading}</p>}
             {result.matchedAgainst === "reading" && (
               <p className="text-caption text-text-secondary">{t("review.matchedReading")}</p>

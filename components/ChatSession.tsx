@@ -11,6 +11,7 @@ import { AlertCircleIcon, ArrowLeftIcon, HeadphonesIcon, LanguagesIcon, MessageC
 import { Spinner, IconButton } from "@pongpakbn/ui"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Radio, RadioGroup, SegmentedControl } from "@pongpakbn/ui"
+import { AppRail } from "@/components/layout/AppNav"
 import ThemeToggle from "@/components/shared/ThemeToggle"
 import LanguageToggle from "@/components/shared/LanguageToggle"
 import Flag from "@/components/shared/Flag"
@@ -247,10 +248,13 @@ export default function ChatSession({ lang }: { lang: string }) {
   )
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-background-canvas text-text-primary">
-      <header className="sticky top-0 z-40 bg-background-canvas/95 backdrop-blur text-text-primary border-b border-border-subtle">
+    <div className="relative min-h-screen bg-background-canvas text-text-primary">
+      {/* แถบไอคอนซ้าย (desktop) — เมนู "คุย AI" ไฮไลต์ · จดด่วน/ตั้งค่าอยู่ที่หน้าคลัง */}
+      <AppRail current="chat" activeCode={lang} online={online} dueCount={0} hasNote={false} onReview={() => { window.location.assign(`/review?lang=${lang}`) }} />
+      <div className="flex min-h-screen flex-col lg:pl-[72px]">
+      <header className="sticky top-0 z-40 bg-surface-card/95 backdrop-blur text-text-primary border-b border-border-subtle">
         {/* มือถือ: gap แคบ + ซ่อนชื่อหน้า (เหลือธง) — ปุ่ม 7 ตัวเต็มแถวกว้างเกิน 375px (วัดจริง ~507px) */}
-        <div className="w-full px-4 md:px-8 lg:px-12 flex items-center gap-1 sm:gap-3 h-14">
+        <div className="w-full px-4 md:px-6 flex items-center gap-1 sm:gap-3 h-16">
           <Link
             href="/"
             title={t("article.backHomeAria")}
@@ -278,7 +282,51 @@ export default function ChatSession({ lang }: { lang: string }) {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto w-full max-w-2xl flex-1 px-4 md:px-6 py-6 flex flex-col gap-4">
+      <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[300px_minmax(0,1fr)]">
+      {/* รายการสถานการณ์ (desktop) — เลือกได้ก่อนเริ่มคุย; เปลี่ยนกลางบทไม่ได้ ต้องกด "เริ่มใหม่" ก่อน */}
+      <aside aria-label={t("chat.scenarioTitle")} className="hidden flex-col gap-1 border-r border-border-subtle bg-background-subtle/60 px-3.5 py-5 lg:flex lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto">
+        <span className="px-2.5 pb-2 text-caption font-semibold uppercase tracking-wide text-text-secondary">
+          {t("chat.scenarioTitle")} · {CHAT_SCENARIOS.length}
+        </span>
+        {CHAT_SCENARIOS.map((sc) => {
+          const on = sc.id === scenario
+          const locked = !on && (msgs.length > 0 || pending)
+          return (
+            <button
+              key={sc.id}
+              type="button"
+              aria-pressed={on}
+              disabled={locked}
+              title={locked ? t("chat.reset") : undefined}
+              onClick={() => setScenario(sc.id)}
+              className={cn(
+                "flex items-center gap-2.5 rounded-container-md px-2.5 py-2 text-left text-body-sm transition-colors",
+                on ? "bg-surface-card font-semibold text-text-primary shadow-sm" : "text-text-primary hover:bg-background-subtle",
+                locked && "opacity-40 cursor-not-allowed hover:bg-transparent",
+              )}
+            >
+              <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-container-sm border border-border-subtle bg-surface-card text-[18px]">{sc.emoji}</span>
+              <span className="min-w-0 truncate">{t(CHAT_SCENARIO_LABEL_KEY[sc.id])}</span>
+            </button>
+          )
+        })}
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+      {/* หัวบทสนทนา (desktop) — สถานการณ์ + ระดับ + เริ่มใหม่ */}
+      <div className="hidden items-center gap-3.5 border-b border-border-subtle bg-surface-card px-7 py-4 lg:flex">
+        <span aria-hidden className="text-[26px]">{scenarioInfo.emoji}</span>
+        <div className="min-w-0">
+          <b className="font-semibold">{t(CHAT_SCENARIO_LABEL_KEY[scenario])}</b>
+          <div className="text-caption text-text-secondary">{t(CHAT_LEVEL_LABEL_KEY[level])}</div>
+        </div>
+        <span className="flex-1" />
+        <Button type="button" variant="secondary" size="sm" onClick={reset} disabled={msgs.length === 0 && !pending} className="gap-1.5">
+          <RotateCcwIcon size="sm" aria-hidden /> {t("chat.reset")}
+        </Button>
+      </div>
+
+      <main className="relative z-10 mx-auto w-full max-w-3xl flex-1 px-4 md:px-6 py-6 flex flex-col gap-4">
         {msgs.length === 0 && !pending ? (
           <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-5 py-10 text-center">
             <span className="flex h-12 w-12 items-center justify-center rounded-pill bg-background-subtle">
@@ -296,7 +344,7 @@ export default function ChatSession({ lang }: { lang: string }) {
               variant="card"
               value={scenario}
               onValueChange={(v) => setScenario(v as typeof scenario)}
-              className="w-full"
+              className="w-full lg:hidden"
             >
               {CHAT_SCENARIOS.map((sc) => (
                 <Radio key={sc.id} value={sc.id} label={`${sc.emoji} ${t(CHAT_SCENARIO_LABEL_KEY[sc.id])}`} />
@@ -323,7 +371,7 @@ export default function ChatSession({ lang }: { lang: string }) {
           </div>
         ) : (
           // ป้ายบอกสถานการณ์/ระดับของบทนี้ — เปลี่ยนได้ด้วย "เริ่มใหม่"
-          <p className="self-center rounded-pill bg-background-subtle px-3 py-1 text-caption text-text-secondary">
+          <p className="self-center rounded-pill bg-background-subtle px-3 py-1 text-caption text-text-secondary lg:hidden">
             <span aria-hidden>{scenarioInfo.emoji}</span> {t(CHAT_SCENARIO_LABEL_KEY[scenario])} · {t(CHAT_LEVEL_LABEL_KEY[level])}
           </p>
         )}
@@ -331,14 +379,18 @@ export default function ChatSession({ lang }: { lang: string }) {
         {msgs.map((m) =>
           m.role === "user" ? (
             <div key={m.id} className="flex flex-col items-end gap-1.5">
-              <div className="max-w-[85%] rounded-container-lg rounded-br-control-md bg-text-primary px-3.5 py-2 text-text-inverse whitespace-pre-wrap break-words">
-                {m.text}
+              <div className="flex max-w-[92%] items-start justify-end gap-2.5">
+                <div className="rounded-container-lg rounded-br-control-md bg-text-primary px-4 py-2.5 text-text-inverse whitespace-pre-wrap break-words">
+                  {m.text}
+                </div>
+                <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-(--lang-accent)/15 text-caption font-semibold text-(--lang-accent-ink)">{t("chat.me")}</span>
               </div>
               {m.correction && (
-                <div className="max-w-[85%] rounded-container-md border border-(--lang-accent) bg-background-subtle/40 px-3 py-2 text-body-sm">
+                <div className="max-w-[85%] rounded-container-md border border-border-subtle border-l-[3px] border-l-label-warning-solid bg-surface-card px-4 py-3 text-body-sm">
                   <div className="flex items-start gap-1.5">
                     <div className="flex-1">
-                      <p className="text-caption font-semibold text-text-secondary">
+                      <p className="flex items-center gap-1.5 text-caption font-semibold text-label-warning-foreground">
+                        <SparklesIcon size="sm" aria-hidden />
                         {hasThai(m.text) ? t("chat.translationLabel", { lang: language?.label ?? lang }) : t("chat.correctionLabel")}
                       </p>
                       <p className="text-text-primary">{m.correction}</p>
@@ -359,9 +411,10 @@ export default function ChatSession({ lang }: { lang: string }) {
               )}
             </div>
           ) : (
-            <div key={m.id} className="flex items-start gap-1.5">
-              <div className="max-w-[85%] rounded-container-lg rounded-bl-control-md border border-border-subtle bg-surface-card px-3.5 py-2">
-                <p className="text-text-primary whitespace-pre-wrap break-words">{m.text}</p>
+            <div key={m.id} className="flex items-start gap-2.5">
+              <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-label-success-background text-caption font-semibold text-label-success-foreground">AI</span>
+              <div className="max-w-[85%] rounded-container-lg rounded-bl-control-md border border-border-subtle bg-surface-card px-4 py-2.5">
+                <p className="font-display text-heading-sm font-normal leading-snug text-text-primary whitespace-pre-wrap break-words">{m.text}</p>
                 {m.reading && <p className="mt-0.5 text-caption text-text-secondary">{m.reading}</p>}
                 {showThai && m.thai && <p className="mt-1 text-body-sm text-text-secondary border-t border-border-subtle pt-1">{m.thai}</p>}
               </div>
@@ -400,10 +453,10 @@ export default function ChatSession({ lang }: { lang: string }) {
       </main>
 
       {/* ช่องพิมพ์ติดล่าง — Enter ส่ง (form submit), ไมค์ใน VoiceInput ฟังเป็นภาษาเป้าหมาย */}
-      <footer className="sticky bottom-0 z-30 border-t border-border-subtle bg-background-canvas/95 backdrop-blur">
+      <footer className="sticky bottom-0 z-30 border-t border-border-subtle bg-surface-card/95 backdrop-blur">
         {/* แถบสถานะโหมดคุยต่อเนื่อง — บอกว่าตอนนี้ถึงตาใคร + ทางลัดข้าม/เริ่มพูด */}
         {handsFree && (
-          <div className="mx-auto flex w-full max-w-2xl items-center justify-center gap-2 px-4 md:px-6 pt-3 text-body-sm" aria-live="polite">
+          <div className="mx-auto flex w-full max-w-3xl items-center justify-center gap-2 px-4 md:px-6 pt-3 text-body-sm" aria-live="polite">
             {!rec.supported ? (
               <span className="text-text-secondary">{t("speak.unsupportedToast")}</span>
             ) : rec.error === "not-allowed" ? (
@@ -429,7 +482,7 @@ export default function ChatSession({ lang }: { lang: string }) {
             )}
           </div>
         )}
-        <form onSubmit={send} className="mx-auto flex w-full max-w-2xl items-center gap-2 px-4 md:px-6 py-3">
+        <form onSubmit={send} className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4 md:px-6 py-3">
           <div className="flex-1">
             <VoiceInput
               value={draft}
@@ -444,6 +497,9 @@ export default function ChatSession({ lang }: { lang: string }) {
           <IconButton label={t("chat.send")} size="md" variant="ghost" icon={<SendIcon size="sm"  />} type="submit" disabled={!draft.trim() || pending || !online} />
         </form>
       </footer>
+      </div>
+      </div>
+      </div>
     </div>
   )
 }

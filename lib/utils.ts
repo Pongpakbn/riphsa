@@ -1,8 +1,10 @@
 import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { cn as wdsCn } from "@pongpakbn/ui"
 
+// merge ผ่าน cn ของ design system (tailwind-merge ที่รู้จัก token) — ตัวมาตรฐานเข้าใจผิดว่า text-caption (ขนาดตัวอักษร)
+// กับ text-text-secondary (สี) เป็นกลุ่มเดียวกัน แล้วทิ้ง text-caption เงียบๆ → ตัวอักษรกลับเป็น 16px
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
+  return wdsCn(clsx(inputs))
 }
 
 // range ของ "Combining Diacritical Marks" ของอักษรละติน/กรีก (U+0300 – U+036F)
