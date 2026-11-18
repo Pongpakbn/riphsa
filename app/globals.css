@@ -1,111 +1,46 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+
+/* Workspace Design System — tokens (base + brand mono + Thai) + คอมโพเนนต์
+   <html> ต้องมี data-brand="mono" และ data-theme="light|dark" (ดู app/layout.tsx + ThemeToggle)
+   ใช้ theme-compat (ไม่ใช่ theme.css) เพราะ layout ยังใช้ scale มาตรฐานของ Tailwind (p-4, gap-2, h-9 ฯลฯ) —
+   สี/ตัวอักษร/มุม/เงาทั้งหมดใช้ token ของ design system แล้ว */
+@import "@pongpakbn/tokens/css/base.css";
+@import "@pongpakbn/tokens/css/mono.css";
+@import "@pongpakbn/tokens/css/locale-th.css";
+@import "@pongpakbn/tokens/tailwind/theme-compat.css";
+@import "@pongpakbn/ui/styles.css";
+@import "@pongpakbn/fonts/styles.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-plex-thai), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  /* display = Fraunces ต่อด้วย Plex Thai — Fraunces ไม่มี glyph ไทย และ font-display โดนใช้กับ element ผสมไทย
-     (ปกชั้นหนังสือ/ชื่อคอลเลกชัน) ไม่ต่อสายโซ่แล้วไทยจะตก system serif พัง identity editorial */
-  --font-display: var(--font-fraunces), var(--font-plex-thai), ui-serif, Georgia, serif;
-  /* heading เป็นไทยเป็นหลัก (หัวการ์ด/dialog) → Plex Thai; Fraunces เก็บไว้กับข้อความภาษาเป้าหมาย (display) */
-  --font-heading: var(--font-plex-thai), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  /* "คำแปล" — semantic ของตัวเอง แยกจาก primary (หมึก) ที่โดนใช้เป็นสีลิงก์/ปุ่มอยู่แล้ว
-     เดิมคำแปลไทยทุกการ์ดใช้ text-primary จน primary ทำหน้าที่เกินตัว */
-  --color-translation: var(--translation);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* ฟอนต์ UI ทั้งหมดมาจาก design system (Inter + Noto Sans Thai ผ่าน @pongpakbn/fonts; ชื่อ family อยู่ใน token)
+     ข้อยกเว้นเดียว: font-display = Source Serif 4 สำหรับ "ข้อความภาษาเป้าหมาย" (ประโยค/คำในการ์ด) ซึ่ง design system
+     ไม่มีฟอนต์ serif — ต่อสายไปที่ฟอนต์ไทยของ design system เพื่อให้ตัวอักษรไทยในกล่องเดียวกันไม่ตกไป system serif */
+  --font-sans: var(--wds-typography-family-body);
+  --font-heading: var(--wds-typography-family-body);
+  --font-mono: var(--wds-typography-family-mono);
+  --font-display: var(--font-serif), var(--wds-typography-family-body), ui-serif, Georgia, serif;
+  --color-streak: var(--streak);
 }
 
-/* =====================================================================
-   "Language Atelier" — กระดาษอุ่น + หมึก (warm paper + ink)
-   โทน editorial: เรียนภาษาเหมือนอ่านสิ่งพิมพ์ที่จัดพิมพ์สวย
-   primary = หมึก (กลับเป็นกระดาษในโหมดมืด) — เลิกใช้ม่วง AI-slop
-   สีสันสดมาจาก amber (โปรด/ไฮไลต์) + เขียว/แดง/อำพัน (สถานะคะแนนพูดตาม)
-   ===================================================================== */
-
+/* token เฉพาะความหมายของ riphsa (design system ไม่มี): สี accent ของแอป (ดินเผา) + streak
+   ที่เหลือทั้งหมดมาจาก @pongpakbn/tokens */
 :root {
-  --background: oklch(0.985 0.006 90);   /* กระดาษอุ่น */
-  --foreground: oklch(0.27 0.014 70);    /* หมึกอุ่น */
-  --card: oklch(1 0 0);                  /* ผิวการ์ดขาวสะอาด — ตัดกับพื้นกระดาษอุ่น (ปุ่ม outline/พื้นผิวปุ่มใช้ token เดียวกัน) */
-  --card-foreground: oklch(0.27 0.014 70);
-  --popover: oklch(0.997 0.003 95);
-  --popover-foreground: oklch(0.27 0.014 70);
-  --primary: oklch(0.29 0.016 70);       /* หมึก */
-  --primary-foreground: oklch(0.985 0.006 90); /* กระดาษ */
-  --secondary: oklch(0.955 0.006 88);
-  --secondary-foreground: oklch(0.32 0.014 70);
-  --muted: oklch(0.955 0.006 88);
-  --muted-foreground: oklch(0.50 0.014 70);
-  --accent: oklch(0.93 0.012 82);
-  --accent-foreground: oklch(0.32 0.014 70);
-  --destructive: oklch(0.55 0.20 25);
-  /* เส้น hairline ที่ "มองเห็นได้" บนกระดาษ — เดิม 0.90 กับพื้น 0.985 ต่างกันแค่ ~1.1:1 (แทบไม่เห็น)
-     ทุกเส้น default ของแอปไหลมาจาก token นี้ (base layer: * { border-border }) จึงคุมที่ต้นทางจุดเดียว
-     คอนโทรล/empty state ที่ต้องเด่นกว่า hairline ใช้ class หมึก 25% (border-foreground/25) ทับอีกชั้น */
-  --border: oklch(0.85 0.01 78);
-  --input: oklch(0.85 0.01 78);
-  --ring: oklch(0.45 0.016 70);
-  --translation: oklch(0.45 0.055 50); /* หมึกสีน้ำตาลอุ่น (sepia) สำหรับคำแปลไทย */
-  --radius: 0.625rem;
-  --lang-accent: oklch(0.77 0.15 75); /* accent เริ่มต้น = amber(en); ถูกเขียนที่จาก --lang-accent ตอนรันตามภาษา */
-  /* accent เวอร์ชันเข้ม สำหรับ "ตัวบอกสถานะ" (ดาวโปรด/คั่นหน้า/แถบ progress) บนพื้นสว่าง —
-     accent ตรงๆ (L≈0.65–0.78 ทุกภาษา) ติดการ์ดขาวได้แค่ ~2:1 ต่ำกว่าเกณฑ์ 3:1 (non-text UI);
-     ผสมดำ 28% → ~4:1 ขึ้นไป โหมดมืดใช้ accent ตรงๆ (สว่างอยู่แล้วบนพื้นเข้ม — ดู .dark)
-     ใช้เฉพาะตัวบอกสถานะ; พื้นที่แต้ง/ไฮไลต์ (selection, แถบ toast, bg /10) ยังใช้ --lang-accent */
+  --streak: #c96442;
+  --lang-accent: #c96442;
   --lang-accent-ink: color-mix(in oklch, var(--lang-accent) 72%, black);
 }
 
 .dark {
-  /* โหมดมืด: หมึกลึกเย็น + ตัวอักษรกระดาษอุ่น — primary กลับด้านเป็นกระดาษ */
-  --background: oklch(0.165 0.018 255);
-  --foreground: oklch(0.95 0.006 90);
-  --card: oklch(0.208 0.018 255);
-  --card-foreground: oklch(0.95 0.006 90);
-  --popover: oklch(0.208 0.018 255);
-  --popover-foreground: oklch(0.95 0.006 90);
-  --primary: oklch(0.95 0.006 90);          /* กระดาษ (กลับด้าน) */
-  --primary-foreground: oklch(0.20 0.018 255); /* หมึก */
-  --secondary: oklch(0.26 0.018 255);
-  --secondary-foreground: oklch(0.95 0.006 90);
-  --muted: oklch(0.25 0.016 255);
-  --muted-foreground: oklch(0.70 0.012 90);
-  --accent: oklch(0.30 0.02 255);
-  --accent-foreground: oklch(0.95 0.006 90);
-  --destructive: oklch(0.65 0.18 25);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.70 0.012 90);
-  --translation: oklch(0.82 0.05 85); /* คำแปล: น้ำตาลอุ่นอ่อน อ่านชัดบนหมึกลึก */
-  --lang-accent-ink: var(--lang-accent); /* พื้นเข้ม: accent สว่างแล้ว ใช้ตรงๆ */
+  --lang-accent: #d97757;
+  --streak: #d97757;
+  --lang-accent-ink: var(--lang-accent);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border-subtle outline-focus-ring/50;
   }
   /* ห้ามใส่ scrollbar-gutter: stable ถาวรที่ html — แม้มันจะกันเด้งตอน popup ล็อก scroll
      แต่แลกมาด้วยร่องว่าง ~8px ค้างไว้แม้หน้าไม่มีอะไรให้เลื่อน (เช่น layout ที่ lock ความสูง)
@@ -115,7 +50,7 @@
   html,
   body {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--muted-foreground) 30%, transparent) transparent;
+    scrollbar-color: color-mix(in srgb, var(--wds-color-text-secondary) 30%, transparent) transparent;
   }
   html::-webkit-scrollbar,
   body::-webkit-scrollbar {
@@ -128,15 +63,15 @@
   }
   html::-webkit-scrollbar-thumb,
   body::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+    background: color-mix(in srgb, var(--wds-color-text-secondary) 30%, transparent);
     border-radius: 9999px;
   }
   html::-webkit-scrollbar-thumb:hover,
   body::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
+    background: color-mix(in srgb, var(--wds-color-text-secondary) 55%, transparent);
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background-canvas text-text-primary;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -145,15 +80,15 @@
   }
   /* ไฮไลต์ข้อความเป็น amber อ่อน — เหมือน marker บนกระดาษ */
   ::selection {
-    background: color-mix(in oklch, var(--lang-accent) 28%, var(--background));
-    color: var(--foreground);
+    background: color-mix(in oklch, var(--lang-accent) 28%, var(--wds-color-background-canvas));
+    color: var(--wds-color-text-primary);
   }
 }
 
 /* utility: scrollbar บาง+จาง สำหรับกล่องที่เลื่อนได้ในหน้าหลัก (เช่น กริดการ์ด) */
 .scroll-faded {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--muted-foreground) 30%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--wds-color-text-secondary) 30%, transparent) transparent;
 }
 .scroll-faded::-webkit-scrollbar {
   width: 8px;
@@ -163,11 +98,11 @@
   background: transparent;
 }
 .scroll-faded::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+  background: color-mix(in srgb, var(--wds-color-text-secondary) 30%, transparent);
   border-radius: 9999px;
 }
 .scroll-faded::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
+  background: color-mix(in srgb, var(--wds-color-text-secondary) 55%, transparent);
 }
 
 /* utility: ซ่อน scrollbar แต่ยังเลื่อนได้ (จิ้ม-ลาก/trackpad/ล้อเมาส์) — ใช้กับแถวแนวนอน
@@ -201,6 +136,58 @@
 }
 .animate-rise {
   animation: riphsa-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ====== การ์ดในคลัง: ไอคอนเครื่องมือโผล่ตอนชี้ (เฉพาะอุปกรณ์ที่ hover ได้) ======
+   การ์ดสงบลง เหลือแค่ข้อความ + สถานะความจำ — ดาว/คั่นหน้าที่เปิดอยู่ และเมนูที่กางอยู่ยังเห็นตลอด
+   จอสัมผัส (hover: none) ไม่เข้าเงื่อนไข → เห็นไอคอนครบเหมือนเดิม */
+@media (hover: hover) {
+  .card-toolbar > :not(.card-keep) {
+    opacity: 0;
+    transition: opacity 0.15s ease-out;
+  }
+  [data-slot="card"]:hover .card-toolbar > *,
+  [data-slot="card"]:focus-within .card-toolbar > *,
+  .card-toolbar > [aria-pressed="true"],
+  .card-toolbar > [aria-expanded="true"] {
+    opacity: 1;
+  }
+}
+
+/* ====== หน้าทบทวน (โทน clean) ======
+   เผยคำตอบ: จางขึ้นสั้นๆ แทนการพลิก 3D — เกิดซ้ำหลายร้อยครั้งต่อรอบ ต้องเร็วและเงียบ (NN/g: 100–400ms) */
+@keyframes riphsa-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-reveal {
+  animation: riphsa-reveal 0.2s ease-out both;
+}
+
+/* ป้าย "เจออีก 3 วัน" หลังให้คะแนน — โผล่กลางบนการ์ดแล้วจางหาย */
+@keyframes riphsa-stamp {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  15%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+.animate-stamp {
+  animation: riphsa-stamp 1.3s ease-out both;
 }
 
 /* ลด motion ตามความต้องการของผู้ใช้ — จับทุกคลาส animate-* (Tailwind core + tw-animate)

@@ -60,24 +60,24 @@ export default function ReviewTypingPanel({ target, reading, checked, onCheck }:
       />
 
       {!checked ? (
-        <Button variant="secondary" className="rounded-xl" onClick={check} disabled={!input.trim()}>
+        <Button variant="secondary"  onClick={check} disabled={!input.trim()}>
           {t("review.check")}
         </Button>
       ) : (
         result && meta && (
-          <div className="flex flex-col gap-1.5 rounded-xl border border-foreground/25 dark:border-white/15 bg-background/60 p-3 text-center">
-            <span className={cn("inline-block self-center text-xs font-semibold px-2 py-0.5 rounded-md", meta.className)}>
+          <div className="flex flex-col gap-1.5 rounded-container-md border border-border-subtle bg-background-canvas/60 p-3 text-center">
+            <span className={cn("inline-block self-center text-caption font-semibold px-2 py-0.5 rounded-control-md", meta.className)}>
               {meta.text} ({result.score}%)
             </span>
             {/* diff ของสิ่งที่พิมพ์: เขียว=ตรง แดงขีด=ผิด/หาย อำพัน=เกิน — ชุดสีเดียวกับผลฝึกพูด */}
-            <p className="text-xs leading-relaxed">
+            <p className="text-caption leading-relaxed">
               <SpeakDiff diff={result.diff} />
             </p>
             {/* เฉลยจริง + คำอ่าน — diff เทียบคำอ่านจะโชว์คำอ่าน ไม่ใช่อักษรต้นฉบับ ต้องบอกทั้งคู่ */}
-            <p className="text-sm font-semibold text-foreground wrap-anywhere">{target}</p>
-            {reading && <p className="text-xs italic text-muted-foreground">{reading}</p>}
+            <p className="text-body-sm font-semibold text-text-primary wrap-anywhere">{target}</p>
+            {reading && <p className="text-caption italic text-text-secondary">{reading}</p>}
             {result.matchedAgainst === "reading" && (
-              <p className="text-[11px] text-muted-foreground">{t("review.matchedReading")}</p>
+              <p className="text-caption text-text-secondary">{t("review.matchedReading")}</p>
             )}
           </div>
         )

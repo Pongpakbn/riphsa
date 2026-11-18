@@ -1,6 +1,6 @@
 # CI — ตาข่ายก่อนขึ้น production (ทุก push ไป master = Vercel deploy ทันที)
 # เช็คสิ่งที่ build ผ่านไม่ได้การันตี: type รั่ว, lint พัง, เทสต์ fail
-# (ไม่รัน next build ซ้ำ — Vercel build ให้อยู่แล้ว และไม่ต้องการ env ใดๆ)
+# job check ไม่รัน next build (Vercel build ให้อยู่แล้ว) — job e2e build เองเพื่อทดสอบกับ production server
 
 name: CI
 
@@ -27,8 +27,13 @@ jobs:
           # ข้ามแพลตฟอร์ม (esbuild/@emnapi ครึ่งเดียวใน lock → npm ci EUSAGE)
           node-version: 24
           cache: npm
+          # @pongpakbn/* อยู่บน GitHub Packages (private) — secret GH_PACKAGES_TOKEN = PAT สิทธิ์ read:packages
+          registry-url: https://npm.pkg.github.com
+          scope: "@pongpakbn"
 
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
 
       - name: Typecheck
         run: npx tsc --noEmit
@@ -38,3 +43,36 @@ jobs:
 
       - name: Test
         run: npm test
+
+  # E2E smoke (Playwright) — production build จริง ไม่มี DB/Gemini (ดู playwright.config.ts)
+  # คุมสิ่งที่ unit test มองไม่เห็น: CSP บล็อก script ไหม, login/redirect, หน้าตาตอน DB ล่ม
+  # แยก job จาก check ให้ผลเร็ว (tsc/lint/test) ไม่ต้องรอ build
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          # @pongpakbn/* อยู่บน GitHub Packages (private) — secret GH_PACKAGES_TOKEN = PAT สิทธิ์ read:packages
+          registry-url: https://npm.pkg.github.com
+          scope: "@pongpakbn"
+
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E
+        run: npm run test:e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7

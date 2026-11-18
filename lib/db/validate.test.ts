@@ -6,6 +6,8 @@ import {
   assertKey,
   cleanTags,
   cleanReviewGrades,
+  REVIEWED_AT_MAX_AGE_MS,
+  resolveReviewedAt,
   safeToDate,
   sanitizeSrs,
   sanitizeSentence,
@@ -221,5 +223,29 @@ describe('cleanReviewGrades', () => {
   it('input ไม่ใช่ array → []', () => {
     expect(cleanReviewGrades(undefined)).toEqual([])
     expect(cleanReviewGrades('x')).toEqual([])
+  })
+})
+
+describe('resolveReviewedAt — เวลาทบทวนจริงจาก session ที่คิวไว้', () => {
+  const now = new Date('2026-09-05T10:00:00.000Z')
+
+  it('ไม่ส่ง/ไม่ใช่สตริง/พัง → now', () => {
+    for (const raw of [undefined, null, '', 123, {}, 'not-a-date']) {
+      expect(resolveReviewedAt(raw, now)).toEqual(now)
+    }
+  })
+
+  it('เวลาในอดีตที่สมเหตุสมผล (เมื่อวาน) → ใช้ตามนั้น', () => {
+    expect(resolveReviewedAt('2026-09-04T22:00:00.000Z', now).toISOString()).toBe('2026-09-04T22:00:00.000Z')
+  })
+
+  it('เก่าเกิน 30 วัน → now (ไม่เชื่อค่าจาก client ไกลเกิน)', () => {
+    const old = new Date(now.getTime() - REVIEWED_AT_MAX_AGE_MS - 1).toISOString()
+    expect(resolveReviewedAt(old, now)).toEqual(now)
+  })
+
+  it('อนาคตเล็กน้อย (นาฬิกาเครื่องเร็ว ≤ 5 นาที) → ตัดเหลือ now / อนาคตไกล → now', () => {
+    expect(resolveReviewedAt('2026-09-05T10:03:00.000Z', now)).toEqual(now)
+    expect(resolveReviewedAt('2026-09-06T10:00:00.000Z', now)).toEqual(now)
   })
 })

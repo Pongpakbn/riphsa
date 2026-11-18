@@ -10,14 +10,15 @@
 'use server'
 import { revalidatePath } from 'next/cache'
 import { and, eq, inArray, sql } from 'drizzle-orm'
+import type { BatchItem } from 'drizzle-orm/batch'
 import { getDb } from './index'
 import { reviewLog, sentences, vocab } from './schema'
 import { getLangCorpusStrict, getAllCorpusStrict } from './queries'
 import { srsFromRow, srsToRow, type SrsFlatRow } from './srs-rows'
 import { bisectInsert } from './bisect'
 import { assertAuthed } from '@/lib/auth-guard'
-import { LIMIT, cleanReviewGrades, cleanStr, assertKey, safeToDate, sanitizeSentence, sanitizeVocab } from './validate'
-import { gradeSrs } from '@/lib/srs'
+import { LIMIT, cleanReviewGrades, cleanStr, assertKey, resolveReviewedAt, safeToDate, sanitizeSentence, sanitizeVocab } from './validate'
+import { gradeSrs, isStaleReview } from '@/lib/srs'
 import { todayBangkok } from '@/lib/article'
 import { searchNorm } from '@/lib/utils'
 import { LANGUAGES } from '@/lib/languages'
@@ -111,6 +112,7 @@ export async function upsertSentence(lang: string, s: Sentence) {
   const lc = langOrThrow(lang)
   await _upsertSentence(lc, s)
   revalidatePath('/')
+  revalidatePath('/review') // แก้การ์ดจากหน้าทบทวนได้ (คีย์ E) — ให้คลังของหน้านั้นสดด้วย
 }
 
 export async function deleteSentence(lang: string, id: string) {
@@ -147,6 +149,7 @@ export async function upsertVocab(lang: string, v: Vocab) {
   const lc = langOrThrow(lang)
   await _upsertVocab(lc, v)
   revalidatePath('/')
+  revalidatePath('/review') // แก้การ์ดจากหน้าทบทวนได้ (คีย์ E) — ให้คลังของหน้านั้นสดด้วย
 }
 
 export async function deleteVocab(lang: string, id: string) {
@@ -373,14 +376,16 @@ export async function importCorpus(input: unknown): Promise<{ langs: number; sen
 
 // ---- ให้คะแนนทบทวนเป็นชุด (SRS) ----
 // ผู้เรียนทบทวนจบ session → ส่งคะแนนทุกการ์ดมาก้อนเดียว เขียนด้วย UPDATE ... FROM (VALUES) ต่อตาราง
-// (แทน update ทีละแถว — Neon HTTP ไม่มี transaction และ ~120 round trip ต่อ session ≈ สิบกว่าวินาที เกินใจผู้เรียน)
+// (แทน update ทีละแถว — ~120 round trip ต่อ session ≈ สิบกว่าวินาที เกินใจผู้เรียน)
 // การ์ดที่ id หาไม่เจอ = UPDATE 0 แถว ไม่พัง (อาจถูกลบไประหว่าง session)
-export async function applyReviewGrades(lang: string, grades: unknown): Promise<{ applied: number; newCards: number }> {
+// reviewedAt = เวลาที่ทบทวนจริง (session ที่คิวไว้ตอนออฟไลน์) — ใช้คำนวณ dueAt + ลงปูมให้ตรงวัน (streak ไม่ขาด)
+// ไม่ส่ง = ตอนนี้ (session สด)
+export async function applyReviewGrades(lang: string, grades: unknown, reviewedAt?: unknown): Promise<{ applied: number; newCards: number }> {
   await assertAuthed()
   const lc = langOrThrow(lang)
   const clean = cleanReviewGrades(grades) // แถวเสียตัดทิ้งเฉพาะแถว (ดูที่ validate.ts)
   const db = getDb()
-  const now = new Date()
+  const now = resolveReviewedAt(reviewedAt, new Date())
 
   // โหลดสถานะ SRS ปัจจุบันของเฉพาะการ์ดที่ส่งมา — ตัวจัดตารางต้องรู้ interval/ease เดิมจึงคำนวณรอบถัดไปได้
   const sIds = clean.filter((g) => g.kind === 'sentence').map((g) => g.id)
@@ -418,6 +423,7 @@ export async function applyReviewGrades(lang: string, grades: unknown): Promise<
     const prevMap = g.kind === 'sentence' ? sPrev : vPrev
     if (!prevMap.has(g.id)) continue // id ไม่มีในตาราง (ถูกลบระหว่าง session) — ข้ามทั้งแถว ไม่นับเป็นการ์ดใหม่
     const prev = prevMap.get(g.id)
+    if (isStaleReview(prev, now)) continue // มีของใหม่กว่า/ส่งซ้ำจากคิว — ข้าม (ดู lib/srs.ts)
     const next = gradeSrs(prev, g.rating, now)
     if (prev === undefined) newCards++ // มีแถวจริงแต่ยังไม่มีสถานะ = การ์ดใหม่เพิ่งเข้าระบบทบทวน
     ;(g.kind === 'sentence' ? sValues : vValues).push(toValues(g.id, next))
@@ -425,8 +431,11 @@ export async function applyReviewGrades(lang: string, grades: unknown): Promise<
 
   // UPDATE เดียวต่อตารางจาก VALUES ชุดเดียว — cast ชัดเจนทุกคอลัมน์เพราะ VALUES เปล่าๆ ใน Postgres
   // จะ resolve เป็น text หมด (unknown → text) แล้ว SET ชนคอลัมน์ real/timestamptz ไม่ได้
+  // ทุกคำสั่ง (UPDATE 2 ตาราง + ปูม) ส่งด้วย db.batch = HTTP transaction เดียวของ Neon → สำเร็จหรือล้มทั้งก้อน
+  // (เดิมแยกคำสั่ง: ล้มกลางทาง → client ส่งทั้ง session ซ้ำจากคิว → การ์ดชุดแรกโดนให้คะแนนสองรอบ)
+  const writes: BatchItem<'pg'>[] = []
   if (sValues.length) {
-    await db.execute(sql`
+    writes.push(db.execute(sql`
       UPDATE sentences AS t SET
         srs_interval_days = v.interval_days,
         srs_ease = v.ease,
@@ -435,10 +444,10 @@ export async function applyReviewGrades(lang: string, grades: unknown): Promise<
         srs_last_reviewed_at = v.last_reviewed_at
       FROM (VALUES ${sql.join(sValues, sql`, `)}) AS v(id, interval_days, ease, due_at, lapses, last_reviewed_at)
       WHERE t.lang = ${lc} AND t.id = v.id
-    `)
+    `))
   }
   if (vValues.length) {
-    await db.execute(sql`
+    writes.push(db.execute(sql`
       UPDATE vocab AS t SET
         srs_interval_days = v.interval_days,
         srs_ease = v.ease,
@@ -447,13 +456,13 @@ export async function applyReviewGrades(lang: string, grades: unknown): Promise<
         srs_last_reviewed_at = v.last_reviewed_at
       FROM (VALUES ${sql.join(vValues, sql`, `)}) AS v(id, interval_days, ease, due_at, lapses, last_reviewed_at)
       WHERE t.lang = ${lc} AND t.id = v.id
-    `)
+    `))
   }
 
   // สะสมลงปูมรายวัน (lang, date เวลากรุงเทพฯ) — ต่อยอด streak/goal ในอนาคต
   const applied = sValues.length + vValues.length
   if (applied > 0) {
-    await db
+    writes.push(db
       .insert(reviewLog)
       .values({ lang: lc, date: todayBangkok(now), reviewCount: applied, newCount: newCards, updatedAt: now })
       .onConflictDoUpdate({
@@ -463,8 +472,10 @@ export async function applyReviewGrades(lang: string, grades: unknown): Promise<
           newCount: sql`${reviewLog.newCount} + excluded.new_count`,
           updatedAt: now,
         },
-      })
+      }))
   }
+  const [first, ...rest] = writes
+  if (first) await db.batch([first, ...rest])
 
   // '/' = คลัง (badge dueCount สด) / '/review' = หน้าทบทวน (prop corpus + reviewLog ไหลใหม่หลังจบรอบ)
   revalidatePath('/')

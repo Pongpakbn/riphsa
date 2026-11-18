@@ -3,7 +3,7 @@
 // chip "แปลล่าสุด" — คำที่เคยแปล (เขียนโดย OnlineLookup ลง riphsa:lookup-recent) มาโชว์ใน LookupDialog
 // ตอนยังไม่ได้พิมพ์อะไร กดแล้วเติมคำเก่าให้แปลทันที — เหมาะกับการใช้คำเดิมซ้ำตอนคุยจริง
 
-import { History } from "lucide-react"
+import { HistoryIcon } from "@pongpakbn/icons"
 import { Button } from "@/components/ui/button"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { LANG_BY_CODE } from "@/lib/languages"
@@ -32,8 +32,8 @@ export default function RecentLookupChips({
 
   return (
     <div className="w-full">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1 mb-1.5 justify-center">
-        <History className="h-3 w-3" /> {t("lookup.recentTitle")}
+      <p className="text-caption font-semibold uppercase tracking-wider text-text-secondary flex items-center gap-1 mb-1.5 justify-center">
+        <HistoryIcon size="sm"  /> {t("lookup.recentTitle")}
       </p>
       <div className="flex flex-wrap gap-1 justify-center">
         {items.slice(0, 6).map((r, i) => {
@@ -42,8 +42,8 @@ export default function RecentLookupChips({
             <Button
               key={`${r.q}-${r.langCode}-${i}`}
               type="button"
-              variant="outline"
-              size="xs"
+              variant="secondary"
+              size="sm"
               onClick={() => onPick(r.q, r.mode === "word" ? "word" : "sentence")}
             >
               {l && <Flag cc={l.cc} className="h-2.5 w-2.5" />}

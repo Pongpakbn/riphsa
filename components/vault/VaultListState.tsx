@@ -3,7 +3,8 @@
 // การ์ด state ของกริดรายการ (ประโยค/คำศัพท์) — โหลดพัง / กำลังโหลด / คลังว่าง / ค้นไม่ตรง (+ปุ่มหาคำแปล)
 // แยกจาก RiPhSaApp เพราะเดิมโครงนี้ copy 2 ชุด (sentences+vocab) และปุ่ม CTA copy อีก 3 ที่ — แก้ที่เดียวจบ
 
-import { Languages, Plus } from "lucide-react"
+import { LanguagesIcon, PlusIcon } from "@pongpakbn/icons"
+import { EmptyState, ErrorState, LoadingState } from "@pongpakbn/ui"
 import { Button } from "@/components/ui/button"
 import Flag from "@/components/shared/Flag"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -49,98 +50,102 @@ export default function VaultListState({
 
   if (state === "load-failed") {
     return (
-      <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-destructive/40 col-span-full">
-        <p className="text-sm text-muted-foreground">
-          {scope === "all"
+      <ErrorState
+        size="sm"
+        headingLevel={3}
+        className="col-span-full"
+        title={
+          scope === "all"
             ? t("vault.loadFailedAll", { lang: langLabel })
-            : t("vault.loadFailedList", { kind: noun ?? "", lang: langLabel })}
-        </p>
-        <Button type="button" variant="link" className="mt-2 h-auto p-0" onClick={onRetry}>
-          {t("common.retry")}
-        </Button>
-      </div>
+            : t("vault.loadFailedList", { kind: noun ?? "", lang: langLabel })
+        }
+        description=""
+        onRetry={onRetry}
+        retryLabel={t("common.retry")}
+      />
     )
   }
 
   if (state === "loading") {
     return (
-      <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/25 dark:border-white/15 bg-card/60 col-span-full">
-        <p className="text-sm text-muted-foreground animate-pulse">
-          {scope === "all"
+      <LoadingState
+        className="col-span-full"
+        label={
+          scope === "all"
             ? t("vault.loadingAll", { lang: langLabel })
-            : t("vault.loadingList", { kind: noun ?? "", lang: langLabel })}
-        </p>
-      </div>
+            : t("vault.loadingList", { kind: noun ?? "", lang: langLabel })
+        }
+      />
     )
   }
 
   if (state === "empty-corpus") {
     return (
-      <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-foreground/25 dark:border-white/15 bg-card/60 col-span-full">
-        <p className="text-sm text-muted-foreground">
-          {(scope === "all" ? t("vault.emptyAll") : t("vault.emptyList", { kind: noun ?? "" }))}{" "}
-          {langCc && <Flag cc={langCc} className="mx-0.5" />} {langLabel}
-        </p>
-        {/* CTA เป็นปุ่มจริง (เดิมเป็น text link เล็กๆ กดยาก/มองไม่เห็น) + ทางเลือก "หาคำแปล"
-            เพราะ lookup คือ onboarding path ที่ง่ายกว่าพิมพ์เองสำหรับผู้ใช้ใหม่ */}
-        <div className="mt-3 flex flex-wrap justify-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="rounded-xl gap-1.5"
-            onClick={onAddFirst}
-          >
-            <Plus className="h-4 w-4" /> {scope === "all" ? t("vault.addFirstAll") : t("vault.addFirstList", { kind: noun ?? "" })}
+      <EmptyState
+        variant="first-use"
+        size="sm"
+        headingLevel={3}
+        className="col-span-full"
+        title={
+          <>
+            {scope === "all" ? t("vault.emptyAll") : t("vault.emptyList", { kind: noun ?? "" })}{" "}
+            {langCc && <Flag cc={langCc} className="mx-0.5" />} {langLabel}
+          </>
+        }
+        // CTA เป็นปุ่มจริง + ทางเลือก "หาคำแปลเลย" เพราะ lookup คือ onboarding path ที่ง่ายกว่าพิมพ์เองสำหรับผู้ใช้ใหม่
+        primaryAction={
+          <Button type="button" variant="secondary" iconStart={<PlusIcon size="sm" />} onClick={onAddFirst}>
+            {scope === "all" ? t("vault.addFirstAll") : t("vault.addFirstList", { kind: noun ?? "" })}
           </Button>
-          {showCta && (
+        }
+        secondaryAction={
+          showCta ? (
             <Button
               type="button"
-              variant="outline"
-              className="rounded-xl gap-1.5"
+              variant="secondary"
+              iconStart={<LanguagesIcon size="sm" className="text-(--lang-accent)" />}
               onClick={onFindTranslation}
             >
-              <Languages className="h-4 w-4 text-(--lang-accent)" /> {t("vault.findCta")}
+              {t("vault.findCta")}
             </Button>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
     )
   }
 
-  // no-match: ค้นแล้วไม่ตรง → เสนอคำใกล้เคียง (ทนพิมพ์ผิด) + แนะนำหาคำแปล (dialog prefill คำเดิมแล้วแปลทันที)
+  // no-match: ค้นแล้วไม่ตรง → เสนอคำใกล้เคียง (ทนพิมพ์ผิด) + แนะนำหาคำแปล (dialog prefill คำค้น)
   return (
-    <div className="py-8 px-4 rounded-2xl border border-dashed border-foreground/25 dark:border-white/15 bg-card/60 col-span-full space-y-4">
-      <p className="text-sm text-muted-foreground text-center">
-        {t("vault.noMatch", { kind: noun ?? "", query: query ?? "" })}
-      </p>
-      {suggestions && suggestions.length > 0 && (
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
-          <span className="text-xs text-muted-foreground">{t("vault.suggestLabel")}</span>
-          {suggestions.map((s) => (
-            <Button
-              key={s}
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => onPickSuggestion?.(s)}
-            >
-              {s}
-            </Button>
-          ))}
-        </div>
-      )}
-      {showCta && (
-        <div className="flex justify-center">
+    <EmptyState
+      variant="no-results"
+      size="sm"
+      headingLevel={3}
+      className="col-span-full"
+      title={t("vault.noMatch", { kind: noun ?? "", query: query ?? "" })}
+      description={
+        suggestions && suggestions.length > 0 ? (
+          <span className="flex flex-wrap items-center justify-center gap-1.5">
+            <span>{t("vault.suggestLabel")}</span>
+            {suggestions.map((s) => (
+              <Button key={s} type="button" variant="secondary" size="sm" onClick={() => onPickSuggestion?.(s)}>
+                {s}
+              </Button>
+            ))}
+          </span>
+        ) : undefined
+      }
+      primaryAction={
+        showCta ? (
           <Button
             type="button"
-            variant="outline"
-            className="rounded-xl gap-1.5"
+            variant="secondary"
+            iconStart={<LanguagesIcon size="sm" className="text-(--lang-accent)" />}
             onClick={onFindTranslation}
           >
-            <Languages className="h-4 w-4 text-(--lang-accent)" /> {t("vault.findCta")}
+            {t("vault.findCta")}
           </Button>
-        </div>
-      )}
-    </div>
+        ) : undefined
+      }
+    />
   )
 }

@@ -5,8 +5,7 @@
 // ป้ายรอง = อีกภาษาหนึ่ง (สลับตามภาษา UI — คงดีไซน์สองภาษาเดิมของ LibraryToggle)
 
 import { useI18n } from "@/components/shared/I18nProvider"
-import { getDict } from "@/lib/i18n"
-import { cn } from "@/lib/utils"
+import { SegmentedControl } from "@pongpakbn/ui"
 import type { ActiveList, ViewMode } from "@/lib/use-vault-query"
 
 type VaultTabsProps = {
@@ -20,52 +19,24 @@ type VaultTabsProps = {
 }
 
 export default function VaultTabs({ activeList, viewMode, sentences, vocab, onPickList, onPickShelves, className }: VaultTabsProps) {
-  const { locale, t } = useI18n()
+  const { t } = useI18n()
 
-  const tabs = [
-    { id: "sentences" as const, key: "common.nounSentences" as const, count: sentences },
-    { id: "vocab" as const, key: "common.nounVocab" as const, count: vocab },
-  ]
+  const value = viewMode === "shelves" ? "shelves" : activeList
 
   return (
-    <div className={cn("inline-flex rounded-full border border-foreground/25 dark:border-white/15 p-1 bg-card", className)}>
-      {tabs.map((tab) => {
-        const active = viewMode === "list" && activeList === tab.id
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => onPickList(tab.id)}
-            aria-pressed={active}
-            className={cn(
-              "h-8 rounded-full px-3 font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5",
-              active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t(tab.key)}
-            <span className={cn("hidden sm:inline font-normal", active ? "text-primary-foreground/70" : "text-muted-foreground")}>
-              {getDict(locale === "th" ? "en" : "th")[tab.key]}
-            </span>
-            <span className={cn("hidden sm:inline tabular-nums text-[11px]", active ? "text-primary-foreground/80" : "text-muted-foreground")}>
-              {tab.count}
-            </span>
-          </button>
-        )
-      })}
-      <button
-        type="button"
-        onClick={onPickShelves}
-        aria-pressed={viewMode === "shelves"}
-        className={cn(
-          "h-8 rounded-full px-3 font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5",
-          viewMode === "shelves" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-        )}
-      >
-        {t("viewMode.shelves")}
-        <span className={cn("hidden sm:inline font-normal", viewMode === "shelves" ? "text-primary-foreground/70" : "text-muted-foreground")}>
-          {getDict(locale === "th" ? "en" : "th")["viewMode.shelves"]}
-        </span>
-      </button>
-    </div>
+    <SegmentedControl
+      aria-label={t("viewMode.label")}
+      variant="solid"
+      pill
+      size="sm"
+      className={className}
+      value={value}
+      onValueChange={(v) => (v === "shelves" ? onPickShelves() : onPickList(v as ActiveList))}
+      options={[
+        { value: "sentences", label: t("common.nounSentences"), count: sentences },
+        { value: "vocab", label: t("common.nounVocab"), count: vocab },
+        { value: "shelves", label: t("viewMode.shelves") },
+      ]}
+    />
   )
 }

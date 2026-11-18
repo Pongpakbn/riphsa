@@ -9,6 +9,23 @@
 
 ก่อนลงมือ อ่าน `ARCHITECTURE_RULES.md`, `docs/FEATURE_TEMPLATE.md` และ docs ของ Next ใน `node_modules/next/dist/docs/` (ตาม AGENTS.md)
 
+## ความคืบหน้า
+
+- ✅ ข้อ 1–2 (P0) — branch `fix/handoff-p0`
+- ✅ ข้อ 3, 4, 5, 12, 13, 14 — branch `fix/handoff-p1` (ต่อจาก p0)
+  - ข้อ 4: `shadcn` ถูก import ใน `app/globals.css` (`shadcn/tailwind.css`) ไม่ใช่แค่ CLI — ใช้ตอน build เท่านั้น อยู่ devDependencies ได้ (เหมือน `tailwindcss`)
+  - ข้อ 5: เหลือ `react-hooks/set-state-in-effect` 1 จุดใน `OnlineLookup.tsx` (คนละกฎ — reset state ตอน query เปลี่ยน ไม่ใช่ stale closure)
+- ✅ ข้อ 6 (เตรียมแล้ว — ยังไม่ได้แตะ DB จริง): `drizzle/0000_baseline.sql` + `npm run db:baseline -- --yes` (`scripts/mark-migration-baseline.ts`) + ขั้นตอนใน README หัวข้อ Migration — **ต้องรันกับ production เอง**: `db:push` ให้ขึ้น "No changes" แล้ว `db:baseline`
+- ✅ ข้อ 8: logic ย้ายเข้า `lib/` — `lib/review-session.ts` (buildDeck + state machine แบบ pure มีเทสต์), `lib/use-today-article.ts`, `lib/use-hide-on-scroll.ts`, `lib/use-vault-shortcuts.ts`, `components/vault/LanguageSelect.tsx`
+- ✅ ข้อ 10: Playwright smoke (`e2e/`, `npm run test:e2e`, job `e2e` ใน CI) — ไม่มี DB จึงคุมแค่ login/CSP/หน้า DB ล่ม; flow ค้นหา/ทบทวนจริงยังต้องมี DB ทดสอบ (Neon branch)
+- ✅ ข้อ 11: CSP แบบ nonce ใน `proxy.ts` + `lib/csp.ts` (style ยังเป็น `'unsafe-inline'` โดยตั้งใจ — ดูหัวไฟล์)
+- ➖ ไม่ทำโดยตั้งใจ: ข้อ 7 (rate limit in-memory — รับได้สำหรับ single-user), ข้อ 9 (แบ่งหน้าฝั่ง server — ยังไม่ถึง 10k แถว และแลกกับโหมดออฟไลน์)
+- ✅ ที่เจอเพิ่มหลังวิเคราะห์ (แก้แล้ว):
+  - ทบทวนก่อนถึงกำหนด (โหมดทั้งหมด/โปรด/คั่นหน้า) ไม่ขยาย interval อีก — `gradeSrs` ใน `lib/srs.ts`
+  - ออกกลางรอบ → คะแนนเข้าคิว (`usePersistUnfinishedSession`) + ปุ่ม "จบตรงนี้"
+  - session ที่คิวไว้ตอนออฟไลน์ส่ง `queuedAt` → server ลงปูม/คำนวณ dueAt ตามวันจริง (`resolveReviewedAt`) และข้ามคะแนนที่เก่ากว่า/ส่งซ้ำ (`isStaleReview`)
+  - `applyReviewGrades` เขียนด้วย `db.batch` (HTTP transaction เดียวของ Neon) — สำเร็จหรือล้มทั้งก้อน
+
 ---
 
 ## 🔴 P0 — บั๊กจริง (แก้เร็ว)

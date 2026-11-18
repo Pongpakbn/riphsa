@@ -9,7 +9,7 @@
 // OnlineLookup mount ครั้งเดียวต่อภาษา (key=langCode) → แปลคำใหม่ระหว่างทาง ผลเก่ายังแสดง (dimmed) ไม่กระพริบ
 
 import { useState } from "react"
-import { Languages } from "lucide-react"
+import { LanguagesIcon } from "@pongpakbn/icons"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -75,24 +75,24 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl rounded-2xl max-w-[92vw]">
+      <DialogContent className="sm:max-w-3xl">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 pr-12">
-            <Languages className="h-5 w-5 text-(--lang-accent)" />
-            <DialogTitle className="text-lg font-bold">{t("lookup.title")}</DialogTitle>
-            <span className="text-xs text-muted-foreground">{t("lookup.direction", { lang: langLabel })}</span>
+            <LanguagesIcon size="md" className="text-(--lang-accent)" />
+            <DialogTitle className="text-heading-sm font-bold">{t("lookup.title")}</DialogTitle>
+            <span className="text-caption text-text-secondary">{t("lookup.direction", { lang: langLabel })}</span>
             {/* chip โหมด — โชว์ว่ากำลังแปลเป็นคำหรือประโยค กดสลับได้เมื่อเดาไม่ตรงใจ (outline xs ชุดเดียวกับ chip อื่น) */}
             {submitted && (
               <Button
                 type="button"
-                variant="outline"
-                size="xs"
+                variant="secondary"
+                size="sm"
                 onClick={() => setManualMode(mode === "word" ? "sentence" : "word")}
                 aria-pressed={manualMode !== null}
                 title={t("lookup.modeToggleTitle")}
                 aria-label={mode === "word" ? t("lookup.modeAriaWord") : t("lookup.modeAriaSentence")}
-                className="ml-auto bg-muted/40 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
-              >
+                className="ml-auto bg-background-subtle/40 text-caption font-semibold text-text-secondary"
+>
                 {mode === "word" ? t("lookup.modeWord") : t("lookup.modeSentence")}
               </Button>
             )}
@@ -114,9 +114,9 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
             }}
             placeholder={t("lookup.placeholder")}
             rows={3}
-            className="rounded-md text-base min-h-24 py-2.5"
+            className="rounded-control-md text-body-md min-h-24 py-2.5"
           />
-          <DialogDescription className="text-xs -mt-2">
+          <DialogDescription className="text-caption -mt-2">
             {t("lookup.hint")}
           </DialogDescription>
 
@@ -136,7 +136,7 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
             />
           ) : (
             <div className="flex flex-col items-center gap-3 py-2">
-              <p className="text-xs text-center text-muted-foreground">
+              <p className="text-caption text-center text-text-secondary">
                 {t("lookup.emptyHint")}
               </p>
               {/* คำที่เคยแปล — กดแล้วเติมคำเก่า + โหมดเดิมที่เคยแปลไว้ (กัน cache miss/เผา quota ซ้ำ) */}

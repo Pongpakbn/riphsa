@@ -45,7 +45,7 @@ export default function Pagination({ current, pageCount, onPageChange }: {
   }
 
   // ปุ่มเลขหน้า = outline มาตรฐาน (ได้ focus ring ตามชุดปุ่มทั้งแอป) — บีบเป็นสี่เหลี่ยมเล็กให้พอดีเลข
-  const numBtn = "h-8 min-w-8 px-1 rounded-md text-xs text-muted-foreground hover:text-foreground tabular-nums"
+  const numBtn = "h-8 min-w-8 px-1 rounded-control-md text-caption text-text-secondary hover:text-text-primary tabular-nums"
 
   return (
     // pr เว้นโซน FAB ล่างขวาบนจอ sm–md (หน้ายัง scroll ตามธรรมชาติ + FAB ยังแสดง)
@@ -53,7 +53,7 @@ export default function Pagination({ current, pageCount, onPageChange }: {
     <div className="flex items-center justify-center sm:justify-end sm:pr-18 lg:pr-0 gap-1 mt-5 flex-wrap">
       {pageWindow(current, pageCount).map((p, i) =>
         p === '…' ? (
-          <span key={`gap-${i}`} className="px-0.5 text-xs text-muted-foreground">…</span>
+          <span key={`gap-${i}`} className="px-0.5 text-caption text-text-secondary">…</span>
         ) : p === current ? (
           <input
             key="current"
@@ -64,10 +64,10 @@ export default function Pagination({ current, pageCount, onPageChange }: {
             onBlur={commit}
             onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
             aria-label={t("pagination.inputAria")}
-            className="h-8 w-9 text-center rounded-md border border-primary bg-primary text-xs font-semibold text-primary-foreground tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            className="h-8 w-9 text-center rounded-control-md border border-action-primary-default bg-action-primary-default text-caption font-semibold text-action-primary-foreground tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring/60"
           />
         ) : (
-          <Button key={p} type="button" variant="outline" size="sm" onClick={() => go(p)} className={numBtn}>
+          <Button key={p} type="button" variant="secondary" size="sm" onClick={() => go(p)} className={numBtn}>
             {p}
           </Button>
         ),

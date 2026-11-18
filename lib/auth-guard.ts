@@ -2,6 +2,7 @@
 // "Always verify authentication and authorization inside each Server Function rather than relying on Proxy alone")
 // แยกจาก lib/auth.ts เพราะ auth.ts ถูก import โดย proxy.ts (ซึ่งใช้ next/headers ไม่ได้)
 
+import 'server-only'
 import { cookies } from 'next/headers'
 import { verifyToken, COOKIE_NAME } from './auth'
 

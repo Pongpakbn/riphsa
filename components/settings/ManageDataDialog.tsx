@@ -5,7 +5,8 @@
 // Export: exportAllCorpus → Blob → ดาวน์โหลด; Import: parse JSON → importCorpus (merge) → toast
 
 import { useRef, useState } from "react"
-import { Database, Download, Upload, Loader2 } from "lucide-react"
+import { DatabaseIcon, DownloadIcon, UploadIcon } from "@pongpakbn/icons"
+import { Spinner } from "@pongpakbn/ui"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { exportAllCorpus, importCorpus } from "@/lib/db/actions"
@@ -73,27 +74,27 @@ export default function ManageDataDialog({ open, onOpenChange, onImported }: Man
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md rounded-2xl max-w-[92vw]">
+      <DialogContent className="sm:max-w-md">
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2 pr-12">
-            <Database className="h-5 w-5 text-primary" />
-            <DialogTitle className="text-lg font-bold">{t("manageData.title")}</DialogTitle>
+            <DatabaseIcon size="md" className="text-text-brand" />
+            <DialogTitle className="text-heading-sm font-bold">{t("manageData.title")}</DialogTitle>
           </div>
-          <p className="text-sm text-muted-foreground -mt-2">{t("manageData.desc")}</p>
+          <p className="text-body-sm text-text-secondary -mt-2">{t("manageData.desc")}</p>
 
           <div className="flex flex-col gap-2">
-            <Button variant="outline" className="rounded-xl justify-start gap-2" onClick={doExport} disabled={!!busy}>
-              {busy === 'export' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            <Button variant="secondary" className="justify-start gap-2" onClick={doExport} disabled={!!busy}>
+              {busy === 'export' ? <Spinner  /> : <DownloadIcon size="sm"  />}
               {t("manageData.export")}
             </Button>
-            <Button variant="outline" className="rounded-xl justify-start gap-2" onClick={() => fileRef.current?.click()} disabled={!!busy}>
-              {busy === 'import' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+            <Button variant="secondary" className="justify-start gap-2" onClick={() => fileRef.current?.click()} disabled={!!busy}>
+              {busy === 'import' ? <Spinner  /> : <UploadIcon size="sm"  />}
               {t("manageData.import")}
             </Button>
             <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
           </div>
 
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-caption text-text-secondary leading-relaxed">
             {t("manageData.notePrefix")}<b>{t("manageData.noteMerge")}</b>{t("manageData.noteSuffix")}<code>scripts/data/riphsa-import-template.json</code>
           </p>
         </div>

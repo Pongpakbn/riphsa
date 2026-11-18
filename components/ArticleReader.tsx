@@ -6,9 +6,10 @@
 // offline: โหลดสำเร็จเก็บลง localStorage (lib/article-cache.ts) — พัง/ออฟไลน์ก็ hydrate ฉบับเดิมได้
 // ตัวหน้าเพจเอง SW เก็บ shell ไว้ให้ (public/sw.js) — SW = โครงหน้า, localStorage = เนื้อบทความ
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useMemo, useState } from "react"
 import Link from "next/link"
-import { Volume2, Plus, Check, Loader2, AlertCircle, Newspaper, ArrowLeft } from "lucide-react"
+import { AlertCircleIcon, ArrowLeftIcon, CheckIcon, NewspaperIcon, PlusIcon, Volume2Icon } from "@pongpakbn/icons"
+import { Spinner } from "@pongpakbn/ui"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -16,7 +17,7 @@ import ThemeToggle from "@/components/shared/ThemeToggle"
 import LanguageToggle from "@/components/shared/LanguageToggle"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { formatDate } from "@/lib/i18n/format"
-import { ensureTodayArticle, defineWord } from "@/lib/article-actions"
+import { defineWord } from "@/lib/article-actions"
 import { upsertVocab, vocabWordExists } from "@/lib/db/actions"
 import { ARTICLE_TYPE_LABEL_KEY, type WordDefinition } from "@/lib/article"
 import { uid, nowISO } from "@/lib/data"
@@ -25,11 +26,9 @@ import { useSpeak } from "@/lib/use-speech"
 import { useSpeechRate } from "@/lib/use-speech-rate"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
-import { readCachedArticle, writeCachedArticle } from "@/lib/article-cache"
+import { useTodayArticle } from "@/lib/use-today-article"
 import { toast } from "@/lib/toast"
-import type { Article, ArticleKeyVocab } from "@/lib/types"
-
-type Status = "loading" | "done" | "error"
+import type { ArticleKeyVocab } from "@/lib/types"
 
 // cache ผล defineWord (เหมือน lookup/rephrase cache) — แตะคำเดิมซ้ำ ไม่เรียก Gemini อีก
 const DEFINE_CACHE_KEY = "riphsa:define-cache"
@@ -136,67 +135,15 @@ type ActiveWord = {
 // lang = ภาษาของบทความ (ผ่าน whitelist มาแล้วจาก page.tsx) — คุม TTS/cache/บันทึกคลัง/การตัดคำ
 export default function ArticleReader({ lang }: { lang: string }) {
   const { locale, t } = useI18n()
-  const [status, setStatus] = useState<Status>("loading")
-  const [article, setArticle] = useState<Article | null>(null)
-  const [fromCache, setFromCache] = useState(false) // กำลังโชว์ฉบับที่เก็บไว้ (โหลดจริงไม่สำเร็จ) → ติดป้ายบอก
-  const [errorMsg, setErrorMsg] = useState("")
+  // บทความของวัน + fallback ออฟไลน์ (lib/use-today-article.ts)
+  const { status, article, fromCache, errorMsg, retry: retryFetch } = useTodayArticle(lang)
   const [active, setActive] = useState<ActiveWord | null>(null)
   const [savedWords, setSavedWords] = useLocalStorage<string[]>(SAVED_WORDS_KEY, [])
-  const mounted = useRef(true)
 
   // TTS — ใช้ hook กลาง (เสียงตามภาษาบทความ), คำ/ย่อหน้าบันทึก chips "ล่าสุด" ให้หน้าหลัก
   // ความเร็วตามที่ผู้ใช้ตั้งในเมนู ⚙ ของหน้าหลัก (localStorage ใช้ร่วมกันทั้งแอป)
   const [speechRate] = useSpeechRate()
   const speak = useSpeak(lang, speechRate)
-
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-
-  // runId: ออกจากหน้าเร็วก่อน response ถึง → ตอบมาทีหลังก็ทิ้ง
-  const runId = useRef(0)
-
-  // ดึงบทความของวัน — ส่วนใหญ่เป็น DB read ฟรี จึงไม่ pre-check budget ฝั่ง client
-  // (server เช็คเองตอนเจนจริง — กันผู้ใช้อ่านของเดิมโดยไม่จำเป็น)
-  const fetchArticle = () => {
-    const id = ++runId.current
-    ensureTodayArticle(lang).then((out) => {
-      if (!mounted.current || id !== runId.current) return
-      if ("error" in out) {
-        // ออฟไลน์/DB ล่ม → มีฉบับที่เคยเก็บไว้ก็โชว์ก่อน (ติดป้ายว่าเป็นสำเนา) — อ่านต่อได้เสมอ
-        const cached = readCachedArticle(lang)
-        if (cached) {
-          setArticle(cached.article)
-          setFromCache(true)
-          setStatus("done")
-          return
-        }
-        setErrorMsg(out.error)
-        setStatus("error")
-        return
-      }
-      setArticle(out.article)
-      setFromCache(false)
-      setStatus("done")
-      // นับ usage เฉพาะครั้งที่เพิ่งเจนจริง — อ่านของเดิมจาก DB ฟรี
-      if (out.generated) recordAiCall()
-      writeCachedArticle(out.article, lang) // เก็บไว้ใช้ตอนออฟไลน์รอบหน้า
-    })
-  }
-
-  useEffect(() => {
-    fetchArticle()
-  }, [])
-
-  const retryFetch = () => {
-    setStatus("loading")
-    setErrorMsg("")
-    fetchArticle()
-    // หมายเหตุ: ถ้าครั้งก่อนเจนสำเร็จแต่ response หายกลางทาง รอบนี้จะเจอใน DB = ทันที ไม่เผา quota ซ้ำ
-  }
 
   // ---- แตะคำ ----
 
@@ -221,7 +168,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
   const speakers = useMemo(() => Array.from(new Set(article?.turns?.map((tr) => tr.speaker) ?? [])), [article])
   const speakerClass = (name: string) => {
     const idx = speakers.indexOf(name)
-    return idx === 0 ? "text-(--lang-accent-ink)" : idx === 1 ? "text-muted-foreground" : "text-foreground/70"
+    return idx === 0 ? "text-(--lang-accent-ink)" : idx === 1 ? "text-text-secondary" : "text-text-primary/70"
   }
 
   const savedSet = useMemo(() => new Set(savedWords), [savedWords])
@@ -316,7 +263,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
 
   const ttsBtn = (text: string, label = t("common.listen")) => (
     <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0" onClick={() => speak(text)} aria-label={label}>
-      <Volume2 className="h-3.5 w-3.5" />
+      <Volume2Icon size="sm"  />
     </Button>
   )
 
@@ -330,8 +277,8 @@ export default function ArticleReader({ lang }: { lang: string }) {
           onClick={() => tapWord(tk.word, contextText)}
           className={
             vocabMap.has(searchNorm(tk.word))
-              ? "underline decoration-dotted decoration-border underline-offset-4 hover:bg-muted/70 hover:decoration-(--lang-accent) transition-colors"
-              : "hover:bg-muted/70 hover:underline decoration-(--lang-accent) underline-offset-2 transition-colors"
+              ? "underline decoration-dotted decoration-border underline-offset-4 hover:bg-background-subtle/70 hover:decoration-(--lang-accent) transition-colors"
+              : "hover:bg-background-subtle/70 hover:underline decoration-(--lang-accent) underline-offset-2 transition-colors"
           }
         >
           {tk.word}
@@ -347,13 +294,13 @@ export default function ArticleReader({ lang }: { lang: string }) {
     return (
       <Button
         type="button"
-        variant={done ? "secondary" : "outline"}
+        variant={done ? "secondary" : "secondary"}
         size="sm"
-        className="rounded-md gap-1 h-7 text-xs"
+        className="gap-1 h-7 text-caption"
         onClick={() => saveWord(e)}
         disabled={done}
-      >
-        {done ? <><Check className="h-3 w-3" /> {t("common.saved")}</> : <><Plus className="h-3 w-3" /> {t("common.saveAsVocab")}</>}
+>
+        {done ? <><CheckIcon size="sm"  /> {t("common.saved")}</> : <><PlusIcon size="sm"  /> {t("common.saveAsVocab")}</>}
       </Button>
     )
   }
@@ -363,9 +310,9 @@ export default function ArticleReader({ lang }: { lang: string }) {
   const typeLabel = typeKey ? t(typeKey) : (article?.type ?? "")
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground">
+    <div className="relative min-h-screen bg-background-canvas text-text-primary">
       {/* header ดำ sticky สไตล์เดียวกับหน้าหลัก — กลับ + ชื่อหน้า + ธีม */}
-      <header className="sticky top-0 z-40 bg-zinc-900 text-zinc-100 border-b border-black/40">
+      <header className="sticky top-0 z-40 bg-background-canvas/95 backdrop-blur text-text-primary border-b border-border-subtle">
         <div className="w-full px-4 md:px-8 lg:px-12 flex items-center gap-2 sm:gap-3 h-14">
           {/* ปุ่มกลับ = ghost บน header มืด (override โทนขาวจางแบบ ThemeToggle ที่ใช้ Button อยู่แล้ว) */}
           <Link
@@ -373,15 +320,14 @@ export default function ArticleReader({ lang }: { lang: string }) {
             title={t("article.backHomeAria")}
             aria-label={t("article.backHomeAria")}
             className={cn(
-              buttonVariants({ variant: "ghost" }),
-              "h-9 rounded-md px-2.5 sm:px-3 text-zinc-300 hover:bg-white/10 hover:text-white",
+              buttonVariants({ variant: "ghost" }), "h-9 px-2.5 sm:px-3 text-text-secondary",
             )}
           >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline text-xs font-medium">{t("article.backHomeLabel")}</span>
+            <ArrowLeftIcon size="sm"  />
+            <span className="hidden sm:inline text-caption font-medium">{t("article.backHomeLabel")}</span>
           </Link>
-          <h1 className="font-display text-lg font-bold tracking-tight text-white">{t("header.article")}</h1>
-          {article && <span className="text-xs text-zinc-400">{formatDate(locale, `${article.date}T00:00:00+07:00`)}</span>}
+          <h1 className="font-display text-heading-sm font-semibold tracking-tight text-text-primary">{t("header.article")}</h1>
+          {article && <span className="text-caption text-text-secondary">{formatDate(locale, `${article.date}T00:00:00+07:00`)}</span>}
           <div className="flex-1" />
           <ThemeToggle />
           <LanguageToggle />
@@ -394,36 +340,46 @@ export default function ArticleReader({ lang }: { lang: string }) {
           // เจนครั้งแรกของวันใช้ 10-20 วิ spinner เปล่าๆ ทำให้เหมือนหน้าค้าง
           <div className="flex flex-col gap-4 py-2" aria-busy="true">
             <div className="flex flex-col gap-1.5">
-              <div className="h-8 w-2/3 rounded bg-muted animate-pulse" />
+              <div className="h-8 w-2/3 rounded-control-sm bg-background-subtle animate-pulse" />
               <div className="flex items-center gap-2">
-                <div className="h-5 w-16 rounded-md bg-muted animate-pulse" />
-                <div className="h-4 w-20 rounded bg-muted animate-pulse" />
+                <div className="h-5 w-16 rounded-control-md bg-background-subtle animate-pulse" />
+                <div className="h-4 w-20 rounded-control-sm bg-background-subtle animate-pulse" />
               </div>
             </div>
             <div className="flex flex-col gap-5 pt-2">
               {["w-full", "w-11/12", "w-full", "w-10/12", "w-full", "w-4/5"].map((w, i) => (
-                <div key={i} className={`h-4 rounded bg-muted animate-pulse ${w}`} />
+                <div key={i} className={`h-4 rounded-control-sm bg-background-subtle animate-pulse ${w}`} />
               ))}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <div className="h-24 rounded-xl border border-foreground/25 dark:border-white/15 bg-muted animate-pulse" />
-              <div className="h-24 rounded-xl border border-foreground/25 dark:border-white/15 bg-muted animate-pulse" />
+              <div className="h-24 rounded-container-md border border-border-subtle bg-background-subtle animate-pulse" />
+              <div className="h-24 rounded-container-md border border-border-subtle bg-background-subtle animate-pulse" />
             </div>
-            <p className="mt-4 text-sm text-muted-foreground flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" /> {t("article.generating")}
+            <p className="mt-4 text-body-sm text-text-secondary flex items-center gap-2">
+              <Spinner  /> {t("article.generating")}
             </p>
-            <p className="text-[11px] text-muted-foreground">{t("article.generatingHint")}</p>
+            <p className="text-caption text-text-secondary">{t("article.generatingHint")}</p>
           </div>
         )}
 
         {status === "error" && (
-          <div className="flex flex-col items-center gap-2 py-20">
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1.5 justify-center py-1 text-center">
-              <AlertCircle className="h-4 w-4 shrink-0" /> {errorMsg}
-            </p>
-            <Button type="button" variant="outline" className="rounded-xl gap-1.5" onClick={retryFetch}>
-              <Newspaper className="h-4 w-4 text-(--lang-accent)" /> {t("common.retry")}
-            </Button>
+          // empty state แทนบรรทัดแดงเดี่ยวๆ — บอกว่าเกิดอะไร + ทางไปต่อ 2 ทาง (ลองใหม่ / กลับไปทบทวนคลังที่มีอยู่)
+          <div className="mx-auto flex max-w-sm flex-col items-center gap-4 py-20 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-pill bg-background-subtle">
+              <NewspaperIcon size="md" aria-hidden className="text-text-secondary" />
+            </span>
+            <div className="flex flex-col gap-1">
+              <p className="font-display text-heading-md">{t("article.errorTitle")}</p>
+              <p role="alert" className="text-body-sm text-text-secondary">{errorMsg}</p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button type="button"  onClick={retryFetch}>
+                {t("common.retry")}
+              </Button>
+              <Link href="/" className={cn(buttonVariants({ variant: "secondary" }),)}>
+                {t("article.backToVault")}
+              </Link>
+            </div>
           </div>
         )}
 
@@ -431,26 +387,26 @@ export default function ArticleReader({ lang }: { lang: string }) {
           <>
             {/* หัวเรื่อง + ข้อมูลเรื่อง + อ่านทั้งเรื่อง */}
             <div className="flex flex-col gap-1.5">
-              <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground leading-snug">{article.title}</h2>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <h2 className="font-display text-heading-lg md:text-heading-xl font-bold text-text-primary leading-snug">{article.title}</h2>
+              <div className="flex flex-wrap items-center gap-2 text-caption text-text-secondary">
                 {typeLabel && (
-                  <span className="inline-block font-semibold px-2 py-0.5 rounded-md bg-muted text-muted-foreground">{typeLabel}</span>
+                  <span className="inline-block font-semibold px-2 py-0.5 rounded-control-md bg-background-subtle text-text-secondary">{typeLabel}</span>
                 )}
                 <span className="tabular-nums">{t("article.wordCount", { n: article.wordCount })}</span>
                 {fromCache && (
-                  <span className="rounded-full bg-muted px-2 py-0.5">{t("article.offlineCopy")}</span>
+                  <span className="rounded-pill bg-background-subtle px-2 py-0.5">{t("article.offlineCopy")}</span>
                 )}
                 <span className="flex-1" />
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
-                  className="rounded-md gap-1.5 h-7 text-xs"
+                  className="gap-1.5 h-7 text-caption"
                   onClick={() =>
                     speak([article.title, ...(isDialogue && article.turns ? article.turns.map((tr) => tr.text) : article.paragraphs)].join(" "))
                   }
-                >
-                  <Volume2 className="h-3.5 w-3.5" /> {t("article.readAll")}
+>
+                  <Volume2Icon size="sm"  /> {t("article.readAll")}
                 </Button>
               </div>
             </div>
@@ -463,10 +419,10 @@ export default function ArticleReader({ lang }: { lang: string }) {
                 {article.turns.map((turn, ti) => (
                   <div key={ti} className="flex items-start gap-1.5">
                     <div className="flex-1 min-w-0">
-                      <span className={`block text-xs font-semibold uppercase tracking-wide ${speakerClass(turn.speaker)}`}>
+                      <span className={`block text-caption font-semibold uppercase tracking-wide ${speakerClass(turn.speaker)}`}>
                         {turn.speaker}
                       </span>
-                      <p className="text-base md:text-lg leading-relaxed text-foreground">
+                      <p className="text-body-md md:text-heading-sm leading-relaxed text-text-primary">
                         {renderTokens(turnTokenized[ti] ?? [], turn.text)}
                       </p>
                     </div>
@@ -481,7 +437,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
                   const paragraph = article.paragraphs[pi] ?? ""
                   return (
                     <div key={pi} className="flex items-start gap-1.5">
-                      <p className="flex-1 min-w-0 text-base md:text-lg leading-relaxed text-foreground">
+                      <p className="flex-1 min-w-0 text-body-md md:text-heading-sm leading-relaxed text-text-primary">
                         {renderTokens(tokens, paragraph)}
                       </p>
                       {/* TTS ต่อย่อหน้า — กดฟังซ้ำทีละท่อนสะดวก */}
@@ -494,30 +450,30 @@ export default function ArticleReader({ lang }: { lang: string }) {
 
             {/* คำศัพท์น่ารู้ของเรื่อง — มาพร้อมบทความ ดู/ฟัง/บันทึกได้เลยโดยไม่ใช้ quota */}
             {article.keyVocab.length > 0 && (
-              <section className="flex flex-col gap-2 pt-2 border-t border-foreground/25 dark:border-white/15">
-                <h3 className="text-xs font-semibold text-muted-foreground pt-2">{t("article.keyVocabTitle", { n: article.keyVocab.length })}</h3>
+              <section className="flex flex-col gap-2 pt-2 border-t border-border-subtle">
+                <h3 className="text-caption font-semibold text-text-secondary pt-2">{t("article.keyVocabTitle", { n: article.keyVocab.length })}</h3>
                 {article.keyVocab.map((v, i) => (
-                  // ใช้ Card ชุดเดียวกับ VocabCard ของคลัง (bg-card + hover ไล่ขอบ + [--card-spacing:3] กันการ์ดอ้วนล่าง)
+                  // ใช้ Card ชุดเดียวกับ VocabCard ของคลัง (bg-surface-card + hover ไล่ขอบ + [--card-spacing:3] กันการ์ดอ้วนล่าง)
                   // ให้การ์ดคำศัพท์ทุกหน้าเป็นชุดเดียวกัน — ต่างกันแค่ action: TTS + บันทึกเข้าคลัง
-                  <Card key={i} className="rounded-xl bg-card transition-colors hover:border-foreground/40 dark:hover:border-white/25 [--card-spacing:--spacing(3)]">
+                  <Card key={i} className="transition-colors hover:border-border-default [--card-spacing:--spacing(3)]">
                     <CardContent className="p-3 flex flex-col gap-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-col gap-0.5 min-w-0">
                           <div className="flex items-baseline gap-2 min-w-0 flex-wrap">
-                            <h4 className="font-display text-xl md:text-2xl font-semibold tracking-tight text-foreground wrap-anywhere min-w-0 leading-snug">{v.word}</h4>
-                            {v.pos && <span className="text-xs italic text-muted-foreground bg-muted px-2 py-0.5 rounded-md font-mono shrink-0">{v.pos}</span>}
+                            <h4 className="font-display text-heading-md md:text-heading-lg font-semibold tracking-tight text-text-primary wrap-anywhere min-w-0 leading-snug">{v.word}</h4>
+                            {v.pos && <span className="text-caption italic text-text-secondary bg-background-subtle px-2 py-0.5 rounded-control-md font-mono shrink-0">{v.pos}</span>}
                           </div>
-                          {v.reading && <span className="font-display text-xs text-muted-foreground italic wrap-anywhere">{v.reading}</span>}
+                          {v.reading && <span className="font-display text-caption text-text-secondary italic wrap-anywhere">{v.reading}</span>}
                         </div>
                         {ttsBtn(v.word)}
                       </div>
-                      {/* คำแปล + ตัวอย่าง — ข้อความลอยแบบเดียวกับ VocabCard (text-translation แยก semantic จาก primary) */}
+                      {/* คำแปล + ตัวอย่าง — ข้อความลอยแบบเดียวกับ VocabCard (text-text-secondary แยก semantic จาก primary) */}
                       <div className="mt-auto">
-                        <p className="text-sm md:text-base text-translation wrap-anywhere">{v.thai}</p>
+                        <p className="text-body-sm md:text-body-md text-text-secondary wrap-anywhere">{v.thai}</p>
                         {v.example && (
-                          <p className="mt-1 text-xs md:text-sm text-muted-foreground italic wrap-anywhere">
+                          <p className="mt-1 text-caption md:text-body-sm text-text-secondary italic wrap-anywhere">
                             {v.example}
-                            {v.exampleThai && <span className="block not-italic text-translation">{v.exampleThai}</span>}
+                            {v.exampleThai && <span className="block not-italic text-text-secondary">{v.exampleThai}</span>}
                           </p>
                         )}
                       </div>
@@ -535,42 +491,42 @@ export default function ArticleReader({ lang }: { lang: string }) {
 
       {/* ความหมายของคำที่แตะ — dialog เล็กกลางจอ (คลิกนอก/Esc/X ปิดได้) */}
       <Dialog open={!!active} onOpenChange={(o) => { if (!o) setActive(null) }}>
-        <DialogContent className="sm:max-w-sm rounded-2xl max-w-[92vw]">
+        <DialogContent className="sm:max-w-sm">
           <div className="flex flex-col gap-3">
             {active && (
               <>
                 <div className="flex items-center gap-1.5 flex-wrap pr-8">
-                  <DialogTitle className="font-display text-lg font-bold text-foreground wrap-anywhere min-w-0 leading-snug">{active.word}</DialogTitle>
+                  <DialogTitle className="font-display text-heading-sm font-bold text-text-primary wrap-anywhere min-w-0 leading-snug">{active.word}</DialogTitle>
                   {activeInfo?.pos && (
-                    <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{activeInfo.pos}</span>
+                    <span className="text-caption font-mono text-text-secondary bg-background-subtle px-1.5 py-0.5 rounded-control-md">{activeInfo.pos}</span>
                   )}
                 </div>
                 {activeInfo?.reading && (
-                  <p className="text-xs text-muted-foreground -mt-1.5 wrap-anywhere">{activeInfo.reading}</p>
+                  <p className="text-caption text-text-secondary -mt-1.5 wrap-anywhere">{activeInfo.reading}</p>
                 )}
 
                 {active.loading ? (
-                  <p className="text-sm text-muted-foreground flex items-center gap-2 py-4">
-                    <Loader2 className="h-4 w-4 animate-spin" /> {t("article.defining")}
+                  <p className="text-body-sm text-text-secondary flex items-center gap-2 py-4">
+                    <Spinner  /> {t("article.defining")}
                   </p>
                 ) : active.error ? (
                   <div className="flex flex-col items-center gap-2">
-                    <p role="alert" className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1.5 text-center">
-                      <AlertCircle className="h-4 w-4 shrink-0" /> {active.error}
+                    <p role="alert" className="text-body-sm text-feedback-danger-foreground flex items-center gap-1.5 text-center">
+                      <AlertCircleIcon size="sm" className="shrink-0" /> {active.error}
                     </p>
-                    <Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => setActive(null)}>
+                    <Button type="button" variant="secondary" size="sm"  onClick={() => setActive(null)}>
                       {t("common.close")}
                     </Button>
                   </div>
                 ) : activeInfo ? (
                   <>
-                    <p className="text-base text-translation wrap-anywhere">{activeInfo.thai}</p>
+                    <p className="text-body-md text-text-secondary wrap-anywhere">{activeInfo.thai}</p>
                     {activeInfo.example && (
-                      <Card className="rounded-xl p-2.5">
+                      <Card className="p-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm text-foreground wrap-anywhere">{activeInfo.example}</p>
-                            {activeInfo.exampleThai && <p className="text-xs text-muted-foreground mt-0.5 wrap-anywhere">{activeInfo.exampleThai}</p>}
+                            <p className="text-body-sm text-text-primary wrap-anywhere">{activeInfo.example}</p>
+                            {activeInfo.exampleThai && <p className="text-caption text-text-secondary mt-0.5 wrap-anywhere">{activeInfo.exampleThai}</p>}
                           </div>
                           {ttsBtn(activeInfo.example, t("article.listenExample"))}
                         </div>

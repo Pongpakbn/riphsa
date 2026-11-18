@@ -7,11 +7,11 @@
 // ค่าทุกตัวเก็บใน localStorage — component นี้เรียก hook ของค่านั้นๆ เอง (useSpeechRate ฯลฯ) ได้เลย
 // เพราะ useLocalStorage dispatch storage event กลับในแท็บเดียวกัน ค่าใน RiPhSaApp/การ์ดจึง sync ทันที
 
-import { Settings, Database, LogOut } from "lucide-react"
+import { DatabaseIcon, LogOutIcon, SettingsIcon } from "@pongpakbn/icons"
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
+import { SegmentedControl } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
-import { cn } from "@/lib/utils"
 import { useSpeechRate } from "@/lib/use-speech-rate"
 import { SPEECH_RATES, formatSpeechRate } from "@/lib/speech-rate"
 import { useThaiRegister } from "@/lib/use-thai-register"
@@ -19,8 +19,8 @@ import { THAI_REGISTERS } from "@/lib/thai-register"
 import { useNewPerDay, useDailyGoal } from "@/lib/use-review-settings"
 import { NEW_PER_DAY_OPTIONS, DAILY_GOAL_OPTIONS } from "@/lib/review-settings"
 
-// segmented control — ร่อง muted กับตัวที่เลือกยกเป็น "กระดาษ" นูนขึ้น (shadow เฉพาะโหมดสว่าง)
-// generic T คุมชนิดค่าให้ตรง hook ที่เรียก (number ของ SRS / string ของ register) — onChange ไม่ต้อง narrow
+// segmented control ของ design system — ค่าเป็น string ภายใน; generic T คุมชนิดค่าให้ตรง hook ที่เรียก
+// (number ของ SRS / string ของ register) แปลงกลับด้วยการหา option ที่ String(value) ตรงกัน
 function Segmented<T extends string | number>({ value, onChange, options, ariaLabel }: {
   value: T
   onChange: (v: T) => void
@@ -28,27 +28,17 @@ function Segmented<T extends string | number>({ value, onChange, options, ariaLa
   ariaLabel: string
 }) {
   return (
-    <div role="group" aria-label={ariaLabel} className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-muted p-1">
-      {options.map((o) => {
-        const active = o.value === value
-        return (
-          <button
-            key={String(o.value)}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(o.value)}
-            className={cn(
-              "h-8 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-              active
-                ? "bg-card text-foreground shadow-sm dark:bg-zinc-100/10 dark:shadow-none"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {o.label}
-          </button>
-        )
-      })}
-    </div>
+    <SegmentedControl
+      aria-label={ariaLabel}
+      size="sm"
+      fullWidth
+      value={String(value)}
+      onValueChange={(v) => {
+        const hit = options.find((o) => String(o.value) === v)
+        if (hit) onChange(hit.value)
+      }}
+      options={options.map((o) => ({ value: String(o.value), label: o.label }))}
+    />
   )
 }
 
@@ -57,8 +47,8 @@ function SettingRow({ label, hint, children }: { label: string; hint: string; ch
   return (
     <div className="flex flex-col gap-2.5 py-4 first:pt-1 last:pb-0">
       <div>
-        <p className="text-sm font-medium">{label}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+        <p className="text-body-sm font-medium">{label}</p>
+        <p className="mt-0.5 text-caption text-text-secondary">{hint}</p>
       </div>
       {children}
     </div>
@@ -86,14 +76,14 @@ export default function SettingsSheet({ open, onOpenChange, onManageData, onLogo
         <div className="flex flex-col gap-4 lg:h-full">
         <div className="pr-8">
           <div className="flex items-center gap-1.5">
-            <Settings aria-hidden className="h-4 w-4 text-muted-foreground" />
+            <SettingsIcon size="sm" aria-hidden className="text-text-secondary" />
             <SheetTitle>{t("settings.title")}</SheetTitle>
           </div>
-          <SheetDescription className="mt-1 text-xs">{t("settings.desc")}</SheetDescription>
+          <SheetDescription className="mt-1 text-caption">{t("settings.desc")}</SheetDescription>
         </div>
 
         {/* เส้นคั่นบางระหว่างชุด — แก้ปัญหา dropdown เดิมที่ 15 แถวเบียดกันจนแยกกลุ่มไม่ออก */}
-        <div className="flex flex-col divide-y divide-border/60">
+        <div className="flex flex-col divide-y divide-border-subtle/60">
           <SettingRow label={t("header.speechSpeedLabel")} hint={t("settings.speechSpeedHint")}>
             <Segmented
               ariaLabel={t("header.speechSpeedLabel")}
@@ -133,17 +123,17 @@ export default function SettingsSheet({ open, onOpenChange, onManageData, onLogo
 
         {/* ท้ายแผง: จัดการข้อมูล + ออกจากระบบ — แยกจากกลุ่มการตั้งค่าด้วยเส้นคั่น
             (logout เป็น destructive จึงคนละสี และ desktop ติดล่างสุดห่างพอไม่กดพลาด) */}
-        <div className="mt-auto flex flex-col gap-2 border-t border-foreground/25 dark:border-white/15 pt-4">
-          <Button type="button" variant="outline" className="justify-start rounded-xl" onClick={onManageData}>
-            <Database className="h-4 w-4" /> {t("manageData.title")}
+        <div className="mt-auto flex flex-col gap-2 border-t border-border-subtle pt-4">
+          <Button type="button" variant="secondary" className="justify-start" onClick={onManageData}>
+            <DatabaseIcon size="sm"  /> {t("manageData.title")}
           </Button>
           <Button
             type="button"
-            variant="outline"
-            className="justify-start rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
+            variant="secondary"
+            className="justify-start text-feedback-danger-foreground hover:bg-action-danger-default/10 hover:text-feedback-danger-foreground"
             onClick={onLogout}
-          >
-            <LogOut className="h-4 w-4" /> {t("header.logoutAria")}
+>
+            <LogOutIcon size="sm"  /> {t("header.logoutAria")}
           </Button>
         </div>
         </div>

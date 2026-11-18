@@ -5,7 +5,7 @@
 // แถวกระเบื้อง cap ที่ MAX_TILES ชิ้น + กระเบื้อง "ดูทั้งหมด" ปิดท้าย —
 // กันแถวยาวเฟือ (ชั้น 194 ชิ้นเลื่อนไม่จบ) และบอกชัดว่าหัวชั้นกดเข้าไปดูทั้งหมดได้
 
-import { ChevronRight } from "lucide-react"
+import { ChevronRightIcon } from "@pongpakbn/icons"
 import { COLLECTIONS, type CollectionId, type ShelfItem } from "@/lib/collections"
 import type { LangData } from "@/lib/types"
 import BookSpine from "@/components/vault/BookSpine"
@@ -55,22 +55,22 @@ export default function CollectionShelves({ data, accent, searching, onDrillIn, 
               onClick={() => onDrillIn(c.id)}
               className="group flex w-full items-center gap-2 mb-3"
             >
-              <span className="font-display text-lg font-semibold tracking-tight text-foreground">{label}</span>
-              {subtitle && <span className="hidden sm:inline text-xs text-muted-foreground">{subtitle}</span>}
-              <span className="text-xs font-medium tabular-nums text-muted-foreground">{items.length}</span>
+              <span className="font-display text-heading-sm font-semibold tracking-tight text-text-primary">{label}</span>
+              {subtitle && <span className="hidden sm:inline text-caption text-text-secondary">{subtitle}</span>}
+              <span className="text-caption font-medium tabular-nums text-text-secondary">{items.length}</span>
               <span
                 aria-hidden
-                className="h-px flex-1 rounded-full transition-colors group-hover:bg-foreground/25"
+                className="h-px flex-1 rounded-pill transition-colors group-hover:bg-text-primary/25"
                 style={{ background: `color-mix(in oklch, ${accent ?? "var(--lang-accent)"} 40%, transparent)` }}
               />
               {/* ป้ายบอกว่าหัวชั้นกดได้ — กดแล้วเจาะเข้า list view ดูทั้งหมดของชั้นนี้ */}
-              <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-muted-foreground transition-colors group-hover:text-foreground">
-                {t("shelves.viewAll")} <ChevronRight aria-hidden className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-0.5 text-caption font-medium text-text-secondary transition-colors group-hover:text-text-primary">
+                {t("shelves.viewAll")} <ChevronRightIcon size="sm" aria-hidden  />
               </span>
             </button>
 
             {items.length === 0 ? (
-              <div className="rounded-md border border-dashed border-foreground/25 dark:border-white/15 px-4 py-6 text-xs text-muted-foreground">
+              <div className="rounded-control-md border border-dashed border-border-subtle px-4 py-6 text-caption text-text-secondary">
                 {searching
                   ? t("shelves.noMatchShelf")
                   : EMPTY_MESSAGE[c.id]
@@ -93,12 +93,12 @@ export default function CollectionShelves({ data, accent, searching, onDrillIn, 
                     type="button"
                     onClick={() => onDrillIn(c.id)}
                     aria-label={t("shelves.viewAllAria", { label, n: items.length })}
-                    className="group/more flex h-44 sm:h-48 w-32 sm:w-36 shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-foreground/25 dark:border-white/15 bg-background/50 cursor-pointer transition-colors hover:border-foreground/40 dark:hover:border-white/25 hover:bg-muted/50"
+                    className="group/more flex h-44 sm:h-48 w-32 sm:w-36 shrink-0 flex-col items-center justify-center gap-1 rounded-control-md border border-dashed border-border-subtle bg-background-canvas/50 cursor-pointer transition-colors hover:border-border-default hover:bg-background-subtle/50"
                   >
-                    <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-muted-foreground transition-colors group-hover/more:text-foreground">
-                      {t("shelves.viewAll")} <ChevronRight aria-hidden className="h-3.5 w-3.5" />
+                    <span className="inline-flex items-center gap-0.5 text-caption font-semibold text-text-secondary transition-colors group-hover/more:text-text-primary">
+                      {t("shelves.viewAll")} <ChevronRightIcon size="sm" aria-hidden  />
                     </span>
-                    <span className="text-[11px] tabular-nums text-muted-foreground">{t("shelves.itemCount", { n: items.length })}</span>
+                    <span className="text-caption tabular-nums text-text-secondary">{t("shelves.itemCount", { n: items.length })}</span>
                   </button>
                 )}
               </div>
