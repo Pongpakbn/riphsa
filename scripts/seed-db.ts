@@ -138,7 +138,7 @@ async function main() {
     await db.insert(vocab).values(vRows.slice(i, i + SEED_CHUNK))
   }
 
-  console.log(`✅ เสร็จ: ${sRows.length} ประโยค + ${vRows.length} คำศัพท์ จาก ${langCodes.length} ภาษา`)
+  console.log(`เสร็จ: ${sRows.length} ประโยค + ${vRows.length} คำศัพท์ จาก ${langCodes.length} ภาษา`)
 }
 
 main().catch((err) => {

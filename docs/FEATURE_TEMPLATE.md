@@ -70,7 +70,7 @@ reference feature เพราะเป็นเส้นทางเดีย�
    ใช้ผลิต*ไฟล์นำเข้า*เท่านั้น; seed หลักคือ `scripts/data/<lang>.json` หนึ่งไฟล์ต่อภาษา ดูแลด้วยมือ —
    ชื่อไฟล์ต้องตรง key เดียวใน `data` และห่อรูป ExportFile จึงนำเข้าเดี่ยวๆ ผ่านแอปได้ด้วย) →
    **นำเข้าแบบ merge ผ่านหน้าแอป (ManageDataDialog → import)** = แนะนำ: upsert ตาม `(lang, id)` ไม่ลบของเดิม
-   ⚠️ `npm run db:seed` จะ **TRUNCATE** `sentences`+`vocab` ทั้งตารางก่อน insert — ใช้เฉพาะ dev DB เท่านั้น
+   คำเตือน: `npm run db:seed` จะ **TRUNCATE** `sentences`+`vocab` ทั้งตารางก่อน insert — ใช้เฉพาะ dev DB เท่านั้น
 3. **คำอ่านอัตโนมัติ**: มีให้ zh/ja/ko แล้ว (`lib/reading.ts` กระจายไป `lib/reading/{zh,ja,ko}.ts` แบบ dynamic import —
    ภาษาอื่นคืน null ผู้ใช้กรอกเอง) ถ้าเพิ่มภาษาใหม่ที่ไม่ใช่ Latin ให้ทำตามแพทเทิร์น `lib/reading/ko.ts` + เทส
 4. **TTS/STT**: ใช้รหัส BCP-47 ที่ตั้งไว้ใน `lib/languages.ts` (`tts`) — `useSpeak` เลือกเสียง exact ก่อน fallback base lang

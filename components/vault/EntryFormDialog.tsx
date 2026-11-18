@@ -9,7 +9,7 @@
 // บันทึก: Dialog ประกอบ item สมบูรณ์ส่งกลับผ่าน onSave* → parent ส่งต่อให้ Server Action
 
 import { useRef, useState } from "react"
-import { Volume2Icon } from "@pongpakbn/icons"
+import { SparklesIcon, Volume2Icon } from "@pongpakbn/icons"
 import { visibleTags } from "@/lib/collections"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
@@ -224,7 +224,8 @@ export default function EntryFormDialog({
               <Input id="add-sentence-reading" placeholder={t("entryForm.readingPlaceholderSentence")} className="text-body-sm" value={sentenceForm.reading} onChange={(e) => setSentenceForm({ ...sentenceForm, reading: e.target.value })} />
               {canAutoRead(activeCode) && (
                 <div className="flex flex-col gap-0.5">
-                  <Button type="button" variant="link" disabled={!sentenceForm.sentence.trim() || readingBusy !== null} onClick={() => handleAutoReading("sentence")} className="self-start h-auto p-0 text-caption disabled:opacity-40">
+                  <Button type="button" variant="link" disabled={!sentenceForm.sentence.trim() || readingBusy !== null} onClick={() => handleAutoReading("sentence")} className="self-start h-auto gap-1 p-0 text-caption disabled:opacity-40">
+                    {readingBusy !== "sentence" && <SparklesIcon size="sm" aria-hidden />}
                     {readingBusy === "sentence" ? t("entryForm.generateReadingBusy") : t("entryForm.generateReadingSentence")}
                   </Button>
                   {readingErrMsg?.which === "sentence" && (
@@ -266,7 +267,8 @@ export default function EntryFormDialog({
               <Input id="add-vocab-reading" placeholder={t("entryForm.readingPlaceholderVocab")} className="text-body-sm" value={vocabForm.reading} onChange={(e) => setVocabForm({ ...vocabForm, reading: e.target.value })} />
               {canAutoRead(activeCode) && (
                 <div className="flex flex-col gap-0.5">
-                  <Button type="button" variant="link" disabled={!vocabForm.word.trim() || readingBusy !== null} onClick={() => handleAutoReading("vocab")} className="self-start h-auto p-0 text-caption disabled:opacity-40">
+                  <Button type="button" variant="link" disabled={!vocabForm.word.trim() || readingBusy !== null} onClick={() => handleAutoReading("vocab")} className="self-start h-auto gap-1 p-0 text-caption disabled:opacity-40">
+                    {readingBusy !== "vocab" && <SparklesIcon size="sm" aria-hidden />}
                     {readingBusy === "vocab" ? t("entryForm.generateReadingBusy") : t("entryForm.generateReadingVocab")}
                   </Button>
                   {readingErrMsg?.which === "vocab" && (

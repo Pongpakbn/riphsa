@@ -26,7 +26,7 @@ function primeVoices(synth: SpeechSynthesis): SpeechSynthesisVoice[] {
 export type SpeakOpts = { rate?: number; lang?: string; onEnd?: () => void }
 
 // defaultLangCode = ภาษาเริ่มต้นของหน้า (opts.lang ระบุทับได้ เช่น หน้าบทความส่ง 'en' ตลอด)
-// defaultRate = ความเร็ว base ที่ผู้ใช้ตั้งในเมนู ⚙ — opts.rate กลายเป็น "ตัวคูณสัมพัทธ์" กับ base
+// defaultRate = ความเร็ว base ที่ผู้ใช้ตั้งในเมนูตั้งค่า — opts.rate กลายเป็น "ตัวคูณสัมพัทธ์" กับ base
 // (ไม่ส่ง opts.rate = ความเร็ว base เป๊ะ, ส่ง 0.7 = ช้ากว่า base อีก เช่น base 1 → 0.7)
 export function useSpeak(defaultLangCode: string, defaultRate: number = DEFAULT_SPEECH_RATE) {
   // ออกจากหน้า (unmount) = หยุดเสียง — speechSynthesis เป็นของ tab ไม่ใช่ของ component

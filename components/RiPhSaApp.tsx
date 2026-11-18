@@ -113,7 +113,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   const [confirmLogout, setConfirmLogout] = useState(false) // ยืนยันก่อนออกจากระบบ (เพราะล้างข้อมูลในเครื่องด้วย)
   // แผงรายละเอียดของรายการ — เก็บแค่ชนิด+id แล้วอ่านรายการสดจากคลัง (โปรด/คั่นหน้าที่แก้ในแผงสะท้อนทันที)
   const [detailRef, setDetailRef] = useState<{ kind: 'sentence' | 'vocab'; id: string } | null>(null)
-  const [settingsOpen, setSettingsOpen] = useState(false) // แผงการตั้งค่า (sheet) — เปิดจากปุ่ม ⚙ ใน header
+  const [settingsOpen, setSettingsOpen] = useState(false) // แผงการตั้งค่า (sheet) — เปิดจากปุ่มตั้งค่า ใน header
 
   // ผลฝึกพูดล่าสุด — SpeakButton ส่งขึ้นผ่าน SpeakResultContext → แผงลอยล่างซ้ายจอ
   const [speakResult, setSpeakResult] = useState<SpeakResult | null>(null)
@@ -188,7 +188,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   // เจาะเข้า list view ตามคอลเลกชัน (drillIntoCollection) ย้ายไปอยู่ใน lib/use-vault-query.ts
 
   // ระบบอ่านออกเสียง (TTS) — hook กลาง (lib/use-speech.ts) ใช้ร่วมกับหน้าบทความ (/article)
-  // ความเร็ว base ที่ผู้ใช้ตั้งในแผง ⚙ (localStorage — อยู่ก่อน early return ด้านล่าง กันลำดับ hook เปลี่ยน)
+  // ความเร็ว base ที่ผู้ใช้ตั้งในแผงตั้งค่า (localStorage — อยู่ก่อน early return ด้านล่าง กันลำดับ hook เปลี่ยน)
   // (ตัวตั้งค่าอยู่ใน SettingsSheet ที่เรียก hook ตัวเดียวกัน — sync กันผ่าน storage event ของ useLocalStorage)
   const [speechRate] = useSpeechRate()
   const handleSpeak = useSpeak(activeCode, speechRate)
@@ -682,7 +682,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
         max={SCRATCHPAD_MAX}
       />
 
-      {/* แผงการตั้งค่า — เปิดจากปุ่ม ⚙ ใน header (segmented control + คำอธิบายทุกชุด — ดู SettingsSheet)
+      {/* แผงการตั้งค่า — เปิดจากปุ่มตั้งค่า ใน header (segmented control + คำอธิบายทุกชุด — ดู SettingsSheet)
           เปิด dialog ต่อจากนี้ = ปิด sheet ก่อนเสมอ กันสอง modal ซ้อน (pattern เดียวกับ ScratchpadSheet) */}
       <SettingsSheet
         open={settingsOpen}

@@ -115,16 +115,16 @@ export function stripThaiParticles(text: string): string {
 // client ส่งแค่ id มา → server เช็ค whitelist แล้วใช้คำอธิบายจากที่นี่เท่านั้น (ไม่รับข้อความ prompt จาก client)
 
 export const CHAT_SCENARIOS = [
-  { id: 'free', emoji: '💬', role: '' },
-  { id: 'cafe', emoji: '☕', role: 'You are a barista at a café. The learner is a customer ordering drinks and snacks.' },
-  { id: 'restaurant', emoji: '🍜', role: 'You are a waiter at a restaurant. The learner is a customer: seat them, take their order, answer menu questions, bring the bill.' },
-  { id: 'directions', emoji: '🗺️', role: 'You are a friendly local on the street. The learner is a tourist asking for directions and travel tips.' },
-  { id: 'hotel', emoji: '🏨', role: 'You are a hotel front-desk clerk. The learner is a guest checking in and asking about the room and facilities.' },
-  { id: 'shopping', emoji: '🛍️', role: 'You are a shop assistant in a clothing store. The learner is a customer asking about sizes, colours and prices.' },
-  { id: 'airport', emoji: '✈️', role: 'You are an airline check-in agent at the airport. The learner is a passenger checking in for a flight.' },
-  { id: 'pharmacy', emoji: '💊', role: 'You are a pharmacist. The learner is a customer describing symptoms and asking for medicine.' },
-  { id: 'interview', emoji: '💼', role: 'You are a job interviewer. The learner is a candidate in a job interview; ask typical interview questions one at a time.' },
-  { id: 'friend', emoji: '🎉', role: 'You just met the learner at a party and you are getting to know each other (hobbies, work, hometown).' },
+  { id: 'free', role: '' },
+  { id: 'cafe', role: 'You are a barista at a café. The learner is a customer ordering drinks and snacks.' },
+  { id: 'restaurant', role: 'You are a waiter at a restaurant. The learner is a customer: seat them, take their order, answer menu questions, bring the bill.' },
+  { id: 'directions', role: 'You are a friendly local on the street. The learner is a tourist asking for directions and travel tips.' },
+  { id: 'hotel', role: 'You are a hotel front-desk clerk. The learner is a guest checking in and asking about the room and facilities.' },
+  { id: 'shopping', role: 'You are a shop assistant in a clothing store. The learner is a customer asking about sizes, colours and prices.' },
+  { id: 'airport', role: 'You are an airline check-in agent at the airport. The learner is a passenger checking in for a flight.' },
+  { id: 'pharmacy', role: 'You are a pharmacist. The learner is a customer describing symptoms and asking for medicine.' },
+  { id: 'interview', role: 'You are a job interviewer. The learner is a candidate in a job interview; ask typical interview questions one at a time.' },
+  { id: 'friend', role: 'You just met the learner at a party and you are getting to know each other (hobbies, work, hometown).' },
 ] as const
 
 export type ChatScenarioId = (typeof CHAT_SCENARIOS)[number]['id']

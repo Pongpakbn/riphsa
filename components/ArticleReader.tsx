@@ -144,7 +144,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
   const [savedWords, setSavedWords] = useLocalStorage<string[]>(SAVED_WORDS_KEY, [])
 
   // TTS — ใช้ hook กลาง (เสียงตามภาษาบทความ), คำ/ย่อหน้าบันทึก chips "ล่าสุด" ให้หน้าหลัก
-  // ความเร็วตามที่ผู้ใช้ตั้งในเมนู ⚙ ของหน้าหลัก (localStorage ใช้ร่วมกันทั้งแอป)
+  // ความเร็วตามที่ผู้ใช้ตั้งในเมนูตั้งค่า ของหน้าหลัก (localStorage ใช้ร่วมกันทั้งแอป)
   const [speechRate] = useSpeechRate()
   const speak = useSpeak(lang, speechRate)
 

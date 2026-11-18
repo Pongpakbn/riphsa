@@ -83,7 +83,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   const langLabel = langMeta?.label
   const tts = langMeta?.tts ?? "en-US"
 
-  // ---- settings ทบทวนหาเองจาก hook (localStorage — sync กับแผง ⚙ ผ่าน storage event ของ useLocalStorage) ----
+  // ---- settings ทบทวนหาเองจาก hook (localStorage — sync กับแผงตั้งค่า ผ่าน storage event ของ useLocalStorage) ----
   const [speechRate] = useSpeechRate()
   const onSpeak = useSpeak(lang, speechRate)
   // cap การ์ดใหม่ของ scope "ค้างวันนี้" + เป้าทบทวนต่อวัน (done-screen)

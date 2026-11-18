@@ -24,7 +24,7 @@ npm run dev
 
 | ตัวแปร | จำเป็น | ใช้ทำอะไร |
 |---|---|---|
-| `DATABASE_URL` | ✅ | Neon Postgres (pooled connection string + `?sslmode=require`) |
+| `DATABASE_URL` | ใช่ | Neon Postgres (pooled connection string + `?sslmode=require`) |
 | `GEMINI_API_KEY` | – | แปลออนไลน์ / พูดอีกแบบ / บทความรายวัน / `gen:corpus` — ไม่ตั้ง = ฟีเจอร์ AI แจ้งว่ายังไม่ได้ตั้งคีย์ |
 | `APP_PASSWORD` | – | ล็อกแอปด้วยรหัสผ่าน — ไม่ตั้ง = ไม่มีหน้าล็อกอิน (เหมาะตอน dev ในเครื่อง) |
 
@@ -38,7 +38,7 @@ npm run dev
 | `npm run db:push` | sync สคีมาขึ้น DB ตรงๆ (dev ในเครื่อง — production ใช้ migration ด้านล่าง) |
 | `npm run db:generate` / `db:migrate` | สร้างไฟล์ migration จาก `lib/db/schema.ts` ลง `drizzle/` / ใช้ migration ที่ยังไม่ได้ใช้กับ DB |
 | `npm run db:baseline -- --status` / `--yes` | ดูประวัติ migration ใน DB (อ่านอย่างเดียว) / บันทึกว่า `0000_baseline` ใช้แล้ว — สำหรับ DB เดิมที่สร้างด้วย `db:push` (ดูหัวข้อ Migration) |
-| `npm run db:seed` | โหลดคลังจาก `scripts/data/` — ⚠️ **ล้างตาราง (TRUNCATE) ก่อน** สถานะ SRS/โปรด/คั่นหน้าหายหมด |
+| `npm run db:seed` | โหลดคลังจาก `scripts/data/` — คำเตือน: **ล้างตาราง (TRUNCATE) ก่อน** สถานะ SRS/โปรด/คั่นหน้าหายหมด |
 | `npm run db:merge [lang…]` | ขึ้นคลังจากไฟล์ seed แบบ upsert ไม่ล้างตาราง — แก้เฉพาะเนื้อหา สถานะผู้ใช้อยู่ครบ |
 | `npm run db:levels` | อัปเดตเฉพาะคอลัมน์ `level` ให้ตรงกับไฟล์ seed |
 | `npm run db:backfill-norm` | เติม `word_norm` ของ vocab (รันครั้งเดียวหลัง `db:push` ที่เพิ่มคอลัมน์นี้) |

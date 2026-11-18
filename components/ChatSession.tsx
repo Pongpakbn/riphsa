@@ -5,9 +5,10 @@
 // ไม่เก็บประวัติที่ไหนเลย (ตามที่ออกแบบ) — ออกจากหน้า/รีเฟรช = เริ่มใหม่; เก็บแค่ค่าตั้ง (อ่านอัตโนมัติ/แสดงคำแปล)
 // เรียก AI ผ่าน server action chatReply (lib/gemini.ts) เท่านั้น — budget ฝั่ง client เหมือน lookup
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ComponentType } from "react"
 import Link from "next/link"
-import { AlertCircleIcon, ArrowLeftIcon, HeadphonesIcon, LanguagesIcon, MessageCircleIcon, MicIcon, RotateCcwIcon, SendIcon, SparklesIcon, Volume2Icon, VolumeXIcon } from "@pongpakbn/icons"
+import { AlertCircleIcon, ArrowLeftIcon, BedDoubleIcon, BriefcaseIcon, GlobeIcon, HandIcon, HeadphonesIcon, HeartPulseIcon, LanguagesIcon, MessageCircleIcon, MicIcon, PlaneIcon, RotateCcwIcon, SendIcon, ShoppingBagIcon, SparklesIcon, SunIcon, UtensilsIcon, Volume2Icon, VolumeXIcon } from "@pongpakbn/icons"
+import type { IconProps } from "@pongpakbn/icons"
 import { Spinner, IconButton } from "@pongpakbn/ui"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Radio, RadioGroup, SegmentedControl } from "@pongpakbn/ui"
@@ -42,6 +43,25 @@ import { cn } from "@/lib/utils"
 type UserMsg = { id: number; role: "user"; text: string; correction?: string; correctionNote?: string }
 type AiMsg = { id: number; role: "ai"; text: string; reading: string; thai: string }
 type Msg = UserMsg | AiMsg
+
+// ไอคอนประจำสถานการณ์ — ใช้ icon ของ design system แทน emoji (กฎ workspace: ห้าม emoji)
+const SCENARIO_ICON: Record<ChatScenarioId, ComponentType<IconProps>> = {
+  free: MessageCircleIcon,
+  cafe: SunIcon,
+  restaurant: UtensilsIcon,
+  directions: GlobeIcon,
+  hotel: BedDoubleIcon,
+  shopping: ShoppingBagIcon,
+  airport: PlaneIcon,
+  pharmacy: HeartPulseIcon,
+  interview: BriefcaseIcon,
+  friend: HandIcon,
+}
+
+function ScenarioGlyph({ id }: { id: ChatScenarioId }) {
+  const Icon = SCENARIO_ICON[id]
+  return <Icon size="sm" aria-hidden />
+}
 
 export default function ChatSession({ lang }: { lang: string }) {
   const { t } = useI18n()
@@ -84,7 +104,7 @@ export default function ChatSession({ lang }: { lang: string }) {
     if (token !== speakToken.current) return
     if (!r.ok) {
       if (r.limited) {
-        // ชนโควต้า → ปิดเสียง AI ไปเลยแล้วแจ้งครั้งเดียว (ไม่ใช่ error ซ้ำทุกข้อความ) — เปิดใหม่ได้ที่ปุ่ม ✨
+        // ชนโควต้า → ปิดเสียง AI ไปเลยแล้วแจ้งครั้งเดียว (ไม่ใช่ error ซ้ำทุกข้อความ) — เปิดใหม่ได้ที่ปุ่มเสียง AI
         setAiVoice(false)
         toast(t("chat.aiVoiceLimited"), { tone: "error" })
       } else {
@@ -100,6 +120,7 @@ export default function ChatSession({ lang }: { lang: string }) {
   const [storedLevel, setLevel] = useLocalStorage<ChatLevel>("riphsa:chat-level", "intermediate")
   const level: ChatLevel = isChatLevel(storedLevel) ? storedLevel : "intermediate"
   const scenarioInfo = CHAT_SCENARIOS.find((sc) => sc.id === scenario) ?? CHAT_SCENARIOS[0]
+  const ScenarioIcon = SCENARIO_ICON[scenarioInfo.id]
 
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [draft, setDraft] = useState("")
@@ -305,7 +326,9 @@ export default function ChatSession({ lang }: { lang: string }) {
                 locked && "opacity-40 cursor-not-allowed hover:bg-transparent",
               )}
             >
-              <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-container-sm border border-border-subtle bg-surface-card text-[18px]">{sc.emoji}</span>
+              <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-container-sm border border-border-subtle bg-surface-card">
+                <ScenarioGlyph id={sc.id} />
+              </span>
               <span className="min-w-0 truncate">{t(CHAT_SCENARIO_LABEL_KEY[sc.id])}</span>
             </button>
           )
@@ -315,7 +338,9 @@ export default function ChatSession({ lang }: { lang: string }) {
       <div className="flex min-w-0 flex-1 flex-col">
       {/* หัวบทสนทนา (desktop) — สถานการณ์ + ระดับ + เริ่มใหม่ */}
       <div className="hidden items-center gap-3.5 border-b border-border-subtle bg-surface-card px-7 py-4 lg:flex">
-        <span aria-hidden className="text-[26px]">{scenarioInfo.emoji}</span>
+        <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-container-md bg-background-subtle">
+          <ScenarioIcon size="md" aria-hidden />
+        </span>
         <div className="min-w-0">
           <b className="font-semibold">{t(CHAT_SCENARIO_LABEL_KEY[scenario])}</b>
           <div className="text-caption text-text-secondary">{t(CHAT_LEVEL_LABEL_KEY[level])}</div>
@@ -347,7 +372,12 @@ export default function ChatSession({ lang }: { lang: string }) {
               className="w-full lg:hidden"
             >
               {CHAT_SCENARIOS.map((sc) => (
-                <Radio key={sc.id} value={sc.id} label={`${sc.emoji} ${t(CHAT_SCENARIO_LABEL_KEY[sc.id])}`} />
+                <Radio key={sc.id} value={sc.id} label={
+                    <span className="inline-flex items-center gap-1.5">
+                      <ScenarioGlyph id={sc.id} />
+                      {t(CHAT_SCENARIO_LABEL_KEY[sc.id])}
+                    </span>
+                  } />
               ))}
             </RadioGroup>
 
@@ -372,7 +402,10 @@ export default function ChatSession({ lang }: { lang: string }) {
         ) : (
           // ป้ายบอกสถานการณ์/ระดับของบทนี้ — เปลี่ยนได้ด้วย "เริ่มใหม่"
           <p className="self-center rounded-pill bg-background-subtle px-3 py-1 text-caption text-text-secondary lg:hidden">
-            <span aria-hidden>{scenarioInfo.emoji}</span> {t(CHAT_SCENARIO_LABEL_KEY[scenario])} · {t(CHAT_LEVEL_LABEL_KEY[level])}
+            <span className="inline-flex items-center gap-1.5">
+              <ScenarioIcon size="sm" aria-hidden />
+              {t(CHAT_SCENARIO_LABEL_KEY[scenario])} · {t(CHAT_LEVEL_LABEL_KEY[level])}
+            </span>
           </p>
         )}
 

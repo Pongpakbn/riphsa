@@ -279,7 +279,7 @@ async function generateBatch(body: unknown): Promise<unknown[]> {
     const err = res.error
     if (err.includes('geminiUnavailable')) throw new Error(`หยุด: ${err} (ตรวจ GEMINI_API_KEY)`)
     const wait = err.includes('geminiBusy') ? 20_000 * (attempt + 1) : 10_000
-    console.log(`  ⚠️ ${err} — รอ ${wait / 1000}s แล้วลองใหม่ (ครั้ง ${attempt + 1}/4)`)
+    console.log(`  คำเตือน: ${err} — รอ ${wait / 1000}s แล้วลองใหม่ (ครั้ง ${attempt + 1}/4)`)
     await sleep(wait)
   }
   throw new Error('batch ล้มเหลวติดกัน 4 ครั้ง — หยุดไว้ก่อน (ความคืบหน้าที่ผ่านแล้วถูกเก็บแล้ว)')
@@ -353,7 +353,7 @@ async function mapTagsInFiles(langs: string[], dryRun: boolean): Promise<void> {
     for (const o of (tags ?? []).map((x) => x.trim().toLowerCase()).filter(Boolean)) {
       if (PRESERVED_TAGS.has(o) || CONTROLLED_TAGS.has(o)) continue
       const to = TAG_MAP[o]
-      const key = to ? `${o} → ${to}` : `${o} → ✂ ทิ้ง`
+      const key = to ? `${o} → ${to}` : `${o} → (ทิ้ง)`
       ;(to ? pairCount : dropCount).set(key, ((to ? pairCount : dropCount).get(key) ?? 0) + 1)
     }
     const mapped = mapTags(tags ?? []).tags
@@ -391,7 +391,7 @@ async function mapTagsInFiles(langs: string[], dryRun: boolean): Promise<void> {
   console.log(`\nแปลง (${pairCount.size} แบบ):\n  ${fmt(pairCount) || '(ไม่มี)'}`)
   console.log(`\nทิ้ง — map ไม่ได้ (${dropCount.size} แบบ):\n  ${fmt(dropCount) || '(ไม่มี)'}`)
   if (dropCount.size > 0) {
-    console.log(`\n⚠️ มี tag ที่ map ไม่ได้โดนตัด — ถ้าตัวไหนสำคัญพอ เพิ่มใน scripts/tag-map.ts แล้วรันใหม่`)
+    console.log(`\nคำเตือน: มี tag ที่ map ไม่ได้โดนตัด — ถ้าตัวไหนสำคัญพอ เพิ่มใน scripts/tag-map.ts แล้วรันใหม่`)
   }
 }
 
@@ -470,7 +470,7 @@ async function fillPass(lang: string, kind: FillKind, dryRun: boolean, maxBatche
         apply: (value: string) => {
           const ipa = value.trim()
           if (!/^\/.+\/$/.test(ipa)) return false // รูปไม่ใช่ /.../ = คำตอบเสีย ไม่รับ (รอรันซ้อ)
-          console.log(`  ✚ ${v.word}: → ${ipa}`)
+          console.log(`  + ${v.word}: → ${ipa}`)
           v.reading = ipa
           return true
         },
@@ -485,7 +485,7 @@ async function fillPass(lang: string, kind: FillKind, dryRun: boolean, maxBatche
         apply: (value: string) => {
           const next = cleanReading(value)
           if (!next || next === v.reading) return false
-          console.log(`  ✏️ ${v.word}: ${v.reading} → ${next}`)
+          console.log(`  ~ ${v.word}: ${v.reading} → ${next}`)
           v.reading = next
           return true
         },
@@ -499,7 +499,7 @@ async function fillPass(lang: string, kind: FillKind, dryRun: boolean, maxBatche
         apply: (value: string) => {
           const next = cleanReading(value)
           if (!next || next === s.reading) return false
-          console.log(`  ✏️ ${s.sentence}: ${s.reading} → ${next}`)
+          console.log(`  ~ ${s.sentence}: ${s.reading} → ${next}`)
           s.reading = next
           return true
         },
@@ -514,7 +514,7 @@ async function fillPass(lang: string, kind: FillKind, dryRun: boolean, maxBatche
         apply: (value: string) => {
           const th = value.trim()
           if (!th) return false
-          console.log(`  ✚ ${v.word} · ${v.example} → ${th}`)
+          console.log(`  + ${v.word} · ${v.example} → ${th}`)
           v.exampleThai = th
           return true
         },
@@ -575,7 +575,7 @@ async function fillPass(lang: string, kind: FillKind, dryRun: boolean, maxBatche
       if (!dryRun) await writeLangFile(lang, file, data)
     }
   }
-  if (capped) console.log(`  ⏹ หยุดตาม --max-batches (${maxBatches} calls) — รายการที่เหลือรันซ้อต่อได้`)
+  if (capped) console.log(`  หยุดตาม --max-batches (${maxBatches} calls) — รายการที่เหลือรันซ้อต่อได้`)
   console.log(`${lang} ${kind}: ${changed ? 'แก้/เติม ' + changed : 'ไม่มีการแก้'}${unanswered ? ` · Gemini ไม่ตอบ ${unanswered} รายการ` : ''}${dryRun ? ' (dry-run — ไม่เขียนไฟล์)' : ''}`)
 }
 
