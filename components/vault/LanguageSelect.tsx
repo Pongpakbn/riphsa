@@ -8,6 +8,7 @@ import Flag from "@/components/shared/Flag"
 import { useI18n } from "@/components/shared/I18nProvider"
 import type { TKey } from "@/lib/i18n"
 import { LANG_BY_CODE } from "@/lib/languages"
+import { cn } from "@/lib/utils"
 
 // จัดกลุ่มภาษาตามภูมิภาคสำหรับ dropdown (แบบ SelectScrollable ของ shadcn — กลุ่ม + scroll)
 // ชื่อกลุ่มเก็บเป็น dictionary key — แปลตามภาษา UI ตอน render
@@ -22,12 +23,12 @@ const VISIBLE_LANG_GROUPS = LANG_GROUPS
   .map((g) => ({ ...g, codes: g.codes.filter((c) => LANG_BY_CODE[c]?.enabled) }))
   .filter((g) => g.codes.length > 0)
 
-export default function LanguageSelect({ value, onChange }: { value: string; onChange: (code: string) => void }) {
+export default function LanguageSelect({ value, onChange, className }: { value: string; onChange: (code: string) => void; className?: string }) {
   const { t } = useI18n()
   return (
     <Select
       size="sm"
-      className="w-full"
+      className={cn("w-full", className)}
       value={value}
       onValueChange={onChange}
       placeholder={t('header.langSelectPlaceholder')}
