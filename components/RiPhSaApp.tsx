@@ -18,7 +18,7 @@ import ManageDataDialog from "@/components/settings/ManageDataDialog"
 import CollectionShelves from "@/components/vault/CollectionShelves"
 import { VaultTabs, ViewToggle } from "@/components/vault/VaultTabs"
 import VaultToolbar from "@/components/vault/VaultToolbar"
-import LanguageSwitcher from "@/components/vault/LanguageSwitcher"
+import LanguageSelect from "@/components/vault/LanguageSelect"
 import LibrarySidebar from "@/components/vault/LibrarySidebar"
 import { AppRail, MobileTabBar } from "@/components/layout/AppNav"
 import Pagination from "@/components/vault/Pagination"
@@ -314,7 +314,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
             <img src="/logo.png" alt="" width={34} height={28} className="h-7 w-auto" />
             <h1 className="font-display text-heading-sm font-semibold tracking-tight text-text-primary">riphsa</h1>
           </div>
-          <LanguageSwitcher value={activeCode} onChange={changeLang} className="hidden lg:flex" />
+          <LanguageSelect value={activeCode} onChange={changeLang} className="hidden w-48 shrink-0 lg:flex" />
           {/* search: มือถือ → ขึ้นบรรทัดใหม่เต็มความกว้าง (order-last + basis-full); desktop → inline (lg:flex-1 lg:max-w-md) */}
           <div className="relative order-last basis-full lg:order-0 lg:basis-auto lg:flex-1 lg:max-w-md" title={t('header.searchShortcutTitle')}>
             {/* บอกทางลัด "/" แบบเห็นด้วยตา (desktop) — แสดงเฉพาะตอนยังไม่พิมพ์ กันชนปุ่ม X ล้างค่า (X โผล่เฉพาะมีค่า) */}
@@ -391,8 +391,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
         {/* คอลัมน์กลาง: หัวภาษา + แท็บ + ตัวกรอง + รายการ */}
         <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:px-7 lg:py-5">
 
-        {/* ตัวสลับภาษาบนมือถือ — ชิปเลื่อนแนวนอน (desktop อยู่ในแถบบน) */}
-        <LanguageSwitcher value={activeCode} onChange={changeLang} className="overflow-x-auto lg:hidden" />
+        {/* ตัวเลือกภาษาบนมือถือ — dropdown เต็มความกว้าง (desktop อยู่ในแถบบน) */}
+        <LanguageSelect value={activeCode} onChange={changeLang} className="lg:hidden" />
 
         {/* แถบสถานะ — ออฟไลน์ / กำลังดูฉบับ snapshot (DB ล่มขณะ online) */}
         {!online && <OfflineBanner kind="offline" />}

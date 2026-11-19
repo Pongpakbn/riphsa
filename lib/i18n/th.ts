@@ -57,7 +57,6 @@ export const th: Dict = {
   "side.collections": "คอลเลกชัน",
   "side.quickFilters": "ตัวกรองด่วน",
   "side.all": "ทั้งหมด",
-  "side.langAria": "ภาษา",
   "vault.countsLine": "{s} ประโยค · {v} คำ",
   "vault.showingRange": "แสดง {from}–{to} จาก {total}",
   "filters.statusAll": "ทุกสถานะ",

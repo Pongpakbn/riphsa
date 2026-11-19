@@ -56,7 +56,6 @@ export const en = {
   "side.collections": "Collections",
   "side.quickFilters": "Quick filters",
   "side.all": "All",
-  "side.langAria": "Language",
   "vault.countsLine": "{s} sentences · {v} words",
   "vault.showingRange": "Showing {from}–{to} of {total}",
   "filters.statusAll": "All statuses",
