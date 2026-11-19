@@ -12,8 +12,8 @@
 // ถ้าไม่มี context (ใช้เดี่ยวๆ นอกหน้าหลัก/หน้าทบทวน) → โชว์ overlay ลอยข้างปุ่มตามเดิม
 
 import { createContext, useContext, useEffect } from 'react'
-import { Mic, Check } from 'lucide-react'
-import { Button } from "@/components/ui/button"
+import { CheckIcon, MicIcon } from "@pongpakbn/icons"
+import { IconButton } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 import type { TFunction } from "@/lib/i18n"
 import { useSpeechRecognition } from "@/lib/use-speech-recognition"
@@ -34,9 +34,9 @@ export const SpeakResultContext = createContext<((r: SpeakResult | null) => void
 // แปลงคะแนน → ข้อความ + class สี (ใช้ร่วมระหว่าง overlay และกล่องใน column ขวา)
 // รับ t จากผู้เรียก (ฟังก์ชันเปล่าไม่ใช่ component — ใช้ hook ไม่ได้)
 export function speakScoreMeta(score: number, t: TFunction): { text: string; className: string } {
-  if (score >= 80) return { text: t('speak.scoreGreat'), className: 'bg-green-500/15 text-green-700 dark:text-green-400' }
-  if (score >= 50) return { text: t('speak.scoreClose'), className: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' }
-  return { text: t('speak.scoreRetry'), className: 'bg-red-500/15 text-red-700 dark:text-red-400' }
+  if (score >= 80) return { text: t('speak.scoreGreat'), className: 'bg-feedback-success-background text-feedback-success-foreground' }
+  if (score >= 50) return { text: t('speak.scoreClose'), className: 'bg-feedback-warning-background text-feedback-warning-foreground' }
+  return { text: t('speak.scoreRetry'), className: 'bg-feedback-danger-background text-feedback-danger-foreground' }
 }
 
 // แสดง diff ระดับ unit (คำ หรือ ตัวอักษรกรณีภาษาไร้ช่องว่าง)
@@ -51,9 +51,9 @@ export function SpeakDiff({ diff }: { diff: DiffToken[] }) {
         <span
           key={i}
           className={cn(
-            t.type === 'ok' && 'text-foreground',
-            t.type === 'miss' && 'text-red-600 dark:text-red-400 line-through',
-            t.type === 'extra' && 'text-amber-600 dark:text-amber-400',
+            t.type === 'ok' && 'text-text-primary',
+            t.type === 'miss' && 'text-feedback-danger-foreground line-through',
+            t.type === 'extra' && 'text-feedback-warning-foreground',
           )}
         >
           {t.value}{charMode ? '' : ' '}
@@ -87,17 +87,7 @@ export default function SpeakButton({ target, lang, className, buttonClassName }
   // browser ไม่รองรับ (เช่น Firefox) → โชว์ปุ่มโปร่งแสงแจ้งแทน จะได้ไม่หายไปโดยไม่รู้สาเหตุ
   if (!supported) {
     return (
-      <Button
-        type="button"
-        size="icon"
-        variant="ghost"
-        title={t("speak.unsupportedTitle")}
-        aria-label={t("speak.unsupportedAria")}
-        className={cn("h-8 w-8 rounded-full shrink-0 opacity-40 cursor-not-allowed", buttonClassName, className)}
-        onClick={() => toast(t("speak.unsupportedToast"), { tone: "error" })}
-      >
-        <Mic className="h-4 w-4 text-muted-foreground" />
-      </Button>
+      <IconButton label={t("speak.unsupportedAria")} size="md" variant="ghost" icon={<MicIcon size="sm" className="text-text-secondary" />} type="button" className={cn("h-8 w-8 shrink-0 opacity-40 cursor-not-allowed", buttonClassName, className)} onClick={() => toast(t("speak.unsupportedToast"), { tone: "error" })} />
     )
   }
 
@@ -114,34 +104,31 @@ export default function SpeakButton({ target, lang, className, buttonClassName }
     // root เป็น relative ขนาดพอดีปุ่ม → ผล/ข้อผิดพลาดโผล่เป็น overlay absolute ใต้ปุ่ม (กึ่งกลาง) ไม่ดันเนื้อหาการ์ด (UI ไม่เคลื่อน)
     // ตกลงใต้ปุ่มแทนที่จะยื่นข้าง (left-full) เพราะใน dialog จอแคบของขวาไม่พอ → เคยถูก clip ที่ขอบ
     <div className={cn("relative", className)}>
-      <Button
-        type="button"
-        size="icon"
-        variant={isListening || passed ? 'default' : 'ghost'}
-        title={isListening ? t('speak.listening') : t('speak.startTitle')}
-        aria-label={isListening ? t('speak.listening') : t('speak.speakAria', { text: target })}
+      <IconButton
+        label={isListening ? t('speak.listening') : t('speak.speakAria', { text: target })}
+        size="md"
+        variant={isListening || passed ? 'primary' : 'ghost'}
         className={cn(
-          'h-8 w-8 rounded-full shrink-0',
+          'shrink-0',
           buttonClassName,
           isListening && 'animate-pulse',
           // วงแหวนบางๆ ตลอดเวลา → แยกจากปุ่ม "อ่านเสียง" (ลำโพงเปล่า) ให้เห็นชัดว่าอันนี้คือ "พูดตาม/ไมค์"
-          !isListening && !passed && 'ring-1 ring-border',
+          !isListening && !passed && 'ring-1 ring-border-subtle',
         )}
         onClick={handleClick}
-      >
-        {passed ? <Check className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-      </Button>
+        icon={passed ? <CheckIcon size="sm" /> : <MicIcon size="sm" />}
+      />
 
       {/* overlay ใต้ปุ่ม — โชว์เฉพาะตอนไม่ได้หุ้มด้วย context (fallback)
           ตอนอยู่ในหน้าหลัก/หน้าทบทวน ผลจะถูกส่งขึ้นไปแสดงผ่าน context แทน */}
       {result && !publish && meta && (
-        <div className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 max-w-64 rounded-lg border border-foreground/25 dark:border-white/15 bg-background/95 p-2 text-center shadow-sm backdrop-blur">
-          <span className={cn('inline-block text-xs font-semibold px-2 py-0.5 rounded-md', meta.className)}>
+        <div className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 max-w-64 rounded-container-sm border border-border-subtle bg-background-canvas/95 p-2 text-center shadow-raised backdrop-blur">
+          <span className={cn('inline-block text-caption font-semibold px-2 py-0.5 rounded-control-md', meta.className)}>
             {meta.text} ({result.score}%)
           </span>
           {/* diff ระดับ unit: เขียว=ตรง, แดงขีด=พูดผิด/หาย, อำพัน=พูดเกิน */}
           {result.score < 100 && (
-            <p className="text-xs mt-1 leading-relaxed">
+            <p className="text-caption mt-1 leading-relaxed">
               <SpeakDiff diff={result.diff} />
             </p>
           )}
@@ -149,10 +136,10 @@ export default function SpeakButton({ target, lang, className, buttonClassName }
       )}
 
       {error === 'not-allowed' && (
-        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 max-w-48 text-center text-xs text-red-600 dark:text-red-400">{t('speak.micDenied')}</p>
+        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 max-w-48 text-center text-caption text-feedback-danger-foreground">{t('speak.micDenied')}</p>
       )}
       {error && error !== 'not-allowed' && error !== 'no-speech' && error !== 'aborted' && (
-        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 text-center text-xs text-red-600 dark:text-red-400">{t('speak.micError', { error })}</p>
+        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 text-center text-caption text-feedback-danger-foreground">{t('speak.micError', { error })}</p>
       )}
     </div>
   )

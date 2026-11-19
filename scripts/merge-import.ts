@@ -105,7 +105,7 @@ async function main() {
         category: sql`excluded.category`,
         tags: sql`excluded.tags`,
         level: sql`excluded.level`,
-        // ⚠️ ห้าม set favorite/toReview/createdAt/SRS — แก้เนื้อหาต้องไม่ล้างสถานะผู้ใช้/ตารางทบทวน
+        // คำเตือน: ห้าม set favorite/toReview/createdAt/SRS — แก้เนื้อหาต้องไม่ล้างสถานะผู้ใช้/ตารางทบทวน
       },
     })
   }

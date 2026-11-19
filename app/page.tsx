@@ -4,7 +4,8 @@
 // ใช้ getLangCorpusStrict (ไม่กลืน error) — DB ล่มตอนแรก → ส่ง seedFailed ให้ client โชว์ปุ่มลองใหม่
 // แทน empty state ที่หลอนว่า "ยังไม่มีประโยค" (ดู lib/db/queries.ts)
 
-import { getLangCorpusStrict } from "@/lib/db/queries"
+import { getLangCorpusStrict, getReviewLogStrict } from "@/lib/db/queries"
+import type { ReviewLogEntry } from "@/lib/streak"
 import RiPhSaApp from "@/components/RiPhSaApp"
 import type { LangData } from "@/lib/types"
 
@@ -26,6 +27,12 @@ export default async function Page() {
     seed = { sentences: [], vocab: [] }
     seedFailed = true
   }
-  // ประวัติทบทวน (streak) ย้ายไปอ่านฝั่งหน้า /review แล้ว — หน้าคลังไม่ต้องใช้
-  return <RiPhSaApp seed={seed} defaultLang={DEFAULT_LANG} seedFailed={seedFailed} />
+  // ปูมทบทวน → streak บนแผง "วันนี้" — ล้มได้โดยไม่กระทบคลัง (แค่ไม่โชว์ streak)
+  let reviewLog: ReviewLogEntry[] = []
+  try {
+    reviewLog = await getReviewLogStrict()
+  } catch (err) {
+    console.error('[riphsa] โหลด review_log บนหน้าคลังล้มเหลว:', err)
+  }
+  return <RiPhSaApp seed={seed} defaultLang={DEFAULT_LANG} seedFailed={seedFailed} reviewLog={reviewLog} />
 }

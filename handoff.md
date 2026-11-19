@@ -2,16 +2,33 @@
 
 สถานะตอนวิเคราะห์ (branch `master` @ `72e157b`, ยังไม่ได้แก้โค้ด):
 
-- `npx tsc --noEmit` ✅ ผ่าน
-- `npm test` ✅ 19 ไฟล์ / 255 เทสต์ผ่าน
-- `npm run lint` ⚠️ 0 error, 1 warning (`components/ArticleReader.tsx:192` ขาด dep `fetchArticle`)
+- `npx tsc --noEmit` ผ่าน
+- `npm test` 19 ไฟล์ / 255 เทสต์ผ่าน
+- `npm run lint` 0 error, 1 warning (`components/ArticleReader.tsx:192` ขาด dep `fetchArticle`)
 - ARCHITECTURE_RULES ทั้ง 8 ข้อ: ไม่พบการละเมิด (`fetch(` อยู่แค่ใน `lib/gemini-client.ts` + `public/sw.js`, ไม่มี `any`, action ที่เขียน DB มี `assertAuthed` + `revalidatePath` ครบ — ยกเว้น `ensureTodayArticle` ที่จงใจไม่ revalidate และมีคอมเมนต์อธิบายไว้)
 
 ก่อนลงมือ อ่าน `ARCHITECTURE_RULES.md`, `docs/FEATURE_TEMPLATE.md` และ docs ของ Next ใน `node_modules/next/dist/docs/` (ตาม AGENTS.md)
 
+## ความคืบหน้า
+
+- [x] ข้อ 1–2 (P0) — branch `fix/handoff-p0`
+- [x] ข้อ 3, 4, 5, 12, 13, 14 — branch `fix/handoff-p1` (ต่อจาก p0)
+  - ข้อ 4: `shadcn` ถูก import ใน `app/globals.css` (`shadcn/tailwind.css`) ไม่ใช่แค่ CLI — ใช้ตอน build เท่านั้น อยู่ devDependencies ได้ (เหมือน `tailwindcss`)
+  - ข้อ 5: เหลือ `react-hooks/set-state-in-effect` 1 จุดใน `OnlineLookup.tsx` (คนละกฎ — reset state ตอน query เปลี่ยน ไม่ใช่ stale closure)
+- [x] ข้อ 6 (เตรียมแล้ว — ยังไม่ได้แตะ DB จริง): `drizzle/0000_baseline.sql` + `npm run db:baseline -- --yes` (`scripts/mark-migration-baseline.ts`) + ขั้นตอนใน README หัวข้อ Migration — **ต้องรันกับ production เอง**: `db:push` ให้ขึ้น "No changes" แล้ว `db:baseline`
+- [x] ข้อ 8: logic ย้ายเข้า `lib/` — `lib/review-session.ts` (buildDeck + state machine แบบ pure มีเทสต์), `lib/use-today-article.ts`, `lib/use-hide-on-scroll.ts`, `lib/use-vault-shortcuts.ts`, `components/vault/LanguageSelect.tsx`
+- [x] ข้อ 10: Playwright smoke (`e2e/`, `npm run test:e2e`, job `e2e` ใน CI) — ไม่มี DB จึงคุมแค่ login/CSP/หน้า DB ล่ม; flow ค้นหา/ทบทวนจริงยังต้องมี DB ทดสอบ (Neon branch)
+- [x] ข้อ 11: CSP แบบ nonce ใน `proxy.ts` + `lib/csp.ts` (style ยังเป็น `'unsafe-inline'` โดยตั้งใจ — ดูหัวไฟล์)
+- [-] ไม่ทำโดยตั้งใจ: ข้อ 7 (rate limit in-memory — รับได้สำหรับ single-user), ข้อ 9 (แบ่งหน้าฝั่ง server — ยังไม่ถึง 10k แถว และแลกกับโหมดออฟไลน์)
+- [x] ที่เจอเพิ่มหลังวิเคราะห์ (แก้แล้ว):
+  - ทบทวนก่อนถึงกำหนด (โหมดทั้งหมด/โปรด/คั่นหน้า) ไม่ขยาย interval อีก — `gradeSrs` ใน `lib/srs.ts`
+  - ออกกลางรอบ → คะแนนเข้าคิว (`usePersistUnfinishedSession`) + ปุ่ม "จบตรงนี้"
+  - session ที่คิวไว้ตอนออฟไลน์ส่ง `queuedAt` → server ลงปูม/คำนวณ dueAt ตามวันจริง (`resolveReviewedAt`) และข้ามคะแนนที่เก่ากว่า/ส่งซ้ำ (`isStaleReview`)
+  - `applyReviewGrades` เขียนด้วย `db.batch` (HTTP transaction เดียวของ Neon) — สำเร็จหรือล้มทั้งก้อน
+
 ---
 
-## 🔴 P0 — บั๊กจริง (แก้เร็ว)
+## P0 — บั๊กจริง (แก้เร็ว)
 
 ### 1. ธงภาษาพังตอนออฟไลน์
 - ไฟล์: `public/sw.js` → `const FLAG_PRECACHE = ['/flags/us.svg']`
@@ -26,7 +43,7 @@
 
 ---
 
-## 🟡 P1 — ควรปรับ
+## P1 — ควรปรับ
 
 3. **ใส่ `import 'server-only'`** ใน `lib/gemini-rate-limit.ts` และ `lib/auth-guard.ts` ให้ตรงกฎข้อ 8 (ตอนนี้ยังไม่พังเพราะใช้ `next/headers` อยู่)
 4. **เก็บกวาด `package.json`:**
@@ -40,7 +57,7 @@
 6. **ยังไม่มีไฟล์ migration**: ตอนนี้ใช้แค่ `db:push` ยังไม่มีโฟลเดอร์ `drizzle/` และมีคอลัมน์ที่ต้อง backfill เอง (`word_norm`) ทั้งที่ push ไป master = deploy production ทันที ควรเปลี่ยนไปใช้ `db:generate` + `db:migrate` เพื่อให้ตรวจย้อนหลังได้และ rollback ได้
 7. **Rate limit อยู่ใน memory** (`app/login/actions.ts`, `lib/gemini-rate-limit.ts`): แยกกันคนละ instance บน Vercel ในคอมเมนต์ยอมรับข้อนี้ไว้แล้ว ยังรับได้สำหรับแอปผู้ใช้คนเดียว แต่ถ้าเปิดให้คนอื่นใช้เมื่อไหร่ ควรย้ายไปเก็บที่ Upstash/Redis หรือตารางใน Neon
 
-## 🟡 P2 — Refactor ใหญ่ (แยก PR)
+## P2 — Refactor ใหญ่ (แยก PR)
 
 8. **Component ใหญ่เกินไป:**
    - `components/RiPhSaApp.tsx` 804 บรรทัด / 23 hooks → แยก header, ส่วนเลือกภาษา (`LANG_GROUPS`, `SELECT_ITEMS`) และ handler คีย์ลัด/scroll ออกมา
@@ -48,13 +65,13 @@
    - `components/ArticleReader.tsx` 591 บรรทัด
 9. **การโหลดคลังทั้งภาษาในครั้งเดียว**: `queryLangCorpus` (`lib/db/queries.ts`) ดึงทุกแถวมาที่ client ตอนนี้ไฟล์ seed ภาษาละราว 500KB ยังรับไหว แต่ถ้าถึง 10k+ แถวต่อภาษา ควรค้นและแบ่งหน้าฝั่ง server ข้อควรระวัง: โหมดออฟไลน์ (`use-offline-snapshot`, sw cache ของ "/") พึ่งการที่ฝังคลังไว้ใน RSC
 
-## 🟢 ควรเพิ่ม
+## ควรเพิ่ม
 
 10. **เทสต์ฝั่ง component/E2E**: เทสต์ทั้งหมดอยู่ใน `lib/` ส่วน `components/` ไม่มีเลย อย่างน้อยควรมี Playwright smoke test (ค้นหาแล้วฟังเสียง, ทบทวนแล้วให้คะแนน, เปิด `/article`, login เมื่อตั้ง `APP_PASSWORD`)
 11. **CSP header** ใน `next.config.ts` (จดไว้ว่า "จะทำรอบหน้า") ต้องใช้ nonce/hash กับ inline theme script ใน `app/layout.tsx`
 12. **README**: เพิ่มคำสั่ง `db:merge`, `db:levels`, `db:backfill-norm`, `gen:corpus`, env `GEMINI_API_KEY` และลิงก์ไปที่ `ARCHITECTURE_RULES.md` / `docs/FEATURE_TEMPLATE.md`
 
-## ➖ ควรลด
+## ควรลด
 
 13. **`logo.jpg` (88KB) และ `meaning.jpg` (335KB) ที่ root**: ไม่มีโค้ดไหนใช้งาน (มีแค่คอมเมนต์ใน `RiPhSaApp.tsx:325` ที่อ้างถึง แอปใช้ `public/logo.png`) → ย้ายไป `docs/assets/` หรือลบ
 14. **ค่าคงที่ rate limit ซ้ำ**: `lib/ai-budget.ts` (client) กับ `lib/gemini-rate-limit.ts` (server) ประกาศ `WINDOW_MS`, `MAX_PER_WINDOW`, `MAX_PER_DAY` ซ้ำกัน ควรย้ายไปไว้ในไฟล์ค่าคงที่ที่ใช้ร่วมกันไฟล์เดียว

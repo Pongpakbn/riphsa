@@ -103,6 +103,20 @@ export const REVIEW_GRADES_MAX = 500
 // กรองแถวคะแนนจาก client: แถวที่ผิดรูป "ตัดทิ้ง" ไม่ throw ทั้งชุด —
 // เป็น batch ต่อ session ผู้เรียนไม่ควรเสียคะแนนทั้งหมดเพราะแถวเดียวพัง
 // (kind, id) ซ้ำ → เอาอันล่าสุด (ผู้เรียนย้อนการ์ดกลับมาให้คะแนนใหม่ = ความตั้งใจล่าสุดชนะ)
+// เวลาที่ผู้เรียนทบทวนจริง (client ส่งมากับ session ที่คิวไว้ตอนออฟไลน์) → Date ที่เชื่อได้
+// ไม่ส่ง/พัง/อนาคตเกิน 5 นาที/เก่าเกิน 30 วัน → ใช้ now (ค่าจาก client ไม่น่าเชื่อถือ — แค่ใช้จัดวันให้ถูก)
+// อนาคตเล็กน้อย (นาฬิกาเครื่องเร็ว) → ตัดเหลือ now
+export const REVIEWED_AT_MAX_AGE_MS = 30 * 86_400_000
+const REVIEWED_AT_FUTURE_SKEW_MS = 5 * 60_000
+export function resolveReviewedAt(raw: unknown, now: Date): Date {
+  if (typeof raw !== 'string' || !raw) return now
+  const t = new Date(raw).getTime()
+  if (Number.isNaN(t)) return now
+  const n = now.getTime()
+  if (t > n + REVIEWED_AT_FUTURE_SKEW_MS || t < n - REVIEWED_AT_MAX_AGE_MS) return now
+  return t > n ? now : new Date(t)
+}
+
 export function cleanReviewGrades(input: unknown): ReviewGradeInput[] {
   if (!Array.isArray(input)) return []
   const dedup = new Map<string, ReviewGradeInput>()

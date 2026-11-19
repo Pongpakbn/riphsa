@@ -6,8 +6,8 @@
 //  ใช้ getServerSnapshot='light' ตอน hydrate เพื่อไม่ให้ mismatch กับ HTML ฝั่งเซิร์ฟเวอร์)
 
 import { useSyncExternalStore } from "react"
-import { Moon, Sun } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { MoonIcon, SunIcon } from "@pongpakbn/icons"
+import { IconButton } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 
 const STORAGE_KEY = "riphsa:theme"
@@ -30,13 +30,12 @@ function subscribe(onChange: () => void) {
   }
 }
 
-export default function ThemeToggle() {
+// ธีมปัจจุบัน + ตัวตั้งค่า — ใช้ร่วมกับแผงตั้งค่า (SettingsSheet)
+export function useTheme(): [Theme, (next: Theme) => void] {
   const theme = useSyncExternalStore(subscribe, getTheme, getServerTheme)
-  const { t } = useI18n()
-
-  const toggle = () => {
-    const next: Theme = theme === "dark" ? "light" : "dark"
+  const setTheme = (next: Theme) => {
     document.documentElement.classList.toggle("dark", next === "dark")
+    document.documentElement.setAttribute("data-theme", next === "dark" ? "dark" : "light")
     try {
       window.localStorage.setItem(STORAGE_KEY, next)
     } catch {
@@ -45,16 +44,21 @@ export default function ThemeToggle() {
     // แจ้ง useSyncExternalStore ให้ re-render (storage event ไม่เกิดในแท็บเดียวกัน)
     window.dispatchEvent(new Event(EVENT))
   }
+  return [theme, setTheme]
+}
+
+export default function ThemeToggle() {
+  const [theme, setTheme] = useTheme()
+  const { t } = useI18n()
+  const toggle = () => setTheme(theme === "dark" ? "light" : "dark")
 
   return (
-    <Button
+    <IconButton
+      label={t("themeToggle.aria")}
+      size="md"
       variant="ghost"
-      size="icon"
-      className="h-9 w-9 rounded-full text-zinc-300 hover:bg-white/10 hover:text-white"
-      aria-label={t("themeToggle.aria")}
+      icon={theme === "dark" ? <SunIcon size="sm" /> : <MoonIcon size="sm" />}
       onClick={toggle}
-    >
-      {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-    </Button>
+    />
   )
 }

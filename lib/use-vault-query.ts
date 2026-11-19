@@ -15,10 +15,16 @@ import {
 import { LEVELS } from '@/lib/level'
 import { useLocalStorage } from '@/lib/use-local-storage'
 import type { CollectionId } from '@/lib/collections'
+import { LEECH_FILTER, isLeech, memoryStatus } from '@/lib/today'
 import type { LangData, Level, Sentence, Vocab } from '@/lib/types'
 
 export type ActiveList = 'sentences' | 'vocab'
 export type ViewMode = 'list' | 'shelves'
+// ตัวกรองสถานะความจำ (ชิปบนรายการ) — hard = คำยาก (isLeech); ที่เหลือมาจาก memoryStatus
+export type StatusFilter = 'all' | 'new' | 'learning' | 'known' | 'hard'
+const STATUS_FILTERS: readonly StatusFilter[] = ['all', 'new', 'learning', 'known', 'hard']
+const matchesStatus = (item: { srs?: import('@/lib/types').SrsState }, status: StatusFilter) =>
+  status === 'all' || (status === 'hard' ? isLeech(item) : memoryStatus(item) === status)
 
 // state การ "ดู" คลัง (ตัวกรอง/เรียง/มุมมอง) — persist เป็นก้อนเดียวใน localStorage
 // ให้กลับจากหน้าอื่น (/review, /article) หรือเปิดใหม่แล้วได้สภาพเดิม ไม่ reset เป็น default
@@ -31,7 +37,9 @@ type VaultView = {
   onlyToReview: boolean
   activeTag: string | null
   levelFilter: Level | null
+  situation: string | null // หมวดสถานการณ์ (category ของประโยค) จากแถบซ้าย — null = ทั้งหมด
   viewMode: ViewMode
+  status: StatusFilter
 }
 const DEFAULT_VIEW: VaultView = {
   activeList: 'sentences',
@@ -40,7 +48,9 @@ const DEFAULT_VIEW: VaultView = {
   onlyToReview: false,
   activeTag: null,
   levelFilter: null,
+  situation: null,
   viewMode: 'list',
+  status: 'all',
 }
 
 // ค่าจาก localStorage อาจเก่า (schema เปลี่ยน) หรือถูกแก้มือ → ดึงกลับเข้าเซตที่รองรับจริงทุก field
@@ -53,7 +63,9 @@ function normalizeView(v: unknown): VaultView {
     onlyToReview: o.onlyToReview === true,
     activeTag: typeof o.activeTag === 'string' ? o.activeTag : null,
     levelFilter: o.levelFilter !== null && o.levelFilter !== undefined && (LEVELS as readonly number[]).includes(o.levelFilter) ? o.levelFilter : null,
+    situation: typeof o.situation === 'string' && o.situation ? o.situation : null,
     viewMode: o.viewMode === 'shelves' ? 'shelves' : 'list',
+    status: o.status !== undefined && STATUS_FILTERS.includes(o.status) ? o.status : 'all',
   }
 }
 
@@ -66,7 +78,7 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
 }) {
   // state ตัวกรอง/เรียง/มุมมอง — ก้อนเดียว persist (normalize ทุกครั้งก่อนใช้/ก่อนเขียน)
   const [storedView, setStoredView] = useLocalStorage<VaultView>(VIEW_KEY, DEFAULT_VIEW)
-  const { activeList, sortMode, onlyFavorite, onlyToReview, activeTag, levelFilter, viewMode } = normalizeView(storedView)
+  const { activeList, sortMode, onlyFavorite, onlyToReview, activeTag, levelFilter, situation, viewMode, status } = normalizeView(storedView)
   // setter ทั้งหมดเป็น patch ของก้อน (รับค่าใหม่ตรงๆ ตาม API เดิม) — เขียน localStorage ครั้งเดียวต่อการเปลี่ยน
   // ต้อง patch แบบ functional เท่านั้น: handler เดียวมักเรียกหลาย setter ติดกัน (เช่น onPickList = setViewMode
   // + setActiveList, drillIntoCollection = reset 4 ตัว + set) — ถ้าหยิบ base จาก storedView ตอน render รอบเขียน
@@ -79,12 +91,21 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
   const setActiveTag = (tag: string | null) => patchView({ activeTag: tag })
   const setLevelFilter = (l: Level | null) => patchView({ levelFilter: l })
   const setViewMode = (m: ViewMode) => patchView({ viewMode: m })
+  const setStatus = (v: StatusFilter) => patchView({ status: v })
+  // เลือกหมวดสถานการณ์ = ดูรายการประโยคของหมวดนั้นทันที (สถานการณ์มีแต่ในประโยค)
+  // "คำยาก" (LEECH_FILTER) มีทั้งประโยคและคำศัพท์ → คงคลังที่ดูอยู่ ไม่บังคับไปแท็บประโยค
+  const pickSituation = (id: string | null) =>
+    patchView(
+      id === LEECH_FILTER ? { situation: id, viewMode: 'list' }
+        : id ? { situation: id, activeList: 'sentences', viewMode: 'list' }
+          : { situation: null },
+    )
 
   // หน้าปัจจุบัน (pagination) — reset กลับหน้า 1 ทุกครั้งที่ตัวกรอง/ภาษา/คลัง/คำค้นเปลี่ยน
   // ปรับตอน render (เทียบ filterKey กับรอบก่อนหน้า) แทน effect — หลีก setState-in-effect/cascading render
   // (filterKey ใช้คำค้น raw ไม่ใช่ค่า debounce — พิมพ์ปุ๊บรีเซ็ตทันที ไม่รอหน่วง)
   const [page, setPage] = useState(1)
-  const filterKey = `${searchQuery}|${activeCode}|${activeList}|${sortMode}|${onlyFavorite}|${onlyToReview}|${activeTag ?? ''}|${levelFilter ?? ''}`
+  const filterKey = `${searchQuery}|${activeCode}|${activeList}|${sortMode}|${onlyFavorite}|${onlyToReview}|${activeTag ?? ''}|${levelFilter ?? ''}|${situation ?? ''}|${status}`
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey)
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey)
@@ -110,7 +131,7 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
     toReview: (s) => s.toReview ?? false,
     tags: (s) => s.tags ?? [],
     level: (s) => s.level,
-  }, filters, sortMode, SENTENCE_SORT_KEYS), [corpus, index, filters, sortMode])
+  }, filters, sortMode, SENTENCE_SORT_KEYS).filter((s) => !situation || (situation === LEECH_FILTER ? isLeech(s) : s.category === situation)).filter((s) => matchesStatus(s, status)), [corpus, index, filters, sortMode, situation, status])
 
   const filteredVocab = useMemo(() => filterVaultList<Vocab>(corpus.vocab, {
     id: (v) => v.id,
@@ -119,7 +140,7 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
     toReview: (v) => v.toReview ?? false,
     tags: (v) => v.tags ?? [],
     level: (v) => v.level,
-  }, filters, sortMode, VOCAB_SORT_KEYS), [corpus, index, filters, sortMode])
+  }, filters, sortMode, VOCAB_SORT_KEYS).filter((v) => situation !== LEECH_FILTER || isLeech(v)).filter((v) => matchesStatus(v, status)), [corpus, index, filters, sortMode, situation, status])
 
   // "เหมือนว่าจะหมายถึง..." — ทำงานเฉพาะตอน no-match ทั้งสองคลัง (เห็นผลใน VaultListState)
   // hasMatch ดูจากผลค้น "เฉพาะ q" ไม่ใช่ list ที่กรองแล้ว — ไม่งั้นเปิดกรองโปรดแล้วคำที่มีจริงโดนเสนอ typo ผิด ๆ
@@ -154,6 +175,7 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
 
   // เจาะเข้า list view ตามคอลเลกชัน — reset ตัวกรองแล้วตั้งค่าให้ตรงชั้นนั้น
   const drillIntoCollection = (id: CollectionId) => {
+    patchView({ situation: null, status: 'all' })
     setActiveTag(null)
     setOnlyFavorite(false)
     setOnlyToReview(false)
@@ -183,6 +205,7 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
 
   // ล้างเฉพาะตัวกรองของ list view (แท็ก/โปรด/คั่นหน้า/ระดับ) — คำค้นเป็น state ของ header จึงเคลียร์ที่ต้นทาง
   const resetFilters = () => {
+    patchView({ situation: null, status: 'all' })
     setActiveTag(null)
     setOnlyFavorite(false)
     setOnlyToReview(false)
@@ -197,9 +220,12 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
     onlyToReview, setOnlyToReview,
     activeTag, setActiveTag,
     levelFilter, changeLevel,
+    situation, pickSituation,
     hasLevels,
     viewMode, setViewMode,
+    status, setStatus,
     page, setPage,
+    pageSize,
     // derived
     filteredSentences,
     filteredVocab,

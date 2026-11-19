@@ -5,13 +5,15 @@
 // ทำงานฝั่ง browser (อ่าน/เขียน localStorage) — เรียกก่อนการเรียก Gemini ทุกครั้ง
 // ข้อความจาก dictionary (errors.*) — รับ t จากผู้เรียก (lib ห้าม import จาก components/)
 
+import {
+  AI_DAY_MS as DAY_MS,
+  AI_MAX_PER_DAY as MAX_PER_DAY,
+  AI_MAX_PER_WINDOW as MAX_PER_WINDOW,
+  AI_WINDOW_MS as WINDOW_MS,
+} from '@/lib/ai-budget-limits'
 import type { TFunction } from '@/lib/i18n'
 
 const KEY = 'riphsa:ai-calls'
-const WINDOW_MS = 60_000 // หน้าต่าง 1 นาที
-const MAX_PER_WINDOW = 20 // สูงสุด 20 ครั้ง/นาที (กันกดรัว)
-const DAY_MS = 86_400_000
-const MAX_PER_DAY = 300 // สูงสุด 300 ครั้ง/วัน (กันลูป)
 
 type Outcome = { ok: true } | { ok: false; message: string }
 
@@ -49,6 +51,12 @@ export function checkAiBudget(t: TFunction): Outcome {
     return { ok: false, message: t('errors.rateDay') }
   }
   return { ok: true }
+}
+
+// จำนวนครั้งที่เรียก Gemini ใน 24 ชม.ล่าสุด (นับจากเครื่องนี้) + เพดานต่อวัน — ไว้โชว์ในแผงตั้งค่า
+export function aiUsageToday(): { used: number; max: number } {
+  const now = Date.now()
+  return { used: readTimes().filter((ts) => now - ts < DAY_MS).length, max: MAX_PER_DAY }
 }
 
 // บันทึกว่าเรียก Gemini ไป 1 ครั้ง — เรียกหลังผ่าน checkAiBudget แล้ว (ก่อน/หลัง fetch ก็ได้)

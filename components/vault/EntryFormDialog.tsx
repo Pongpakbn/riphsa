@@ -9,10 +9,11 @@
 // บันทึก: Dialog ประกอบ item สมบูรณ์ส่งกลับผ่าน onSave* → parent ส่งต่อให้ Server Action
 
 import { useRef, useState } from "react"
-import { Volume2 } from "lucide-react"
+import { SparklesIcon, Volume2Icon } from "@pongpakbn/icons"
 import { visibleTags } from "@/lib/collections"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
+import { IconButton } from "@pongpakbn/ui"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -200,49 +201,50 @@ export default function EntryFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-106.25 rounded-2xl max-w-[92vw]">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           {/* หัวเหลือแค่ ธง + ชื่อภาษา/ประเทศ — บริบทว่าเป็นฟอร์มบันทึก ไทแบบ + ปุ่มใต้สุดบอกอยู่แล้ว */}
-          <DialogTitle className="text-lg font-bold pr-12">
+          <DialogTitle className="text-heading-sm font-bold pr-12">
             {activeLang && <Flag cc={activeLang.cc} className="mr-1.5" />} {activeLang?.label}
           </DialogTitle>
         </DialogHeader>
-        <Tabs value={formTab} onValueChange={(v) => setFormTab(v as "add-sentence" | "add-vocab")} className="w-full mt-2">
-          <TabsList className="grid w-full grid-cols-2 bg-muted p-1 rounded-full h-9">
-            <TabsTrigger value="add-sentence" className="text-xs rounded-full" disabled={intent?.kind === "edit-vocab"}>{t("entryForm.tabSentence")}</TabsTrigger>
-            <TabsTrigger value="add-vocab" className="text-xs rounded-full" disabled={intent?.kind === "edit-sentence"}>{t("entryForm.tabVocab")}</TabsTrigger>
+        <Tabs variant="pill" value={formTab} onValueChange={(v) => setFormTab(v as "add-sentence" | "add-vocab")} className="w-full mt-2">
+          <TabsList className="grid w-full grid-cols-2 overflow-x-visible">
+            <TabsTrigger value="add-sentence" className="justify-center" disabled={intent?.kind === "edit-vocab"}>{t("entryForm.tabSentence")}</TabsTrigger>
+            <TabsTrigger value="add-vocab" className="justify-center" disabled={intent?.kind === "edit-sentence"}>{t("entryForm.tabVocab")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="add-sentence" className="flex flex-col gap-3.5 pt-3">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-sentence-input" className="text-xs font-semibold text-muted-foreground">{t("entryForm.sentenceLabel")}</label>
-              <VoiceInput id="add-sentence-input" placeholder={t("entryForm.sentencePlaceholder")} className="text-sm" lang={activeLang?.tts ?? "en-US"} value={sentenceForm.sentence} onChange={(v) => setSentenceForm({ ...sentenceForm, sentence: v })} />
+              <label htmlFor="add-sentence-input" className="text-caption font-semibold text-text-secondary">{t("entryForm.sentenceLabel")}</label>
+              <VoiceInput id="add-sentence-input" placeholder={t("entryForm.sentencePlaceholder")} className="text-body-sm" lang={activeLang?.tts ?? "en-US"} value={sentenceForm.sentence} onChange={(v) => setSentenceForm({ ...sentenceForm, sentence: v })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-sentence-reading" className="text-xs font-semibold text-muted-foreground">{t("entryForm.readingLabel")} <span className="font-normal text-muted-foreground">{t("entryForm.readingHint")}</span></label>
-              <Input id="add-sentence-reading" placeholder={t("entryForm.readingPlaceholderSentence")} className="text-sm" value={sentenceForm.reading} onChange={(e) => setSentenceForm({ ...sentenceForm, reading: e.target.value })} />
+              <label htmlFor="add-sentence-reading" className="text-caption font-semibold text-text-secondary">{t("entryForm.readingLabel")} <span className="font-normal text-text-secondary">{t("entryForm.readingHint")}</span></label>
+              <Input id="add-sentence-reading" placeholder={t("entryForm.readingPlaceholderSentence")} className="text-body-sm" value={sentenceForm.reading} onChange={(e) => setSentenceForm({ ...sentenceForm, reading: e.target.value })} />
               {canAutoRead(activeCode) && (
                 <div className="flex flex-col gap-0.5">
-                  <Button type="button" variant="link" disabled={!sentenceForm.sentence.trim() || readingBusy !== null} onClick={() => handleAutoReading("sentence")} className="self-start h-auto p-0 text-[11px] disabled:opacity-40">
+                  <Button type="button" variant="link" disabled={!sentenceForm.sentence.trim() || readingBusy !== null} onClick={() => handleAutoReading("sentence")} className="self-start h-auto gap-1 p-0 text-caption disabled:opacity-40">
+                    {readingBusy !== "sentence" && <SparklesIcon size="sm" aria-hidden />}
                     {readingBusy === "sentence" ? t("entryForm.generateReadingBusy") : t("entryForm.generateReadingSentence")}
                   </Button>
                   {readingErrMsg?.which === "sentence" && (
-                    <span className="text-[11px] text-destructive">{t(readingErrMsg.key)}</span>
+                    <span className="text-caption text-feedback-danger-foreground">{t(readingErrMsg.key)}</span>
                   )}
                 </div>
               )}
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-thai" className="text-xs font-semibold text-muted-foreground">{t("entryForm.thaiLabelSentence")} <span className="font-normal">{t("entryForm.required")}</span></label>
-              <Input id="add-thai" placeholder={t("entryForm.thaiPlaceholderSentence")} className="text-sm" value={sentenceForm.thai} onChange={(e) => setSentenceForm({ ...sentenceForm, thai: e.target.value })} />
+              <label htmlFor="add-thai" className="text-caption font-semibold text-text-secondary">{t("entryForm.thaiLabelSentence")} <span className="font-normal">{t("entryForm.required")}</span></label>
+              <Input id="add-thai" placeholder={t("entryForm.thaiPlaceholderSentence")} className="text-body-sm" value={sentenceForm.thai} onChange={(e) => setSentenceForm({ ...sentenceForm, thai: e.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-note" className="text-xs font-semibold text-muted-foreground">{t("entryForm.noteLabel")}</label>
-              <Textarea id="add-note" placeholder={t("entryForm.notePlaceholder")} className="resize-none min-h-15 text-sm" value={sentenceForm.note} onChange={(e) => setSentenceForm({ ...sentenceForm, note: e.target.value })} />
+              <label htmlFor="add-note" className="text-caption font-semibold text-text-secondary">{t("entryForm.noteLabel")}</label>
+              <Textarea id="add-note" placeholder={t("entryForm.notePlaceholder")} className="resize-none min-h-15 text-body-sm" value={sentenceForm.note} onChange={(e) => setSentenceForm({ ...sentenceForm, note: e.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-sentence-tags" className="text-xs font-semibold text-muted-foreground">{t("entryForm.tagsLabel")}</label>
-              <Input id="add-sentence-tags" placeholder={t("entryForm.tagsPlaceholderSentence")} className="text-sm" value={sentenceForm.tags} onChange={(e) => setSentenceForm({ ...sentenceForm, tags: e.target.value })} />
+              <label htmlFor="add-sentence-tags" className="text-caption font-semibold text-text-secondary">{t("entryForm.tagsLabel")}</label>
+              <Input id="add-sentence-tags" placeholder={t("entryForm.tagsPlaceholderSentence")} className="text-body-sm" value={sentenceForm.tags} onChange={(e) => setSentenceForm({ ...sentenceForm, tags: e.target.value })} />
             </div>
             <Button className="w-full mt-2" onClick={saveSentence} disabled={pending || autoBusy || !sentenceForm.sentence.trim() || !sentenceForm.thai.trim()}>
               {sentenceForm.id ? t("entryForm.submitEdit") : t("entryForm.submitAddSentence")}
@@ -252,53 +254,43 @@ export default function EntryFormDialog({
           <TabsContent value="add-vocab" className="flex flex-col gap-3.5 pt-3">
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2 flex flex-col gap-1.5">
-                <label htmlFor="add-word" className="text-xs font-semibold text-muted-foreground">{t("entryForm.wordLabel")}</label>
-                <VoiceInput id="add-word" placeholder={t("entryForm.wordPlaceholder")} className="text-sm" lang={activeLang?.tts ?? "en-US"} value={vocabForm.word} onChange={(v) => setVocabForm({ ...vocabForm, word: v })} />
+                <label htmlFor="add-word" className="text-caption font-semibold text-text-secondary">{t("entryForm.wordLabel")}</label>
+                <VoiceInput id="add-word" placeholder={t("entryForm.wordPlaceholder")} className="text-body-sm" lang={activeLang?.tts ?? "en-US"} value={vocabForm.word} onChange={(v) => setVocabForm({ ...vocabForm, word: v })} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="add-pos" className="text-xs font-semibold text-muted-foreground">{t("entryForm.posLabel")}</label>
-                <Input id="add-pos" placeholder={t("entryForm.posPlaceholder")} className="text-sm" value={vocabForm.pos} onChange={(e) => setVocabForm({ ...vocabForm, pos: e.target.value })} />
+                <label htmlFor="add-pos" className="text-caption font-semibold text-text-secondary">{t("entryForm.posLabel")}</label>
+                <Input id="add-pos" placeholder={t("entryForm.posPlaceholder")} className="text-body-sm" value={vocabForm.pos} onChange={(e) => setVocabForm({ ...vocabForm, pos: e.target.value })} />
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-vocab-reading" className="text-xs font-semibold text-muted-foreground">{t("entryForm.readingLabel")} <span className="font-normal text-muted-foreground">{t("entryForm.readingHint")}</span></label>
-              <Input id="add-vocab-reading" placeholder={t("entryForm.readingPlaceholderVocab")} className="text-sm" value={vocabForm.reading} onChange={(e) => setVocabForm({ ...vocabForm, reading: e.target.value })} />
+              <label htmlFor="add-vocab-reading" className="text-caption font-semibold text-text-secondary">{t("entryForm.readingLabel")} <span className="font-normal text-text-secondary">{t("entryForm.readingHint")}</span></label>
+              <Input id="add-vocab-reading" placeholder={t("entryForm.readingPlaceholderVocab")} className="text-body-sm" value={vocabForm.reading} onChange={(e) => setVocabForm({ ...vocabForm, reading: e.target.value })} />
               {canAutoRead(activeCode) && (
                 <div className="flex flex-col gap-0.5">
-                  <Button type="button" variant="link" disabled={!vocabForm.word.trim() || readingBusy !== null} onClick={() => handleAutoReading("vocab")} className="self-start h-auto p-0 text-[11px] disabled:opacity-40">
+                  <Button type="button" variant="link" disabled={!vocabForm.word.trim() || readingBusy !== null} onClick={() => handleAutoReading("vocab")} className="self-start h-auto gap-1 p-0 text-caption disabled:opacity-40">
+                    {readingBusy !== "vocab" && <SparklesIcon size="sm" aria-hidden />}
                     {readingBusy === "vocab" ? t("entryForm.generateReadingBusy") : t("entryForm.generateReadingVocab")}
                   </Button>
                   {readingErrMsg?.which === "vocab" && (
-                    <span className="text-[11px] text-destructive">{t(readingErrMsg.key)}</span>
+                    <span className="text-caption text-feedback-danger-foreground">{t(readingErrMsg.key)}</span>
                   )}
                 </div>
               )}
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-meaning" className="text-xs font-semibold text-muted-foreground">{t("entryForm.thaiLabelVocab")} <span className="font-normal">{t("entryForm.required")}</span></label>
-              <Input id="add-meaning" placeholder={t("entryForm.meaningPlaceholder")} className="text-sm" value={vocabForm.thai} onChange={(e) => setVocabForm({ ...vocabForm, thai: e.target.value })} />
+              <label htmlFor="add-meaning" className="text-caption font-semibold text-text-secondary">{t("entryForm.thaiLabelVocab")} <span className="font-normal">{t("entryForm.required")}</span></label>
+              <Input id="add-meaning" placeholder={t("entryForm.meaningPlaceholder")} className="text-body-sm" value={vocabForm.thai} onChange={(e) => setVocabForm({ ...vocabForm, thai: e.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor="add-example" className="text-xs font-semibold text-muted-foreground">{t("entryForm.exampleLabel")}</label>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="h-6 w-6 shrink-0"
-                  disabled={!vocabForm.example.trim()}
-                  onClick={() => onSpeak(vocabForm.example)}
-                  title={t("entryForm.speakExampleTitle")}
-                  aria-label={t("entryForm.speakExampleAria")}
-                >
-                  <Volume2 className="h-3.5 w-3.5 text-muted-foreground" />
-                </Button>
+                <label htmlFor="add-example" className="text-caption font-semibold text-text-secondary">{t("entryForm.exampleLabel")}</label>
+                <IconButton label={t("entryForm.speakExampleAria")} size="sm" variant="ghost" icon={<Volume2Icon size="sm" className="text-text-secondary" />} type="button" disabled={!vocabForm.example.trim()} onClick={() => onSpeak(vocabForm.example)} />
               </div>
-              <VoiceInput multiline id="add-example" placeholder={t("entryForm.examplePlaceholder")} className="resize-none min-h-15 text-sm" lang={activeLang?.tts ?? "en-US"} value={vocabForm.example} onChange={(v) => setVocabForm({ ...vocabForm, example: v })} />
+              <VoiceInput multiline id="add-example" placeholder={t("entryForm.examplePlaceholder")} className="resize-none min-h-15 text-body-sm" lang={activeLang?.tts ?? "en-US"} value={vocabForm.example} onChange={(v) => setVocabForm({ ...vocabForm, example: v })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="add-vocab-tags" className="text-xs font-semibold text-muted-foreground">{t("entryForm.tagsLabel")}</label>
-              <Input id="add-vocab-tags" placeholder={t("entryForm.tagsPlaceholderVocab")} className="text-sm" value={vocabForm.tags} onChange={(e) => setVocabForm({ ...vocabForm, tags: e.target.value })} />
+              <label htmlFor="add-vocab-tags" className="text-caption font-semibold text-text-secondary">{t("entryForm.tagsLabel")}</label>
+              <Input id="add-vocab-tags" placeholder={t("entryForm.tagsPlaceholderVocab")} className="text-body-sm" value={vocabForm.tags} onChange={(e) => setVocabForm({ ...vocabForm, tags: e.target.value })} />
             </div>
             <Button className="w-full mt-2" onClick={saveVocab} disabled={pending || autoBusy || !vocabForm.word.trim() || !vocabForm.thai.trim()}>
               {vocabForm.id ? t("entryForm.submitEdit") : t("entryForm.submitAddVocab")}

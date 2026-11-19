@@ -33,23 +33,23 @@ export default function ConfirmDialog({
   const { t } = useI18n()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm rounded-2xl">
+      <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle className="text-base font-bold">{title}</DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">{description}</DialogDescription>
+          <DialogTitle className="text-body-md font-bold">{title}</DialogTitle>
+          <DialogDescription className="text-body-sm text-text-secondary">{description}</DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">
-          <Button variant="ghost" onClick={() => onOpenChange(false)} className="rounded-lg">
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {cancelLabel ?? t("common.cancel")}
           </Button>
           <Button
-            variant={destructive ? "destructive" : "default"}
+            variant={destructive ? "danger" : "primary"}
             onClick={() => {
               onConfirm()
               onOpenChange(false)
             }}
-            className="rounded-lg"
-          >
+
+>
             {confirmLabel ?? t("common.confirm")}
           </Button>
         </DialogFooter>

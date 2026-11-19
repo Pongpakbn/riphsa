@@ -7,9 +7,11 @@
 // Cache: แปลคำเดิมซ้ำ → ดึงจาก localStorage ทันที (ไม่เรียก Gemini) + ประหยัด quota
 // reqId ref ทิ้ง response เก่าที่มาช้ากว่า (พิมพ์ต่อแล้วคำเดิมตอบมาทีหลัง)
 
-import { useEffect, useRef, useState } from "react"
-import { Volume2, Languages, Plus, AlertCircle, Loader2, Check, Clock, ChevronDown } from "lucide-react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
+import { AlertCircleIcon, CheckIcon, ChevronDownIcon, ClockIcon, LanguagesIcon, PlusIcon, Volume2Icon } from "@pongpakbn/icons"
+import { Spinner } from "@pongpakbn/ui"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
 import { lookupOnline, type LookupResult } from "@/lib/gemini"
 import { uid, nowISO } from "@/lib/data"
@@ -134,14 +136,17 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
   }
 
   // autoFetch → แปลทันทีที่ query/mode เปลี่ยน โดย result เก่ายังแสดงระหว่างโหลด (ไม่ reset)
+  // useEffectEvent: handleLookup อ่าน langCode/cache ล่าสุดเสมอ แต่ไม่ใช่ตัวกระตุ้นให้แปลใหม่ (เฉพาะ query/mode)
+  const runLookup = useEffectEvent(() => {
+    void handleLookup()
+  })
   useEffect(() => {
     if (!autoFetch || !query) return
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSavedIds(new Set()) // คำใหม่ = ปุ่มบันทึกกลับมาเป็น "ยังไม่บันทึก"
     setExamplesOpen(false) // ยุบส่วนขยายของคำเก่า กัน state หลุดมาคำใหม่ (เดิม reset ด้วย remount)
     setOthersOpen(false)
-    handleLookup()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    runLookup()
   }, [autoFetch, query, mode])
 
   // เติม reading ถ้า Gemini ไม่ให้ (zh/ja/ko) — best-effort
@@ -206,30 +211,30 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
   const saveBtn = (id: string, onClick: () => void, label: string) => (
     <Button
       type="button"
-      variant={saved(id) ? "secondary" : "outline"}
+      variant={saved(id) ? "secondary" : "secondary"}
       size="sm"
-      className="rounded-md gap-1 h-7 text-xs"
+      className="gap-1 h-7 text-caption"
       onClick={onClick}
       disabled={saved(id)}
-    >
-      {saved(id) ? <><Check className="h-3 w-3" /> {t("common.saved")}</> : <><Plus className="h-3 w-3" /> {label}</>}
+>
+      {saved(id) ? <><CheckIcon size="sm"  /> {t("common.saved")}</> : <><PlusIcon size="sm"  /> {label}</>}
     </Button>
   )
 
   const ttsBtn = (text: string) => (
     <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0" onClick={() => onSpeak(text)} aria-label={t("common.listen")}>
-      <Volume2 className="h-3.5 w-3.5" />
+      <Volume2Icon size="sm"  />
     </Button>
   )
 
   // การ์ดประโยคตัวอย่าง (ใช้ร่วมทั้งของคำแปลหลักและความหมายอื่น)
   const exampleCard = (sIdx: number, eIdx: number, ex: { text: string; reading: string; thai: string }) => (
-    <div className="rounded-lg border border-foreground/25 dark:border-white/15 p-2.5 bg-background/50">
+    <div className="rounded-container-sm border border-border-subtle p-2.5 bg-background-canvas/50">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-foreground wrap-break-word">{ex.text}</p>
-          {ex.reading && <p className="text-xs italic text-muted-foreground mt-0.5 wrap-break-word">{ex.reading}</p>}
-          <p className="text-xs text-muted-foreground mt-1 wrap-break-word">{applyThaiRegister(ex.thai, register)}</p>
+          <p className="text-body-sm font-medium text-text-primary wrap-break-word">{ex.text}</p>
+          {ex.reading && <p className="text-caption italic text-text-secondary mt-0.5 wrap-break-word">{ex.reading}</p>}
+          <p className="text-caption text-text-secondary mt-1 wrap-break-word">{applyThaiRegister(ex.thai, register)}</p>
         </div>
         {ttsBtn(ex.text)}
       </div>
@@ -250,19 +255,19 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
     <div className="flex flex-col gap-3">
       {/* กำลังแปลคำใหม่ — ผลเก่ายังแสดง (จางลง) ข้างล่าง */}
       {status === "loading" && (
-        <p aria-live="polite" className="text-xs text-muted-foreground flex items-center gap-1.5 self-end">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("lookup.translating")}
+        <p aria-live="polite" className="text-caption text-text-secondary flex items-center gap-1.5 self-end">
+          <Spinner  /> {t("lookup.translating")}
         </p>
       )}
 
       {/* error — แสดงข้อความ (role=alert เฉพาะข้อความ ปุ่มอยู่นอก alert) + ปุ่มลองใหม่ (ผลเก่าถ้ามียังแสดงอยู่ด้านล่าง) */}
       {status === "error" && (
         <div className="flex flex-col items-center gap-2">
-          <p role="alert" className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1.5 text-center">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" /> {errorMsg}
+          <p role="alert" className="text-caption text-feedback-danger-foreground flex items-center gap-1.5 text-center">
+            <AlertCircleIcon size="sm" className="shrink-0" /> {errorMsg}
           </p>
-          <Button type="button" variant="outline" className="rounded-xl gap-1.5" onClick={handleLookup}>
-            <Languages className="h-4 w-4 text-(--lang-accent)" /> {t("lookup.retry")}
+          <Button type="button" variant="secondary" className="gap-1.5" onClick={handleLookup}>
+            <LanguagesIcon size="sm" className="text-(--lang-accent)" /> {t("lookup.retry")}
           </Button>
         </div>
       )}
@@ -274,26 +279,26 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
           aria-busy={status === "loading"}
         >
           {fromCache && status === "done" && (
-            <p className="text-[11px] text-muted-foreground flex items-center gap-1 self-end mb-2">
-              <Clock className="h-3 w-3" /> {t("lookup.fromCache")}
+            <p className="text-caption text-text-secondary flex items-center gap-1 self-end mb-2">
+              <ClockIcon size="sm"  /> {t("lookup.fromCache")}
             </p>
           )}
 
           {/* คำแปลหลัก — เห็นทันทีว่า "พูดยังไง" แบบ translate (Card spacing(4) = py-4 + px-4 เท่า p-4 เดิม) */}
-          <Card className="rounded-2xl bg-card transition-colors hover:border-foreground/40 dark:hover:border-white/25 [--card-spacing:--spacing(4)]">
+          <Card className="transition-colors hover:border-border-default [--card-spacing:--spacing(4)]">
             <CardContent>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   {hero.contextNote && (
-                    <p className="text-[11px] text-muted-foreground italic mb-1.5 wrap-break-word">{hero.contextNote}</p>
+                    <p className="text-caption text-text-secondary italic mb-1.5 wrap-break-word">{hero.contextNote}</p>
                   )}
-                  <p className="font-display text-2xl font-bold text-foreground wrap-break-word leading-snug">{hero.translation}</p>
-                  {hero.reading && <p className="text-sm italic text-muted-foreground mt-1 wrap-break-word">{hero.reading}</p>}
+                  <p className="font-display text-heading-lg font-bold text-text-primary wrap-break-word leading-snug">{hero.translation}</p>
+                  {hero.reading && <p className="text-body-sm italic text-text-secondary mt-1 wrap-break-word">{hero.reading}</p>}
                   <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                     {hero.pos && (
-                      <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{hero.pos}</span>
+                      <span className="text-caption font-mono text-text-secondary bg-background-subtle px-1.5 py-0.5 rounded-control-md">{hero.pos}</span>
                     )}
-                    <p className="text-sm text-translation wrap-break-word">{applyThaiRegister(hero.thai, register)}</p>
+                    <p className="text-body-sm text-text-secondary wrap-break-word">{applyThaiRegister(hero.thai, register)}</p>
                   </div>
                 </div>
                 {ttsBtn(hero.translation)}
@@ -307,15 +312,16 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
           {/* ประโยคตัวอย่างของคำแปลหลัก — ย่อไว้ กดขยาย */}
           {hero.examples.length > 0 && (
             <div className="mt-3">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => setExamplesOpen((o) => !o)}
                 aria-expanded={examplesOpen}
-                className="flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+                iconStart={<ChevronDownIcon size="sm" className={cn("transition-transform", examplesOpen && "rotate-180")} />}
               >
-                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${examplesOpen ? "rotate-180" : ""}`} />
                 {t("lookup.examples", { n: hero.examples.length })}
-              </button>
+              </Button>
               {examplesOpen && (
                 <div className="mt-2 flex flex-col gap-2">
                   {hero.examples.map((ex, eIdx) => (
@@ -329,36 +335,37 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
           {/* ความหมายอื่น (sense ที่เหลือ) — ย่อไว้ กดขยาย */}
           {otherSenses.length > 0 && (
             <div className="mt-3">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => setOthersOpen((o) => !o)}
                 aria-expanded={othersOpen}
-                className="flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+                iconStart={<ChevronDownIcon size="sm" className={cn("transition-transform", othersOpen && "rotate-180")} />}
               >
-                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${othersOpen ? "rotate-180" : ""}`} />
                 {t("lookup.otherSenses", { n: otherSenses.length })}
-              </button>
+              </Button>
               {othersOpen && (
                 <div className="mt-2 flex flex-col gap-2">
                   {otherSenses.map((sense, i) => {
                     const sIdx = i + 1
                     return (
-                      // การ์ด sense — สูตร compact เดียวกับ VocabCard ของคลัง (bg-card + hover ไล่ขอบ + กันการ์ดอ้วนล่าง)
-                      <Card key={sIdx} className="rounded-xl bg-card transition-colors hover:border-foreground/40 dark:hover:border-white/25 [--card-spacing:--spacing(3)]">
+                      // การ์ด sense — สูตร compact เดียวกับ VocabCard ของคลัง (bg-surface-card + hover ไล่ขอบ + กันการ์ดอ้วนล่าง)
+                      <Card key={sIdx} className="transition-colors hover:border-border-default [--card-spacing:--spacing(3)]">
                         <CardContent className="p-3">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0 flex-1">
                               {sense.contextNote && (
-                                <p className="text-[11px] text-muted-foreground italic mb-1 wrap-break-word">{sense.contextNote}</p>
+                                <p className="text-caption text-text-secondary italic mb-1 wrap-break-word">{sense.contextNote}</p>
                               )}
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="font-display text-lg font-semibold text-foreground wrap-break-word">{sense.translation}</p>
+                                <p className="font-display text-heading-sm font-semibold text-text-primary wrap-break-word">{sense.translation}</p>
                                 {sense.pos && (
-                                  <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md">{sense.pos}</span>
+                                  <span className="text-caption font-mono text-text-secondary bg-background-subtle px-1.5 py-0.5 rounded-control-md">{sense.pos}</span>
                                 )}
                               </div>
-                              {sense.reading && <p className="text-sm italic text-muted-foreground mt-0.5 wrap-break-word">{sense.reading}</p>}
-                              <p className="text-sm text-translation mt-1 wrap-break-word">{applyThaiRegister(sense.thai, register)}</p>
+                              {sense.reading && <p className="text-body-sm italic text-text-secondary mt-0.5 wrap-break-word">{sense.reading}</p>}
+                              <p className="text-body-sm text-text-secondary mt-1 wrap-break-word">{applyThaiRegister(sense.thai, register)}</p>
                             </div>
                             {ttsBtn(sense.translation)}
                           </div>
@@ -382,17 +389,17 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
           )}
         </div>
       ) : status === "loading" ? (
-        <p className="text-sm text-muted-foreground flex items-center justify-center gap-2 py-6">
-          <Loader2 className="h-4 w-4 animate-spin" /> {t("lookup.translating")} <span className="text-[11px]">{t("lookup.translatingTimeHint")}</span>
+        <p className="text-body-sm text-text-secondary flex items-center justify-center gap-2 py-6">
+          <Spinner  /> {t("lookup.translating")} <span className="text-caption">{t("lookup.translatingTimeHint")}</span>
         </p>
       ) : status === "done" ? (
         // done แต่ senses ว่าง (coerceResult กรองทิ้งหมด) — เดิม render null เปล่าๆ เงียบๆ
         <div className="flex flex-col items-center gap-2 py-4">
-          <p className="text-sm text-muted-foreground text-center">
+          <p className="text-body-sm text-text-secondary text-center">
             {t("lookup.noResults")}
           </p>
-          <Button type="button" variant="outline" className="rounded-xl gap-1.5" onClick={handleLookup}>
-            <Languages className="h-4 w-4 text-(--lang-accent)" /> {t("lookup.retry")}
+          <Button type="button" variant="secondary" className="gap-1.5" onClick={handleLookup}>
+            <LanguagesIcon size="sm" className="text-(--lang-accent)" /> {t("lookup.retry")}
           </Button>
         </div>
       ) : null}

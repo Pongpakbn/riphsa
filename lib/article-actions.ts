@@ -96,7 +96,8 @@ export async function ensureTodayArticle(lang: string): Promise<TodayArticleResu
   }
 
   // 5. เจน + coerce — รูปร่างพัง (ย่อหน้าว่าง/ไม่มี title) = ไม่บันทึก ให้ลองใหม่
-  const out = await callGemini(body, 'errors.blockedArticle', t)
+  // ลองซ้ำ 1 ครั้งเมื่อ Gemini ค้าง/503 — บทความเจนวันละครั้ง พังแล้วผู้ใช้ต้องรออีกรอบ 10–20 วิ
+  const out = await callGemini(body, 'errors.blockedArticle', t, { retries: 1 })
   if ('error' in out) return out
   const article = coerceArticle(out.data, date, ARTICLE_LEVEL)
   if (!article) return { error: t('errors.badResponse') }
@@ -162,7 +163,7 @@ export async function defineWord(word: string, sentence: string, lang: string): 
     },
   }
 
-  const out = await callGemini(body, 'errors.blockedDefine', t)
+  const out = await callGemini(body, 'errors.blockedDefine', t, { retries: 1 })
   if ('error' in out) return out
   const def = coerceDefinition(out.data, w)
   if (!def) return { error: t('errors.noDefinition') }

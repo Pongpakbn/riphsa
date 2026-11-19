@@ -24,7 +24,8 @@ export const ARTICLE_LANG_META: Record<string, { name: string; reading?: Article
 }
 
 export function isArticleLang(lang: string): boolean {
-  return lang in ARTICLE_LANG_META
+  // hasOwn ไม่ใช่ `in` — `in` ไล่ prototype ด้วย ('constructor'/'toString'/'__proto__' จะผ่าน)
+  return Object.hasOwn(ARTICLE_LANG_META, lang)
 }
 
 // id = `${date}-${level}` เช่น "2026-09-02-easy" — ตัวคั่น "-" เพราะ assertKey ห้าม ":"

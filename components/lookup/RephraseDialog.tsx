@@ -4,8 +4,9 @@
 // (natural/polite/casual/...) แต่ละแบบ: ฟังเสียง + บันทึกเป็นประโยคใหม่ (tag "rephrase")
 // ตอบ "สื่อได้ถูกต้อง/เป็นธรรมชาติ" ของ reference tool — เห็นทางเลือกของวิธีพูดเดียวกัน
 
-import { useEffect, useRef, useState } from "react"
-import { Shuffle, Volume2, Plus, Check, Loader2, AlertCircle } from "lucide-react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
+import { AlertCircleIcon, CheckIcon, PlusIcon, ShuffleIcon, Volume2Icon } from "@pongpakbn/icons"
+import { Spinner } from "@pongpakbn/ui"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -106,10 +107,11 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
     })
   }
 
+  // useEffectEvent: fetchAlts อ่าน t/props ล่าสุดเสมอ — effect ยิงใหม่เฉพาะตอนเปิด/เป้าหมายเปลี่ยน
+  const loadAlts = useEffectEvent(() => fetchAlts())
   useEffect(() => {
     if (!open || !text) return
-    fetchAlts()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    loadAlts()
   }, [open, text, thai, langCode])
 
   const retryFetch = () => {
@@ -136,73 +138,73 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg rounded-2xl max-w-[92vw]">
+      <DialogContent className="sm:max-w-lg">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 pr-12">
-            <Shuffle className="h-5 w-5 text-(--lang-accent)" />
-            <DialogTitle className="text-lg font-bold">{t("rephrase.title")}</DialogTitle>
-            <span className="text-xs text-muted-foreground">→ {langLabel}</span>
+            <ShuffleIcon size="md" className="text-(--lang-accent)" />
+            <DialogTitle className="text-heading-sm font-bold">{t("rephrase.title")}</DialogTitle>
+            <span className="text-caption text-text-secondary">→ {langLabel}</span>
           </div>
-          <p className="text-sm text-muted-foreground -mt-1">
+          <p className="text-body-sm text-text-secondary -mt-1">
             {t("rephrase.desc")}
           </p>
 
           {/* ประโยคต้นฉบับ — Card สูตร compact เดียวกับการ์ดคลัง */}
-          <Card className="rounded-xl bg-card [--card-spacing:--spacing(3)]">
+          <Card className="[--card-spacing:--spacing(3)]">
             <CardContent className="p-3">
-              <p className="font-display text-base font-semibold text-foreground wrap-break-word">{text}</p>
-              {thai && <p className="text-xs text-muted-foreground mt-1">{thai}</p>}
+              <p className="font-display text-body-md font-semibold text-text-primary wrap-break-word">{text}</p>
+              {thai && <p className="text-caption text-text-secondary mt-1">{thai}</p>}
             </CardContent>
           </Card>
 
           {status === "loading" && (
-            <p className="text-sm text-muted-foreground flex items-center justify-center gap-2 py-6">
-              <Loader2 className="h-4 w-4 animate-spin" /> {t("rephrase.generating")}
+            <p className="text-body-sm text-text-secondary flex items-center justify-center gap-2 py-6">
+              <Spinner  /> {t("rephrase.generating")}
             </p>
           )}
           {status === "error" && (
             // role=alert เฉพาะข้อความ — ปุ่มอยู่นอก alert (pattern เดียวกับ OnlineLookup: live region ไม่ควรมี interactive elements)
             <div className="flex flex-col items-center gap-2">
-              <p role="alert" className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1.5 justify-center py-1 text-center">
-                <AlertCircle className="h-4 w-4 shrink-0" /> {errorMsg}
+              <p role="alert" className="text-body-sm text-feedback-danger-foreground flex items-center gap-1.5 justify-center py-1 text-center">
+                <AlertCircleIcon size="sm" className="shrink-0" /> {errorMsg}
               </p>
-              <Button type="button" variant="outline" className="rounded-xl gap-1.5" onClick={retryFetch}>
-                <Shuffle className="h-4 w-4 text-(--lang-accent)" /> {t("common.retry")}
+              <Button type="button" variant="secondary" className="gap-1.5" onClick={retryFetch}>
+                <ShuffleIcon size="sm" className="text-(--lang-accent)" /> {t("common.retry")}
               </Button>
             </div>
           )}
           {status === "done" && alts.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">{t("rephrase.noAlts")}</p>
+            <p className="text-body-sm text-text-secondary text-center py-4">{t("rephrase.noAlts")}</p>
           )}
 
           {status === "done" && alts.map((alt, i) => (
-            // การ์ดทางเลือก — Card สูตร compact เดียวกับ SentenceCard ของคลัง (bg-card + hover ไล่ขอบ)
-            <Card key={i} className="rounded-xl bg-card transition-colors hover:border-foreground/40 dark:hover:border-white/25 [--card-spacing:--spacing(3)]">
+            // การ์ดทางเลือก — Card สูตร compact เดียวกับ SentenceCard ของคลัง (bg-surface-card + hover ไล่ขอบ)
+            <Card key={i} className="transition-colors hover:border-border-default [--card-spacing:--spacing(3)]">
               <CardContent className="p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     {alt.tone && (
-                      <span className="inline-block text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground mb-1">{alt.tone}</span>
+                      <span className="inline-block text-caption font-semibold px-1.5 py-0.5 rounded-control-md bg-background-subtle text-text-secondary mb-1">{alt.tone}</span>
                     )}
-                    <p className="font-display text-base font-semibold text-foreground wrap-break-word">{alt.text}</p>
-                    {alt.reading && <p className="text-sm italic text-muted-foreground mt-0.5 wrap-break-word">{alt.reading}</p>}
-                    <p className="text-sm text-primary mt-1 wrap-break-word">{alt.thai}</p>
-                    {alt.note && <p className="text-[11px] text-muted-foreground italic mt-1 wrap-break-word">{alt.note}</p>}
+                    <p className="font-display text-body-md font-semibold text-text-primary wrap-break-word">{alt.text}</p>
+                    {alt.reading && <p className="text-body-sm italic text-text-secondary mt-0.5 wrap-break-word">{alt.reading}</p>}
+                    <p className="text-body-sm text-text-brand mt-1 wrap-break-word">{alt.thai}</p>
+                    {alt.note && <p className="text-caption text-text-secondary italic mt-1 wrap-break-word">{alt.note}</p>}
                   </div>
                   <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0" onClick={() => onSpeak(alt.text)} aria-label={t("common.listen")}>
-                    <Volume2 className="h-3.5 w-3.5" />
+                    <Volume2Icon size="sm"  />
                   </Button>
                 </div>
                 <div className="mt-2 flex justify-end">
                   <Button
                     type="button"
-                    variant={saved.has(i) ? "secondary" : "outline"}
+                    variant={saved.has(i) ? "secondary" : "secondary"}
                     size="sm"
-                    className="rounded-md gap-1 h-7 text-xs"
+                    className="gap-1 h-7 text-caption"
                     onClick={() => saveAlt(i)}
                     disabled={saved.has(i)}
-                  >
-                    {saved.has(i) ? <><Check className="h-3 w-3" /> {t("common.saved")}</> : <><Plus className="h-3 w-3" /> {t("lookup.saveSentence")}</>}
+>
+                    {saved.has(i) ? <><CheckIcon size="sm"  /> {t("common.saved")}</> : <><PlusIcon size="sm"  /> {t("lookup.saveSentence")}</>}
                   </Button>
                 </div>
               </CardContent>

@@ -12,12 +12,12 @@ export default function LanguageToggle() {
   return (
     <Button
       variant="ghost"
-      size="icon"
-      className="h-9 w-9 rounded-full text-zinc-300 hover:bg-white/10 hover:text-white"
+      size="sm"
+      className="text-text-secondary"
       aria-label={t("langToggle.aria")}
       onClick={() => setLocale(locale === "th" ? "en" : "th")}
-    >
-      <span className="text-xs font-semibold">{locale === "th" ? "EN" : "ไทย"}</span>
+>
+      <span className="text-caption font-semibold">{locale === "th" ? "EN" : "ไทย"}</span>
     </Button>
   )
 }

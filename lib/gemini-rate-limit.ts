@@ -7,14 +7,17 @@
 // ข้อจำกัด (เหมือน login): state อยู่ใน process เดียว — บน serverless ที่ spawn หลาย instance
 // ไม่ได้แชร์กัน = ป้องกันเบื้องต้น/ต่อ instance (defense in depth) โควต้าจริงยังอยู่ที่ Google
 
+import 'server-only'
 import { headers } from 'next/headers'
+// งบร่วมของทั้ง lookupOnline + rephrase ต่อ IP — ค่าชุดเดียวกับ cap ฝั่ง client (lib/ai-budget.ts)
+import {
+  AI_DAY_MS as DAY_MS,
+  AI_MAX_PER_DAY as MAX_PER_DAY,
+  AI_MAX_PER_WINDOW as MAX_PER_WINDOW,
+  AI_WINDOW_MS as WINDOW_MS,
+} from '@/lib/ai-budget-limits'
 import type { TFunction } from '@/lib/i18n'
 
-// งบร่วมของทั้ง lookupOnline + rephrase ต่อ IP — เท่ากับ cap ฝั่ง client พอดี (lib/ai-budget.ts)
-const WINDOW_MS = 60_000
-const MAX_PER_WINDOW = 20
-const DAY_MS = 86_400_000
-const MAX_PER_DAY = 300
 const MAX_TRACKED_IPS = 100 // cap key กัน memory โต
 
 type IpState = { times: number[] }

@@ -202,7 +202,7 @@ async function main() {
   const totalS = langs.reduce((n, l) => n + data[l].sentences.length, 0)
   const totalV = langs.reduce((n, l) => n + data[l].vocab.length, 0)
   console.log(
-    `✅ เขียน ${outputPath}: ${langData.sentences.length} ประโยค + ${langData.vocab.length} คำศัพท์ ` +
+    `เขียน ${outputPath}: ${langData.sentences.length} ประโยค + ${langData.vocab.length} คำศัพท์ ` +
       `(${append ? 'รวมแล้ว' : 'รวม'} ${langs.length} ภาษา → ${totalS} ประโยค + ${totalV} คำศัพท์)`,
   )
   console.log(`   นำเข้าแอป: เปิดเมนูข้อมูล → Import → เลือก ${outputPath}`)

@@ -1,6 +1,6 @@
 "use client"
 
-import { StickyNote, Plus, Eraser } from 'lucide-react'
+import { EraserIcon, PlusIcon, StickyNoteIcon } from "@pongpakbn/icons"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet"
@@ -32,9 +32,9 @@ export default function ScratchpadSheet({ open, onOpenChange, value, onChange, o
       {/* desktop ไม่ยืดเต็มความสูงจอแบบ drawer แต่ลอยเท่าเนื้อหาชิดมุมล่างขวา (โค้งทุกมุม)
           (! จำเป็น: base sheet มี lg:inset-y-0 / lg:inset-x-auto ซึ่ง twMerge ไม่ถือว่า conflict
           กับ top/bottom/right ต้องชนะด้วย important เพื่อไม่ให้ผลขึ้นกับลำดับ utility ใน CSS) */}
-      <SheetContent className="gap-3 lg:top-auto! lg:bottom-4! lg:right-4! lg:rounded-2xl">
+      <SheetContent className="gap-3 lg:top-auto lg:bottom-4 lg:end-4 lg:h-auto lg:rounded-(--wds-dialog-radius)">
         <div className="flex h-8 items-center gap-2 pr-8">
-          <StickyNote aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <StickyNoteIcon size="sm" aria-hidden className="shrink-0 text-text-secondary" />
           <SheetTitle>{t("scratchpad.title")}</SheetTitle>
           <SheetDescription className="sr-only">{t("scratchpad.desc")}</SheetDescription>
         </div>
@@ -44,7 +44,7 @@ export default function ScratchpadSheet({ open, onOpenChange, value, onChange, o
         <Textarea
           autoFocus
           placeholder={t("scratchpad.placeholder")}
-          className="resize-none min-h-28 lg:min-h-36 bg-background focus-visible:ring-1 text-sm rounded-xl p-3 leading-relaxed"
+          className="resize-none min-h-28 lg:min-h-36 bg-background-canvas focus-visible:ring-1 text-body-sm rounded-container-md p-3 leading-relaxed"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
@@ -57,38 +57,38 @@ export default function ScratchpadSheet({ open, onOpenChange, value, onChange, o
 
         {/* แถว meta ชิดใต้ textarea (ดึงขึ้นด้วย -mt-2 ให้เป็นพวกเดียวกับกล่องพิมพ์ ไม่ใช่แถวปุ่ม)
             ซ้าย = นับตัวอักษร (สีเตือนเมื่อใกล้เพดาน) / ขวา = ทางลัดส่งด่วน (desktop เท่านั้น) */}
-        <div className="-mt-2 flex items-center justify-between text-xs">
+        <div className="-mt-2 flex items-center justify-between text-caption">
           {value ? (
-            <span className={nearLimit ? "font-medium text-amber-600 dark:text-amber-400" : "text-muted-foreground"}>
+            <span className={nearLimit ? "font-medium text-feedback-warning-foreground" : "text-text-secondary"}>
               {nearLimit ? t("scratchpad.nearLimit", { n: max }) : t("scratchpad.count", { n: value.length })}
             </span>
           ) : (
             <span />
           )}
-          <span className="hidden lg:flex items-center gap-1 text-muted-foreground" aria-hidden>
-            <kbd className="rounded-md border border-foreground/25 dark:border-white/15 bg-muted px-1.5 py-0.5 font-sans text-[10px] leading-none">Ctrl</kbd>
+          <span className="hidden lg:flex items-center gap-1 text-text-secondary" aria-hidden>
+            <kbd className="rounded-control-md border border-border-subtle bg-background-subtle px-1.5 py-0.5 font-sans text-caption leading-none">Ctrl</kbd>
             <span>+</span>
-            <kbd className="rounded-md border border-foreground/25 dark:border-white/15 bg-muted px-1.5 py-0.5 font-sans text-[10px] leading-none">Enter</kbd>
+            <kbd className="rounded-control-md border border-border-subtle bg-background-subtle px-1.5 py-0.5 font-sans text-caption leading-none">Enter</kbd>
           </span>
         </div>
 
         <div className="flex gap-2">
           <Button
             type="button"
-            variant="outline"
-            className="rounded-xl h-9 text-sm gap-1.5"
+            variant="secondary"
+            className="h-9 text-body-sm gap-1.5"
             onClick={onClear}
             disabled={!value}
-          >
-            <Eraser className="h-4 w-4" /> {t("scratchpad.clear")}
+>
+            <EraserIcon size="sm"  /> {t("scratchpad.clear")}
           </Button>
           <Button
             type="button"
-            className="flex-1 rounded-xl h-9 text-sm gap-1.5"
+            className="flex-1 h-9 text-body-sm gap-1.5"
             onClick={onSend}
             disabled={!value.trim()}
-          >
-            <Plus className="h-4 w-4" /> {t("scratchpad.send")}
+>
+            <PlusIcon size="sm"  /> {t("scratchpad.send")}
           </Button>
         </div>
       </SheetContent>

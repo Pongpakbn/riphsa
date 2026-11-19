@@ -32,7 +32,8 @@ export function useReviewGrades(refreshAfterWrite: () => Promise<void>, t: TFunc
       while (queue.length > 0) {
         const head = queue[0]
         try {
-          await applyReviewGrades(head.lang, head.grades)
+          // queuedAt = เวลาที่ session จบจริง → server ลงปูมตรงวัน + ข้ามถ้ามีของใหม่กว่า/ส่งซ้ำ
+          await applyReviewGrades(head.lang, head.grades, head.queuedAt || undefined)
         } catch {
           break // ยังออฟไลน์อยู่ — คิวคงเดิม รอ online รอบหน้า
         }
@@ -68,6 +69,7 @@ export function useReviewGrades(refreshAfterWrite: () => Promise<void>, t: TFunc
         await applyReviewGrades(lang, grades)
         markOnline()
         await refreshAfterWrite()
+        void flushQueue() // ส่งได้แปลว่าออนไลน์ — เก็บกวาดคิวค้าง (เช่นส่วนที่เก็บไว้ตอนออกกลางรอบ) ไปด้วย
         return 'saved'
       } catch (err) {
         if (err instanceof TypeError) {
@@ -79,8 +81,47 @@ export function useReviewGrades(refreshAfterWrite: () => Promise<void>, t: TFunc
         return 'error' // validation/server error — คิวไม่ช่วย ให้ UI แจ้งผู้ใช้
       }
     },
-    [refreshAfterWrite, online],
+    [refreshAfterWrite, online, flushQueue],
   )
 
   return { submitGrades }
+}
+
+// session ที่ยังไม่จบแต่ผู้เรียนออกไป (กดกลับ/ไปหน้าอื่น/ปิดแท็บ) → เก็บคะแนนที่ให้แล้วเข้าคิวออฟไลน์
+// ไม่ให้หายทั้งรอบ — ส่งจริงตอน useReviewGrades ตัวถัดไป flush (หน้าคลัง mount แล้ว flush ทันทีถ้าออนไลน์)
+// ใช้คิวแทนการเรียก action ตรงๆ: pagehide ไม่รอ async และตอน unmount ไม่มี UI ให้แจ้งผล
+// bfcache: pagehide แล้วหน้ากลับมา (pageshow persisted) → คะแนนชุดนั้นอยู่ในคิวแล้ว เรียก onRestored ให้ล้าง
+// (กันส่งซ้ำตอนจบรอบ — ถึงส่งซ้ำ server ก็ข้ามด้วย isStaleReview แต่ปูมรายวันจะไม่นับเกิน)
+export function usePersistUnfinishedSession(
+  lang: string,
+  active: boolean,
+  grades: ReviewGradeInput[],
+  onRestored: () => void,
+) {
+  const latest = useRef({ lang, active, grades, onRestored })
+  useEffect(() => {
+    latest.current = { lang, active, grades, onRestored }
+  })
+
+  useEffect(() => {
+    let persisted = false
+    const persist = () => {
+      const { lang, active, grades } = latest.current
+      if (persisted || !active || grades.length === 0) return
+      appendReviewSession(lang, grades)
+      persisted = true
+    }
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (!e.persisted || !persisted) return
+      persisted = false
+      latest.current.onRestored()
+    }
+    window.addEventListener('pagehide', persist)
+    window.addEventListener('pageshow', onPageShow)
+    return () => {
+      window.removeEventListener('pagehide', persist)
+      window.removeEventListener('pageshow', onPageShow)
+      persist() // unmount = ออกจากหน้าทบทวนแบบ client navigation
+    }
+  }, [])
 }

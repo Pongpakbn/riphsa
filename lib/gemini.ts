@@ -7,10 +7,21 @@
 import { LANGUAGES, LANG_BY_CODE } from '@/lib/languages'
 import { assertAuthed } from '@/lib/auth-guard'
 import { checkGeminiBudget } from '@/lib/gemini-rate-limit'
-import { callGemini } from '@/lib/gemini-client'
+import { callGemini, callGeminiTts } from '@/lib/gemini-client'
 import { clamp } from '@/lib/utils'
 import { getT } from '@/lib/i18n/server'
 import type { TFunction } from '@/lib/i18n'
+import {
+  buildChatSystemPrompt,
+  coerceChatReply,
+  isChatLevel,
+  isChatScenario,
+  sanitizeHistory,
+  toGeminiContents,
+  type ChatLevel,
+  type ChatReply,
+  type ChatScenarioId,
+} from '@/lib/chat'
 
 // ---- รูปร่างผลลัพธ์ (ส่งกลับ client เพื่อ render + ใช้ตอน save) ----
 
@@ -205,7 +216,8 @@ export async function lookupOnline(
   }
 
   // 4. เรียก Gemini + coerce
-  const out = await callGemini(body, 'errors.blockedLookup', t)
+  // ลองซ้ำ 1 ครั้งเมื่อ Gemini ค้าง/503 (ปัญหาฝั่ง Google ที่วัดเจอ — ดู GeminiCallOpts)
+  const out = await callGemini(body, 'errors.blockedLookup', t, { retries: 1 })
   if ('error' in out) return out
   return coerceResult(out.data, q)
 }
@@ -317,7 +329,106 @@ export async function rephrase(
     },
   }
 
-  const out = await callGemini(body, 'errors.blockedRephrase', t)
+  const out = await callGemini(body, 'errors.blockedRephrase', t, { retries: 1 })
   if ('error' in out) return out
   return coerceRephrase(out.data, src)
+}
+
+// ============================================================================
+// "คุยกับ AI" (chat) — คู่ฝึกสนทนาในภาษาเป้าหมาย ตอบพร้อมคำแปลไทย/คำอ่าน และแก้ประโยคล่าสุดของผู้ใช้
+// ไม่เก็บประวัติ: client ส่งบทสนทนาทั้งก้อนมาทุกรอบ → sanitize/ตัดทอนด้วย lib/chat.ts ก่อนใช้เสมอ
+// read-only ไม่แตะ DB — งบ rate limit ร่วมกับ lookup/rephrase (1 ข้อความ = 1 ครั้ง)
+// ============================================================================
+
+const CHAT_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    reply: { type: 'STRING', description: 'Your conversational reply in the target language. 1–3 short, natural spoken sentences, usually ending with a question to keep the conversation going.' },
+    reading: {
+      type: 'STRING',
+      // รูปแบบเดียวทั้งประโยค — ตอนเทสโมเดลเคยคืน romaji แทรกทีละคำ "かしこまりました (kashikomarimashita) アイス…" อ่านยาก
+      description:
+        'Pronunciation guide for the WHOLE "reply", in one consistent format — never annotate word by word. Japanese: the full reply in kana, then a space and the full romaji in parentheses, e.g. "いらっしゃいませ！なにをのみますか？ (Irasshaimase! Nani o nomimasu ka?)". Chinese: full Hanyu Pinyin with tone marks. Korean: full Revised Romanization. Empty string for Latin-script languages.',
+    },
+    // กฎห้ามคำลงท้ายต้องอยู่ใน schema ด้วย — อยู่แค่ใน system prompt แล้วบทพนักงานร้านยังใส่ ค่ะ/คะ (เทสจริง)
+    thai: {
+      type: 'STRING',
+      description:
+        'Natural spoken Thai rendering of the MEANING of "reply" — how a Thai person would really say it in this situation, not a word-for-word translation. Gender-neutral: NEVER use the particles ครับ, ค่ะ, คะ, นะคะ, จ้ะ — even when playing a staff/service role.',
+    },
+    correction: {
+      type: 'STRING',
+      // เทสจริง: เขียน "ONLY if mistake" ขึ้นก่อน → พิมพ์ไทย "ขอเมนูหน่อย" แล้วโมเดลคืนว่าง → เอากรณีไทยขึ้นก่อนและบังคับ
+      description: "If the learner's LAST message contains Thai: ALWAYS the way to say it in the target language (never empty). Otherwise ONLY if it has a real mistake or is clearly unnatural: the message rewritten correctly as a native speaker would say it. Empty string if a target-language message was already correct — no stylistic alternatives.",
+    },
+    correctionNote: { type: 'STRING', description: 'Very short explanation of what was changed and why, written in Thai language only, with no ครับ/ค่ะ particles. Empty string if "correction" is empty.' },
+  },
+  required: ['reply', 'reading', 'thai', 'correction', 'correctionNote'],
+} as const
+
+export async function chatReply(
+  history: unknown,
+  langCode: string,
+  scenario: string = 'free',
+  level: string = 'intermediate',
+): Promise<ChatReply | { error: string }> {
+  const { t } = await getT()
+  const code = String(langCode ?? '')
+  if (!ALLOWED_LANGS.has(code)) return { error: t('errors.invalidLang') }
+  // id แปลก → ค่าเริ่มต้น (ไม่ error — สถานการณ์/ระดับเป็นแค่การปรับบท ไม่ใช่ข้อมูลสำคัญ)
+  const sc: ChatScenarioId = isChatScenario(scenario) ? scenario : 'free'
+  const lv: ChatLevel = isChatLevel(level) ? level : 'intermediate'
+  const turns = sanitizeHistory(history)
+  // รอบสุดท้ายต้องเป็นของผู้ใช้ (หรือว่าง = ให้ AI เปิดบท) — กัน client ส่งให้ AI พูดต่อตัวเองเผาโควต้า
+  if (turns.length > 0 && turns[turns.length - 1].role !== 'user') return { error: t('errors.emptyChatMessage') }
+
+  const limit = await checkGeminiBudget(t)
+  if (!limit.ok) return { error: limit.message }
+
+  const auth = await authError(t)
+  if (auth) return { error: auth }
+
+  const lang = LANG_BY_CODE[code]
+  const body = {
+    systemInstruction: { parts: [{ text: buildChatSystemPrompt(lang.label, code, sc, lv) }] },
+    contents: toGeminiContents(turns),
+    generationConfig: {
+      temperature: 0.8,
+      maxOutputTokens: 1024,
+      responseMimeType: 'application/json',
+      responseSchema: CHAT_SCHEMA,
+    },
+  }
+
+  // แชทต้องลื่น: timeout 12 วิ + ลองซ้ำ 1 ครั้งเมื่อ Gemini ค้าง/503 (แย่สุด ~24 วิ แต่ส่วนใหญ่กู้ได้ในรอบสอง)
+  const out = await callGemini(body, 'errors.blockedChat', t, { timeoutMs: 12_000, retries: 1 })
+  if ('error' in out) return out
+  const lastUser = turns.length > 0 ? turns[turns.length - 1].text : ''
+  return coerceChatReply(out.data, lastUser) ?? { error: t('errors.noResult') }
+}
+
+// ============================================================================
+// "เสียง AI สมจริง" — อ่านข้อความภาษาเป้าหมายด้วย Gemini TTS (callGeminiTts) คืน WAV base64
+// ใช้ในหน้าแชท (เปิด/ปิดได้) — นับงบ rate limit ร่วมกับ action อื่น (1 เสียง = 1 ครั้ง)
+// client cache ผลไว้ในหน่วยความจำ (lib/use-ai-voice.ts) — กดฟังข้อความเดิมซ้ำไม่เรียกซ้ำ
+// ============================================================================
+
+const TTS_VOICE = 'Kore' // prebuilt voice — ชัด เป็นกลาง ใช้ได้ทุกภาษา
+const TTS_STYLE = 'Speak naturally and clearly, like a friendly native speaker, at a slightly slower pace for a language learner.'
+const TTS_MAX_CHARS = 1500
+
+export async function speakRealistic(text: string, langCode: string): Promise<{ audio: string } | { error: string; rateLimited?: boolean }> {
+  const { t } = await getT()
+  const src = String(text ?? '').trim().slice(0, TTS_MAX_CHARS)
+  if (!src) return { error: t('errors.emptySentence') }
+  const code = String(langCode ?? '')
+  if (!ALLOWED_LANGS.has(code)) return { error: t('errors.invalidLang') }
+
+  const limit = await checkGeminiBudget(t)
+  if (!limit.ok) return { error: limit.message, rateLimited: true }
+
+  const auth = await authError(t)
+  if (auth) return { error: auth }
+
+  return callGeminiTts(src, TTS_VOICE, TTS_STYLE, t)
 }

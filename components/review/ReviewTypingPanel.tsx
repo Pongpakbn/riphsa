@@ -56,28 +56,32 @@ export default function ReviewTypingPanel({ target, reading, checked, onCheck }:
         }}
         placeholder={t("review.typePlaceholder")}
         aria-label={t("review.typePrompt")}
-        className={cn("text-center", checked && "opacity-70")}
+        // ช่องตอบใหญ่ขึ้นตาม mockup (กรอบหนา 2px) — ตรวจแล้วกรอบเปลี่ยนสีตามคะแนน: ≥80 เขียว · ≥50 เหลือง · ต่ำกว่านั้น แดง
+        className={cn(
+          "h-14 rounded-container-lg border-2 text-center text-heading-sm",
+          checked && result && (result.score >= 80 ? "border-label-success-solid" : result.score >= 50 ? "border-label-warning-solid" : "border-label-danger-solid"),
+        )}
       />
 
       {!checked ? (
-        <Button variant="secondary" className="rounded-xl" onClick={check} disabled={!input.trim()}>
+        <Button variant="secondary"  onClick={check} disabled={!input.trim()}>
           {t("review.check")}
         </Button>
       ) : (
         result && meta && (
-          <div className="flex flex-col gap-1.5 rounded-xl border border-foreground/25 dark:border-white/15 bg-background/60 p-3 text-center">
-            <span className={cn("inline-block self-center text-xs font-semibold px-2 py-0.5 rounded-md", meta.className)}>
+          <div className="flex flex-col gap-2 rounded-container-lg border border-border-subtle bg-surface-card p-4 text-center">
+            <span className={cn("inline-block self-center text-caption font-semibold px-2 py-0.5 rounded-control-md", meta.className)}>
               {meta.text} ({result.score}%)
             </span>
             {/* diff ของสิ่งที่พิมพ์: เขียว=ตรง แดงขีด=ผิด/หาย อำพัน=เกิน — ชุดสีเดียวกับผลฝึกพูด */}
-            <p className="text-xs leading-relaxed">
+            <p className="text-caption leading-relaxed">
               <SpeakDiff diff={result.diff} />
             </p>
             {/* เฉลยจริง + คำอ่าน — diff เทียบคำอ่านจะโชว์คำอ่าน ไม่ใช่อักษรต้นฉบับ ต้องบอกทั้งคู่ */}
-            <p className="text-sm font-semibold text-foreground wrap-anywhere">{target}</p>
-            {reading && <p className="text-xs italic text-muted-foreground">{reading}</p>}
+            <p className="font-display text-heading-lg font-normal leading-snug text-text-primary wrap-anywhere">{target}</p>
+            {reading && <p className="text-caption italic text-text-secondary">{reading}</p>}
             {result.matchedAgainst === "reading" && (
-              <p className="text-[11px] text-muted-foreground">{t("review.matchedReading")}</p>
+              <p className="text-caption text-text-secondary">{t("review.matchedReading")}</p>
             )}
           </div>
         )

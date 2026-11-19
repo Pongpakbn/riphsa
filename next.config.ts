@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 // security headers พื้นฐานสำหรับแอปสาธารณะ (Vercel)
-// (CSP ยังไม่ใส่ — ต้องจัดการ inline theme script ใน app/layout.tsx ด้วย nonce/hash ก่อน จะทำรอบหน้า)
+// (CSP อยู่ที่ proxy.ts + lib/csp.ts — ต้องใช้ nonce ใหม่ทุก request จึงตั้งเป็นค่าคงที่ที่นี่ไม่ได้)
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },

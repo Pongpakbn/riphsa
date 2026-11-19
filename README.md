@@ -20,7 +20,13 @@ npm run db:seed               # โหลดคลังเริ่มต้น
 npm run dev
 ```
 
-ไม่ตั้ง `APP_PASSWORD` = ไม่มีหน้าล็อกอิน (เหมาะตอน dev ในเครื่อง)
+### ตัวแปร env (`.env`)
+
+| ตัวแปร | จำเป็น | ใช้ทำอะไร |
+|---|---|---|
+| `DATABASE_URL` | ใช่ | Neon Postgres (pooled connection string + `?sslmode=require`) |
+| `GEMINI_API_KEY` | – | แปลออนไลน์ / พูดอีกแบบ / บทความรายวัน / `gen:corpus` — ไม่ตั้ง = ฟีเจอร์ AI แจ้งว่ายังไม่ได้ตั้งคีย์ |
+| `APP_PASSWORD` | – | ล็อกแอปด้วยรหัสผ่าน — ไม่ตั้ง = ไม่มีหน้าล็อกอิน (เหมาะตอน dev ในเครื่อง) |
 
 ## คำสั่งที่ใช้บ่อย
 
@@ -29,7 +35,42 @@ npm run dev
 | `npm run dev` / `build` | รัน dev / build production |
 | `npm test` | เทสต์ (Vitest) |
 | `npm run lint` | ESLint |
-| `npm run db:push` / `db:seed` | sync สคีมา / โหลดข้อมูล seed |
+| `npm run db:push` | sync สคีมาขึ้น DB ตรงๆ (dev ในเครื่อง — production ใช้ migration ด้านล่าง) |
+| `npm run db:generate` / `db:migrate` | สร้างไฟล์ migration จาก `lib/db/schema.ts` ลง `drizzle/` / ใช้ migration ที่ยังไม่ได้ใช้กับ DB |
+| `npm run db:baseline -- --status` / `--yes` | ดูประวัติ migration ใน DB (อ่านอย่างเดียว) / บันทึกว่า `0000_baseline` ใช้แล้ว — สำหรับ DB เดิมที่สร้างด้วย `db:push` (ดูหัวข้อ Migration) |
+| `npm run db:seed` | โหลดคลังจาก `scripts/data/` — คำเตือน: **ล้างตาราง (TRUNCATE) ก่อน** สถานะ SRS/โปรด/คั่นหน้าหายหมด |
+| `npm run db:merge [lang…]` | ขึ้นคลังจากไฟล์ seed แบบ upsert ไม่ล้างตาราง — แก้เฉพาะเนื้อหา สถานะผู้ใช้อยู่ครบ |
+| `npm run db:levels` | อัปเดตเฉพาะคอลัมน์ `level` ให้ตรงกับไฟล์ seed |
+| `npm run db:backfill-norm` | เติม `word_norm` ของ vocab (รันครั้งเดียวหลัง `db:push` ที่เพิ่มคอลัมน์นี้) |
+| `npm run gen:corpus -- <lang>` | ผลิตเนื้อหาเพิ่มด้วย Gemini ลง `scripts/data/<lang>.json` (มี `--dry-run` / `--assign-levels` ฯลฯ ดูหัวไฟล์ `scripts/gen-corpus.ts`) |
 | `npm run csv:import` | แปลง CSV → JSON สำหรับ import (ดู `scripts/csv-to-json.ts`) |
 
 สำรอง/ย้ายข้อมูล: ปุ่ม "จัดการข้อมูล" ในแอป (ส่งออก/นำเข้า JSON) — รูปแบบไฟล์ดู `scripts/data/riphsa-import-template.json`
+
+## Migration (สคีมา DB)
+
+ไฟล์ migration อยู่ใน `drizzle/` และ commit เข้า git — ตรวจย้อนหลังได้ว่าสคีมาเปลี่ยนเมื่อไหร่
+
+**ตั้งค่าครั้งแรกกับ DB เดิม (production ที่สร้างด้วย `db:push`)** — ทำครั้งเดียว:
+
+1. `npx drizzle-kit push --strict --verbose` → ต้องขึ้น "No changes detected" (สคีมาจริงตรงกับ `lib/db/schema.ts`)
+   — ข้อยกเว้นที่รู้แล้ว: `ALTER TABLE "sentences"/"vocab" ALTER COLUMN "tags" SET DEFAULT '{}'` โผล่ทุกครั้ง
+   (บั๊ก drizzle-kit เทียบ default ของคอลัมน์ array ไม่เป็น — `'{}'` กับ `'{}'::text[]`) ยืนยันได้ ไม่แตะข้อมูล
+   ถ้ามีคำสั่งอื่นนอกจากสองบรรทัดนี้ = สคีมาไม่ตรงจริง หยุดก่อน
+2. `npm run db:baseline -- --status` → ดูว่า `db:migrate` จะข้าม baseline หรือไม่ (อ่านอย่างเดียว)
+3. ถ้าบอกว่าต้องบันทึก: `npm run db:baseline -- --yes` → บันทึกว่า `0000_baseline` ใช้แล้ว (ไม่ CREATE TABLE ซ้ำ)
+
+**แก้สคีมาครั้งถัดไป:**
+
+1. แก้ `lib/db/schema.ts`
+2. `npm run db:generate -- --name <ชื่อสั้นๆ>` → ตรวจไฟล์ SQL ที่ได้ (โดยเฉพาะ DROP / เปลี่ยน type)
+3. `npm run db:migrate` กับ DB production **ก่อน** push โค้ดที่ใช้คอลัมน์ใหม่ไป `master` (push = deploy ทันที)
+4. ถ้าต้อง backfill ข้อมูล (แบบ `db:backfill-norm`) รันหลัง migrate
+
+DB ใหม่เปล่าๆ: `npm run db:migrate` ได้เลย ไม่ต้องใช้ `db:baseline`
+
+## ก่อนแก้โค้ด
+
+- [`ARCHITECTURE_RULES.md`](ARCHITECTURE_RULES.md) — กฎโครงสร้าง (ทิศทาง dependency, server/client boundary, auth ใน action)
+- [`docs/FEATURE_TEMPLATE.md`](docs/FEATURE_TEMPLATE.md) — แนวทางเพิ่ม feature / เปิดภาษาใหม่
+- เช็คก่อน push: `npx tsc --noEmit && npm run lint && npm test` (CI รันชุดเดียวกัน — push ไป `master` = deploy production ทันที)

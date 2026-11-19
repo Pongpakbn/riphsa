@@ -21,3 +21,8 @@ export function formatTime(locale: Locale, timestamp: number): string {
     minute: "2-digit",
   }).format(new Date(timestamp))
 }
+
+// ระยะสั้นๆ แบบ "3 วัน" / "3 days" — ใช้ Intl unit ให้ภาษาไทย/อังกฤษ (รวมพหูพจน์) ถูกต้องโดยไม่ต้องเพิ่มคีย์
+export function formatDuration(locale: Locale, value: number, unit: "minute" | "hour" | "day" | "month" | "year"): string {
+  return new Intl.NumberFormat(localeTag(locale), { style: "unit", unit, unitDisplay: "long", maximumFractionDigits: 1 }).format(value)
+}

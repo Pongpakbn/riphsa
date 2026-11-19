@@ -1,30 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, IBM_Plex_Sans_Thai } from "next/font/google";
+import { headers } from "next/headers";
+import { Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import Toaster from "@/components/shared/Toaster";
 import ServiceWorkerRegister from "@/components/shared/ServiceWorkerRegister";
 import I18nProvider from "@/components/shared/I18nProvider";
+import { WdsProvider } from "@pongpakbn/ui"
+;
 import { getLocale, getT } from "@/lib/i18n/server";
 
 // ฟอนต์จริงของ design system "Language Atelier" — next/font ดาวน์โหลดตอน build แล้วเสิร์ฟ same-origin
 // ที่ /_next/static/media/ (browser ไม่ยิงไป Google เลย = ไม่มี external request ตอน runtime)
 // Fraunces: variable font (wght 100–900) → ไม่ต้องระบุ weight; latin-ext จำเป็นเพราะ pinyin มี tone mark (ǐ ǎ ǒ)
-// IBM Plex Sans Thai: ไม่ใช่ variable → ระบุ weight ที่ใช้จริง (font-normal..font-bold); ไม่เอา latin-ext
-//   (UI เป็นไทย+latin ธรรมดา — tone mark pinyin เป็นเรื่องของ Fraunces ฝั่ง display อยู่แล้ว)
 // preload: false ทั้งคู่ — default (true) จะ inject <link rel="preload"> ให้ทุกไฟล์ (ทุก weight×subset)
 // ทั้งที่ browser ใช้จริงเฉพาะไฟล์ที่มี glyph ถูก render ตาม unicode-range → โหลดมาทิ้ง + warning
 // "preloaded but not used" ใน console; ปิดแล้วโหลดตาม CSS ปกติ (same-origin + SW cache กันไว้อยู่แล้ว)
-const fraunces = Fraunces({
+// Source Serif 4: serif ของข้อความภาษาเป้าหมาย (โทน Claude clean) — variable (wght + opsz) ไม่ต้องระบุ weight
+// latin-ext จำเป็นเพราะ pinyin/ภาษายุโรปมีเครื่องหมายกำกับ (ǐ ǎ é ñ)
+const serif = Source_Serif_4({
   subsets: ["latin", "latin-ext"],
   display: "swap",
-  variable: "--font-fraunces",
-  preload: false,
-});
-const plexThai = IBM_Plex_Sans_Thai({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["thai", "latin"],
-  display: "swap",
-  variable: "--font-plex-thai",
+  variable: "--font-serif",
   preload: false,
 });
 // description ตามภาษา UI ของผู้ใช้ (อ่าน cookie) — เหลือชื่อแอปเป็น brand เดิมทั้งสองภาษา
@@ -56,25 +52,32 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const locale = await getLocale();
+  // nonce ของ CSP จาก proxy.ts — inline script ที่เราเขียนเองต้องใส่เอง (script ของ Next ได้ nonce อัตโนมัติ)
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang={locale} suppressHydrationWarning className={`${fraunces.variable} ${plexThai.variable} h-full antialiased font-sans`}>
+    <html lang={locale} data-brand="mono" data-theme="light" suppressHydrationWarning className={`${serif.variable} h-full antialiased font-sans`}>
       <body className="min-h-full flex flex-col">
         {/* no-flash: ตั้ง class .dark บน <html> ก่อน paint ตามค่าที่เก็บ/ค่า system
             (suppressHydrationWarning บน <html> เพื่อไม่ให้ React ตือนเรื่อง className ถูกแก้ก่อน hydrate) */}
+        {/* suppressHydrationWarning: browser ซ่อนค่า nonce จาก DOM หลังโหลด → ค่าฝั่ง client ว่างเสมอ */}
         <script
+          nonce={nonce}
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var k='riphsa:theme';var t=localStorage.getItem(k);var d=window.matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(t!=='light'&&d)){document.documentElement.classList.add('dark')}}catch(e){}})()",
+              "(function(){try{var k='riphsa:theme';var t=localStorage.getItem(k);var d=window.matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(t!=='light'&&d)){document.documentElement.classList.add('dark');document.documentElement.setAttribute('data-theme','dark')}}catch(e){}})()",
           }}
         />
         {/* ภาษา UI จาก cookie — SSR ส่ง initial ให้ provider จึงไม่มี flash ภาษาผิดตอนโหลด
             (Toaster อยู่ใน provider เพื่อใช้ aria-label ตามภาษาได้) */}
         <I18nProvider locale={locale}>
+          <WdsProvider lang={locale}>
           {children}
           {/* Toast container — mount ครั้งเดียวที่ root (store เป็น singleton ฝั่ง client) */}
           <Toaster />
           {/* ลงทะเบียน service worker (offline PWA) — หลัง window load ไม่แย่ง startup */}
           <ServiceWorkerRegister />
+          </WdsProvider>
         </I18nProvider>
       </body>
     </html>

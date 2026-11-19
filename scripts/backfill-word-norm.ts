@@ -56,7 +56,7 @@ async function main() {
   if (remaining.length > 0) {
     throw new Error(`ยังเหลือ ${remaining.length} แถวที่ NULL — ลองรันใหม่`)
   }
-  console.log(`✅ เสร็จ: เติม word_norm ${done} แถว`)
+  console.log(`เสร็จ: เติม word_norm ${done} แถว`)
 }
 
 main().catch((err) => {

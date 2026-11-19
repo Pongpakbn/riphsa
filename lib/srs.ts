@@ -42,6 +42,13 @@ function roundInterval(days: number): number {
 // prev = undefined ถือเป็นการ์ดใหม่ (เพิ่งเข้าระบบทบทวนครั้งแรก)
 // การ์ดใหม่ให้ interval สั้น (1 วัน / 4 วัน) เพื่อให้เจอซ้ำเร็วตอนยังไม่เคยชิน
 export function gradeSrs(prev: SrsState | undefined, rating: Grade, now: Date = new Date()): SrsState {
+  // ทบทวนก่อนถึงกำหนด (โหมดฝึก ทั้งหมด/โปรด/คั่นหน้า ทบทวนการ์ดที่ยังไม่ due ได้) แล้ว "จำได้" →
+  // ไม่ขยาย interval/ease: ยังไม่ได้พิสูจน์ว่าจำได้ข้ามช่วงเวลาที่นัดไว้ — ถ้าคูณ interval ทุกครั้ง
+  // ฝึกซ้ำ 5 รอบในวันเดียวจะดัน 1 วัน → ~98 วัน การ์ดหายไปจนลืม; ตอบ "อีกครั้ง" ยังนับเต็ม (ลืมจริงคือข้อมูลจริง)
+  if (prev && rating !== 1 && now.getTime() < new Date(prev.dueAt).getTime()) {
+    return { ...prev, lastReviewedAt: now.toISOString() }
+  }
+
   // ค่าตั้งต้น: การ์ดใหม่เริ่มจาก ease มาตรฐาน, การ์ดเดิมสืบต่อค่าเดิม
   const easeBefore = prev?.ease ?? EASE_START
   const ease = clampEase(easeBefore + EASE_DELTA[rating])
@@ -69,6 +76,13 @@ export function gradeSrs(prev: SrsState | undefined, rating: Grade, now: Date = 
     lapses: (prev?.lapses ?? 0) + (rating === 1 && prev ? 1 : 0),
     lastReviewedAt: now.toISOString(),
   }
+}
+
+// คะแนนที่ทบทวน ณ เวลา at "เก่ากว่าหรือเท่ากับ" สถานะที่มีอยู่แล้ว → ไม่ต้องใช้ (ข้ามการ์ดนั้น)
+// ใช้ตอน replay session จากคิวออฟไลน์: (1) มีการทบทวนใหม่กว่าเขียนไปก่อนแล้ว → ห้ามเอาของเก่าทับ
+// (2) ส่งซ้ำ (ส่งสำเร็จแต่ response หาย → client ส่งอีกรอบ เวลาเดิม) → lastReviewedAt เท่ากันพอดี = ข้าม ไม่นับซ้ำ
+export function isStaleReview(prev: SrsState | undefined, at: Date): boolean {
+  return prev !== undefined && new Date(prev.lastReviewedAt).getTime() >= at.getTime()
 }
 
 // ---- การคำนวณ "ค้างทบทวนวันนี้" (client-side บน corpus ที่โหลดแล้ว — ไม่ใช้ DB ตอน render) ----
@@ -99,4 +113,26 @@ export function splitByDue(data: LangData, now: Date = new Date()): DueSplit {
     newSentences: data.sentences.filter((s) => !s.srs),
     newVocab: data.vocab.filter((v) => !v.srs),
   }
+}
+
+// ---- พรีวิวระยะบนปุ่มให้คะแนน ("เจออีก 3 วัน") ----
+// ผู้เรียนต้องเห็นผลของปุ่มก่อนกด ไม่งั้น "ยาก/ได้/ง่าย" เป็นคำลอยๆ ที่ตีความไม่เหมือนกัน
+// คิดจาก dueAt ใหม่ − now (ไม่ใช่ intervalDays) ให้ครอบกรณีทบทวนก่อนกำหนดที่ gradeSrs คงสถานะเดิมไว้ด้วย
+
+export type IntervalUnit = 'minute' | 'hour' | 'day' | 'month' | 'year'
+
+export function nextReviewInMs(prev: SrsState | undefined, rating: Grade, now: Date = new Date()): number {
+  return Math.max(0, new Date(gradeSrs(prev, rating, now).dueAt).getTime() - now.getTime())
+}
+
+// ปัดระยะเป็นหน่วยเดียวที่คนอ่านเข้าใจทันที — ไม่ต้องแม่นระดับนาที แค่พอให้ตัดสินใจกดปุ่ม
+export function intervalUnit(ms: number): { value: number; unit: IntervalUnit } {
+  const min = ms / 60_000
+  if (min < 60) return { value: Math.max(1, Math.round(min)), unit: 'minute' }
+  const hr = min / 60
+  if (hr < 22) return { value: Math.round(hr), unit: 'hour' }
+  const day = hr / 24
+  if (day < 30) return { value: Math.max(1, Math.round(day)), unit: 'day' }
+  if (day < 365) return { value: Math.round(day / 30), unit: 'month' }
+  return { value: Math.round((day / 365) * 10) / 10, unit: 'year' }
 }

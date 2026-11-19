@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { EASE_MAX, EASE_MIN, EASE_START, INTERVAL_MAX_DAYS, gradeSrs, isDue, dueReviewCount, splitByDue } from '@/lib/srs'
+import { EASE_MAX, EASE_MIN, EASE_START, INTERVAL_MAX_DAYS, gradeSrs, isDue, isStaleReview, dueReviewCount, splitByDue, nextReviewInMs, intervalUnit } from '@/lib/srs'
 import type { LangData, SrsState } from '@/lib/types'
 
 // เวลาอ้างอิงคงที่ — ทุก test ใช้ T เดียวกัน ผล dueAt จึงเทียบเป็น absolute ได้
 const T = new Date('2026-09-05T10:00:00.000Z')
 const DAY = 86_400_000
+// ทบทวนตรงเวลานัดพอดี — ไล่คะแนนต่อกันหลายรอบแบบผู้เรียนจริง (ไม่ใช่กดซ้ำในวินาทีเดียว = ทบทวนก่อนกำหนด)
+const dueOf = (s: SrsState) => new Date(s.dueAt)
 
 // สถานะตั้งต้นแบบการ์ดที่ทบทวนมาแล้ว 3 รอบ (interval 7 วัน ease 2.5)
 const mid: SrsState = {
@@ -76,27 +78,51 @@ describe('gradeSrs — การ์ดที่มีประวัติ', () 
 
   it('ตอบ "ได้" ต่อจาก "อีกครั้ง" → interval ไม่ต่ำกว่า 1 วัน (กันค้างเป็นวงจร 10 นาที)', () => {
     const afterAgain = gradeSrs(mid, 1, T)
-    const recovered = gradeSrs(afterAgain, 3, T)
+    const recovered = gradeSrs(afterAgain, 3, dueOf(afterAgain))
     expect(recovered.intervalDays).toBeGreaterThanOrEqual(1)
+  })
+})
+
+describe('gradeSrs — ทบทวนก่อนถึงกำหนด (โหมดฝึก)', () => {
+  // การ์ดที่นัดไว้อีก 3 วันข้างหน้า
+  const notDue: SrsState = { ...mid, dueAt: new Date(T.getTime() + 3 * DAY).toISOString() }
+
+  it('จำได้ (ยาก/ได้/ง่าย) → interval/ease/dueAt/lapses คงเดิม อัปเดตแค่ lastReviewedAt', () => {
+    for (const r of [2, 3, 4] as const) {
+      const s = gradeSrs(notDue, r, T)
+      expect(s).toEqual({ ...notDue, lastReviewedAt: T.toISOString() })
+    }
+  })
+
+  it('ฝึกซ้ำหลายรอบในวันเดียว → interval ไม่พอง (เดิม 1 วันพองเป็น ~98 วัน)', () => {
+    let s = gradeSrs(undefined, 3, T) // การ์ดใหม่ → 1 วัน
+    for (let i = 1; i <= 5; i++) s = gradeSrs(s, 3, new Date(T.getTime() + i * 3_600_000))
+    expect(s.intervalDays).toBe(1)
+  })
+
+  it('อีกครั้ง → นับเต็ม (ลืมจริงแม้ยังไม่ถึงกำหนด) + lapse +1', () => {
+    const s = gradeSrs(notDue, 1, T)
+    expect(s.intervalDays).toBeCloseTo(10 / (24 * 60), 6)
+    expect(s.lapses).toBe(1)
   })
 })
 
 describe('gradeSrs — clamp', () => {
   it('ease ไม่ทะลุขอบ [1.3, 3.0] แม้กดอีกครั้งหลายรอบติด', () => {
     let s: SrsState | undefined
-    for (let i = 0; i < 10; i++) s = gradeSrs(s, 1, T)
+    for (let i = 0; i < 10; i++) s = gradeSrs(s, 1, s ? dueOf(s) : T)
     expect(s!.ease).toBe(EASE_MIN)
   })
 
   it('ease ไม่เกิน 3.0 แม้กดง่ายหลายรอบติด', () => {
     let s: SrsState | undefined
-    for (let i = 0; i < 10; i++) s = gradeSrs(s, 4, T)
+    for (let i = 0; i < 10; i++) s = gradeSrs(s, 4, s ? dueOf(s) : T)
     expect(s!.ease).toBe(EASE_MAX)
   })
 
   it('interval สูงสุด 365 วัน (การ์ดง่ายมากก็ไม่หายไปเกินปี)', () => {
     let s: SrsState | undefined
-    for (let i = 0; i < 40; i++) s = gradeSrs(s, 4, T)
+    for (let i = 0; i < 40; i++) s = gradeSrs(s, 4, s ? dueOf(s) : T)
     expect(s!.intervalDays).toBeLessThanOrEqual(INTERVAL_MAX_DAYS)
   })
 })
@@ -143,5 +169,46 @@ describe('splitByDue', () => {
     expect(split.dueVocab.map((v) => v.id)).toEqual(['vdue'])
     expect(split.newSentences.map((s) => s.id)).toEqual(['new'])
     expect(split.newVocab.map((v) => v.id)).toEqual(['vnew'])
+  })
+})
+
+describe('isStaleReview — replay จากคิวออฟไลน์', () => {
+  it('การ์ดใหม่ (ไม่มีสถานะ) → ไม่ stale เสมอ', () => {
+    expect(isStaleReview(undefined, T)).toBe(false)
+  })
+
+  it('มีการทบทวนใหม่กว่าเวลาของ replay → stale (ห้ามเอาของเก่าทับ)', () => {
+    expect(isStaleReview({ ...mid, lastReviewedAt: '2026-09-05T11:00:00.000Z' }, T)).toBe(true)
+  })
+
+  it('ส่งซ้ำ session เดิม (เวลาเท่ากันพอดี) → stale = ไม่นับซ้ำ', () => {
+    const once = gradeSrs(mid, 3, T)
+    expect(isStaleReview(once, T)).toBe(true)
+  })
+
+  it('replay ที่ใหม่กว่าสถานะ → ไม่ stale', () => {
+    expect(isStaleReview(mid, T)).toBe(false) // mid ทบทวนล่าสุด 2026-08-25
+  })
+})
+
+describe('nextReviewInMs + intervalUnit (พรีวิวบนปุ่มให้คะแนน)', () => {
+  it('การ์ดใหม่: ลืม 10 นาที · ยาก/ได้ 1 วัน · ง่าย 4 วัน', () => {
+    expect(intervalUnit(nextReviewInMs(undefined, 1, T))).toEqual({ value: 10, unit: 'minute' })
+    expect(intervalUnit(nextReviewInMs(undefined, 2, T))).toEqual({ value: 1, unit: 'day' })
+    expect(intervalUnit(nextReviewInMs(undefined, 3, T))).toEqual({ value: 1, unit: 'day' })
+    expect(intervalUnit(nextReviewInMs(undefined, 4, T))).toEqual({ value: 4, unit: 'day' })
+  })
+
+  it('ทบทวนก่อนกำหนดแล้วจำได้ → บอกระยะถึงนัดเดิม ไม่ใช่ interval ใหม่', () => {
+    const early: SrsState = { ...mid, dueAt: new Date(T.getTime() + 2 * DAY).toISOString() }
+    expect(intervalUnit(nextReviewInMs(early, 3, T))).toEqual({ value: 2, unit: 'day' })
+  })
+
+  it('ปัดหน่วยตามสเกล', () => {
+    expect(intervalUnit(30_000)).toEqual({ value: 1, unit: 'minute' })
+    expect(intervalUnit(5 * 3_600_000)).toEqual({ value: 5, unit: 'hour' })
+    expect(intervalUnit(23 * 3_600_000)).toEqual({ value: 1, unit: 'day' })
+    expect(intervalUnit(60 * DAY)).toEqual({ value: 2, unit: 'month' })
+    expect(intervalUnit(365 * DAY)).toEqual({ value: 1, unit: 'year' })
   })
 })

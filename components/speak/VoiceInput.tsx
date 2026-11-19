@@ -7,8 +7,8 @@
 // รองรับ leadingIcon (ไอคอนซ้าย เช่น Search) เพื่อใช้ได้ทั้งในฟอร์มและช่องค้นหา
 
 import * as React from 'react'
-import { Mic, X } from 'lucide-react'
-import { Button } from "@/components/ui/button"
+import { MicIcon, XIcon } from "@pongpakbn/icons"
+import { IconButton } from "@pongpakbn/ui"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -28,6 +28,8 @@ type VoiceInputProps = {
   rows?: number                  // ใช้ตอน multiline เท่านั้น
   disabled?: boolean
   variant?: "default" | "onDark" // ส่งต่อให้ Input (single-line เท่านั้น — ยังไม่มี Textarea บนพื้นมืด)
+  onFinalResult?: (text: string) => void // พูดจบประโยค (final) — เช่นหน้าแชท "พูดแล้วส่งเลย"
+  onListenStart?: () => void // กดไมค์เริ่มฟัง — เช่นหยุดเสียงที่กำลังเล่น กันไมค์จับเสียงลำโพงตัวเอง
 }
 
 export function VoiceInput({
@@ -43,11 +45,16 @@ export function VoiceInput({
   rows,
   disabled,
   variant,
+  onFinalResult,
+  onListenStart,
 }: VoiceInputProps) {
   const { t } = useI18n()
   const { isListening, supported, start, stop } = useSpeechRecognition(lang, {
     // เขียนผลเสียง (รวม interim ระหว่างพูด) ตรงลง value ของช่อง
-    onResult: (text) => onChange(text),
+    onResult: (text, isFinal) => {
+      onChange(text)
+      if (isFinal && text) onFinalResult?.(text)
+    },
   })
 
   // แสดงปุ่ม X เฉพาะตอนมีค่าจะล้าง
@@ -78,45 +85,40 @@ export function VoiceInput({
         <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} id={id} disabled={disabled} variant={variant} className={fieldClassName} />
       )}
       {showClear && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={onClear}
-          aria-label={t("voice.clearAria")}
-          className={cn(
-            "absolute h-7 w-7 rounded-full opacity-70 hover:opacity-100 hover:bg-foreground/10",
+        <IconButton label={t("voice.clearAria")} size="sm" variant="ghost" icon={<XIcon size="sm"  />} type="button" onClick={onClear} className={cn(
+            "absolute h-7 w-7 rounded-pill opacity-70 hover:opacity-100 hover:bg-text-primary/10",
             // มีปุ่มไมค์ → เลื่อน X ไปทางซ้ายให้พ้น; ไม่มี → ติดขอบขวา
             supported ? "right-10" : "right-2",
             multiline ? "top-2" : "top-1/2 -translate-y-1/2",
-          )}
-        >
-          <X className="h-4 w-4" />
-        </Button>
+          )} />
       )}
       {supported && (
-        <Button
-          type="button"
+        <IconButton
+          label={isListening ? t("voice.stopAria") : t("voice.speakAria")}
+          size="sm"
           variant="ghost"
-          size="icon-sm"
-          onClick={() => (isListening ? stop() : start())}
-          aria-label={isListening ? t("voice.stopAria") : t("voice.speakAria")}
-          aria-pressed={isListening}
+          pressed={isListening}
+          onClick={() => {
+            if (isListening) return stop()
+            onListenStart?.()
+            start()
+          }}
           className={cn(
-            "absolute right-2 h-7 w-7 rounded-full opacity-70 hover:opacity-100 hover:bg-foreground/10",
+            "absolute right-2 opacity-70 hover:opacity-100",
             // Textarea สูง → วางปุ่มมุมขวาบน; Input → กึ่งกลางแนวตั้ง
             multiline ? "top-2" : "top-1/2 -translate-y-1/2",
           )}
-        >
-          {isListening ? (
-            <span className="relative flex h-3 w-3">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75 animate-ping" />
-              <span className="relative inline-flex h-3 w-3 rounded-full bg-red-500" />
-            </span>
-          ) : (
-            <Mic className="h-4 w-4" />
-          )}
-        </Button>
+          icon={
+            isListening ? (
+              <span className="relative flex h-3 w-3">
+                <span className="absolute inline-flex h-full w-full rounded-pill bg-feedback-danger-solid opacity-75 animate-ping" />
+                <span className="relative inline-flex h-3 w-3 rounded-pill bg-feedback-danger-solid" />
+              </span>
+            ) : (
+              <MicIcon size="sm" />
+            )
+          }
+        />
       )}
     </div>
   )

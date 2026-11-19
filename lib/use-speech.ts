@@ -8,6 +8,7 @@
 import { useCallback, useEffect } from 'react'
 import { LANG_BY_CODE } from '@/lib/languages'
 import { DEFAULT_SPEECH_RATE, resolveRate } from '@/lib/speech-rate'
+import { pickVoice } from '@/lib/speech-voice'
 
 // cache เสียง TTS ระดับ module — getVoices() ครั้งแรกหลังโหลดหน้าอาจว่าง แล้ว browser เติมทีหลัง (voiceschanged)
 let cachedVoices: SpeechSynthesisVoice[] = []
@@ -21,10 +22,11 @@ function primeVoices(synth: SpeechSynthesis): SpeechSynthesisVoice[] {
   return cachedVoices
 }
 
-export type SpeakOpts = { rate?: number; lang?: string }
+// onEnd = เรียกเมื่ออ่านจบ/ถูกตัด (end หรือ error) — หน้าแชทโหมดคุยต่อเนื่องใช้เปิดไมค์ต่อ
+export type SpeakOpts = { rate?: number; lang?: string; onEnd?: () => void }
 
 // defaultLangCode = ภาษาเริ่มต้นของหน้า (opts.lang ระบุทับได้ เช่น หน้าบทความส่ง 'en' ตลอด)
-// defaultRate = ความเร็ว base ที่ผู้ใช้ตั้งในเมนู ⚙ — opts.rate กลายเป็น "ตัวคูณสัมพัทธ์" กับ base
+// defaultRate = ความเร็ว base ที่ผู้ใช้ตั้งในเมนูตั้งค่า — opts.rate กลายเป็น "ตัวคูณสัมพัทธ์" กับ base
 // (ไม่ส่ง opts.rate = ความเร็ว base เป๊ะ, ส่ง 0.7 = ช้ากว่า base อีก เช่น base 1 → 0.7)
 export function useSpeak(defaultLangCode: string, defaultRate: number = DEFAULT_SPEECH_RATE) {
   // ออกจากหน้า (unmount) = หยุดเสียง — speechSynthesis เป็นของ tab ไม่ใช่ของ component
@@ -48,10 +50,14 @@ export function useSpeak(defaultLangCode: string, defaultRate: number = DEFAULT_
       if (tts) {
         utterance.lang = tts
         // เลือก voice ที่ตรีภาษา ถ้ามี — ไม่งั้น browser ใช้ default ซึ่งอาจผิดภาษา
-        const voices = primeVoices(synth)
-        const base = tts.split('-')[0]
-        const match = voices.find((v) => v.lang === tts) ?? voices.find((v) => v.lang.startsWith(base))
+        // เลือกเสียงที่สมจริงที่สุดของภาษานั้น (Natural/Google/Premium ก่อนเสียงระบบ) — ดู lib/speech-voice.ts
+        const match = pickVoice(primeVoices(synth), tts)
         if (match) utterance.voice = match
+      }
+      if (opts?.onEnd) {
+        const done = opts.onEnd
+        utterance.onend = () => done()
+        utterance.onerror = () => done()
       }
       synth.speak(utterance)
     },
