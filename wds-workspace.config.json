@@ -1,0 +1,14 @@
+{
+  "id": "riphsa",
+  "name": "RiPhSa",
+  "description": "Language learning: read articles, chat, review and look up phrases.",
+  "icon": "languages",
+  "brand": "mono",
+  "appUrl": "https://riphsa.vercel.app/",
+  "pages": [
+    { "id": "home", "title": "Home", "path": "/" },
+    { "id": "article", "title": "Article", "path": "/article" },
+    { "id": "chat", "title": "Chat", "path": "/chat" },
+    { "id": "review", "title": "Review", "path": "/review" }
+  ]
+}
