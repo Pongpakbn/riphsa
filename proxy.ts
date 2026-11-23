@@ -47,10 +47,11 @@ export async function proxy(request: NextRequest) {
 }
 
 // ไม่รัน proxy บน static assets — ทั้งของ Next และไฟล์ใน public/ (โลโก้/ไอคอน/ธง/manifest/sw.js)
+// wds-workspace.json = manifest ที่ workspace registry ของ design system อ่าน (ชื่อ เวอร์ชัน ไม่มีข้อมูลผู้ใช้) ต้องเปิดได้โดยไม่ล็อกอิน
 // ไฟล์ใน public/ ต้องข้ามด้วย: ไม่งั้นตอนยังไม่ล็อกอิน /logo.png โดน redirect ไป /login
 // → หน้า login ได้ HTML แทนรูป = โลโก้แตก (ไฟล์พวกนี้เป็นของสาธารณะอยู่แล้ว ไม่มีข้อมูลผู้ใช้)
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|logo.png|icon.png|maskable-icon.png|apple-icon.png|manifest.webmanifest|sw.js|flags/).*)',
+    '/((?!_next/static|_next/image|favicon.ico|logo.png|icon.png|maskable-icon.png|apple-icon.png|manifest.webmanifest|wds-workspace.json|sw.js|flags/).*)',
   ],
 }
