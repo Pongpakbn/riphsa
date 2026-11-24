@@ -2,6 +2,7 @@
   "id": "riphsa",
   "name": "RiPhSa",
   "description": "Language learning: read articles, chat, review and look up phrases.",
+  "accent": 4,
   "icon": "languages",
   "brand": "mono",
   "appUrl": "https://riphsa.vercel.app/",
@@ -12,6 +13,7 @@
     { "id": "review", "title": "Review", "path": "/review" }
   ],
   "project": {
+    "lang": "th",
     "summary": "แอปคลังประโยคและคำศัพท์สำหรับใช้ตอนคุยจริง: ค้นหา ฟังเสียง ทบทวนแบบ SRS อ่านบทความรายวัน คุยกับ AI และค้นออนไลน์ด้วย Gemini",
     "gettingStarted": [
       "ใช้ Node 22 ขึ้นไป แล้ว clone repository",
@@ -33,26 +35,32 @@
     "notes": [
       {
         "title": "db:seed ล้างตารางก่อนโหลด",
+        "level": "warning",
         "text": "npm run db:seed ทำ TRUNCATE ก่อน สถานะการทบทวนและรายการโปรดจะหาย ถ้าต้องการเพิ่มเนื้อหาโดยไม่ล้างให้ใช้ npm run db:merge (upsert)"
       },
       {
         "title": "production ใช้ migration ไม่ใช่ db:push",
+        "level": "warning",
         "text": "db:push ใช้เฉพาะ dev ในเครื่อง ส่วน production ใช้ไฟล์ใน drizzle/ ผ่าน db:generate และ db:migrate และมี db:baseline ไว้บันทึกว่า 0000_baseline ถูกใช้แล้ว"
       },
       {
         "title": "กฎโครงสร้างโค้ด",
+        "level": "info",
         "text": "UI ห้ามเรียก API หรือ DB ตรง ๆ business rules อยู่ใน lib/ เท่านั้น fetch() อยู่ใน lib/gemini-client.ts ที่เดียว DATABASE_URL อ่านเฉพาะใน lib/db/index.ts และ server action ที่เขียน DB ต้องเรียก assertAuthed() อ่านครบทั้ง 8 ข้อใน ARCHITECTURE_RULES.md ก่อนแตะโค้ด"
       },
       {
         "title": "production ไม่ล็อกรหัสผ่านโดยตั้งใจ",
+        "level": "info",
         "text": "ตอนนี้ไม่ได้ตั้ง APP_PASSWORD บน production ทุกหน้าจึงเปิดได้โดยไม่ต้องล็อกอิน (มี commit ยืนยันว่าเลือกแบบนี้) ถ้าจะล็อกให้ตั้งค่านี้ใน Vercel"
       },
       {
         "title": "สร้าง lockfile ด้วย npm 10",
+        "level": "info",
         "text": "CI ใช้ npm 10 บน Linux ถ้าสร้าง package-lock.json ด้วย npm 11 บน Windows รายการ @emnapi จะหายและ npm ci ล้ม และต้องตั้ง integrity ของ tarball ใน vendor/ ใหม่ทุกครั้งที่แพ็ก design system"
       },
       {
         "title": "อัปเกรด design system",
+        "level": "info",
         "text": "รัน npm run vendor:ds ชี้ไปที่โฟลเดอร์ workspace-design-system แล้วแก้เวอร์ชัน file:vendor/... ใน package.json และ commit vendor/ กับ lockfile"
       }
     ]
