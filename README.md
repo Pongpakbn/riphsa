@@ -12,6 +12,14 @@
 
 ## เริ่มต้น
 
+design system (`@pongpakbn/{fonts,icons,tokens,ui}`) ติดตั้งจาก GitHub Packages (private, ดู `.npmrc` ที่ชี้ scope `@pongpakbn` ไป `https://npm.pkg.github.com`) — ต้องมี token แบบ classic ที่มีสิทธิ์ `read:packages` ก่อน `npm install`:
+
+- **เครื่อง dev**: ใส่ใน `~/.npmrc` (ห้าม commit token ลง `.npmrc` ของ repo) — `//npm.pkg.github.com/:_authToken=<token>`
+- **CI (GitHub Actions)**: secret `GH_PACKAGES_TOKEN` (ถ้าไม่ตั้ง workflow ใช้ `GITHUB_TOKEN` ซึ่งได้ผลเมื่อ package ให้สิทธิ์ Actions กับ repo นี้)
+- **Vercel**: env `NODE_AUTH_TOKEN`
+
+อัปเดตเวอร์ชันโดย Renovate (`renovate.json` ใช้ preset จาก `Pongpakbn/work-space`)
+
 ```bash
 npm install
 cp .env.example .env          # ใส่ DATABASE_URL (+ GEMINI_API_KEY, APP_PASSWORD ถ้าใช้)

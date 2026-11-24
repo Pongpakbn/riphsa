@@ -1,6 +1,7 @@
 # CI — ตาข่ายก่อนขึ้น production (ทุก push ไป master = Vercel deploy ทันที)
 # เช็คสิ่งที่ build ผ่านไม่ได้การันตี: type รั่ว, lint พัง, เทสต์ fail
-# design system (@pongpakbn/*) เก็บเป็น tarball ใน vendor/ — npm ci ไม่ต้องใช้ token
+# design system (@pongpakbn/*) ติดตั้งจาก GitHub Packages (private) — npm ci ต้องมี token read:packages:
+# secret GH_PACKAGES_TOKEN ถ้ามี ไม่งั้นใช้ GITHUB_TOKEN (ได้ผลเมื่อ package ให้สิทธิ์ Actions กับ repo นี้)
 # job check ไม่รัน next build (Vercel build ให้อยู่แล้ว) — job e2e build เองเพื่อทดสอบกับ production server
 
 name: CI
@@ -15,6 +16,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  packages: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -28,8 +33,12 @@ jobs:
           # ข้ามแพลตฟอร์ม (esbuild/@emnapi ครึ่งเดียวใน lock → npm ci EUSAGE)
           node-version: 24
           cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: "@pongpakbn"
 
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Typecheck
         run: npx tsc --noEmit
@@ -52,8 +61,12 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: "@pongpakbn"
 
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium

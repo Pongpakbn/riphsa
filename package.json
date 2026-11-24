@@ -23,15 +23,14 @@
     "db:backfill-norm": "tsx --env-file=.env scripts/backfill-word-norm.ts",
     "db:levels": "tsx --env-file=.env scripts/apply-levels.ts",
     "csv:import": "tsx scripts/csv-to-json.ts",
-    "gen:corpus": "tsx --env-file=.env scripts/gen-corpus.ts",
-    "vendor:ds": "node scripts/vendor-design-system.mjs"
+    "gen:corpus": "tsx --env-file=.env scripts/gen-corpus.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
-    "@pongpakbn/fonts": "file:vendor/pongpakbn-fonts-0.4.0.tgz",
-    "@pongpakbn/icons": "file:vendor/pongpakbn-icons-0.4.0.tgz",
-    "@pongpakbn/tokens": "file:vendor/pongpakbn-tokens-0.4.0.tgz",
-    "@pongpakbn/ui": "file:vendor/pongpakbn-ui-0.4.0.tgz",
+    "@pongpakbn/fonts": "0.5.0",
+    "@pongpakbn/icons": "0.5.0",
+    "@pongpakbn/tokens": "0.5.0",
+    "@pongpakbn/ui": "0.5.0",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.2",
     "next": "16.2.10",
