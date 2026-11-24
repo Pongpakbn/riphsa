@@ -46,6 +46,7 @@ function projectBlock(config, pkg) {
   const docs = unique.map((p) => ({ title: titles.get(p) ?? p.split("/").pop(), path: p }));
 
   return {
+    ...(hand.lang ? { lang: hand.lang } : {}),
     ...(hand.summary ? { summary: hand.summary } : {}),
     ...(stack.length ? { stack } : {}),
     ...(commands.length ? { commands } : {}),
