@@ -490,7 +490,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
                   onPickSuggestion={setSearchQuery}
                 />
               ) : (
-                <div className="@container overflow-hidden rounded-container-lg border border-border-subtle bg-surface-card">
+                <div className="@container shrink-0 overflow-hidden rounded-container-lg border border-border-subtle bg-surface-card">
                   {pagedSentences.slice.map((item) => (
                     <SentenceCard
                       key={item.id}
@@ -532,7 +532,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
                   onPickSuggestion={setSearchQuery}
                 />
               ) : (
-                <div className="@container overflow-hidden rounded-container-lg border border-border-subtle bg-surface-card">
+                <div className="@container shrink-0 overflow-hidden rounded-container-lg border border-border-subtle bg-surface-card">
                   {pagedVocab.slice.map((item) => (
                     <VocabCard
                       key={item.id}
