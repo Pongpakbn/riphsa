@@ -522,10 +522,14 @@ export const th: Dict = {
   "error.title": "เกิดข้อผิดพลาด",
   "error.desc": "มีบางอย่างผิดพลาดในหน้านี้ ลองอีกครั้งได้เลย",
   "error.globalDesc": "แอปมีปัญหาชั่วคราว — ลองโหลดใหม่อีกครั้ง",
+  "notFound.title": "ไม่พบหน้านี้",
+  "notFound.desc": "ลิงก์อาจผิดหรือหน้านี้ถูกย้ายไปแล้ว กลับไปที่คลังของคุณได้เลย",
+  "notFound.home": "กลับหน้าแรก",
 
   // ---- metadata รายหน้า ----
   "article.metaTitle": "บทความวันนี้ — riphsa",
   "offline.metaTitle": "ออฟไลน์ — riphsa",
+  "notFound.metaTitle": "ไม่พบหน้า — riphsa",
   "chat.metaTitle": "คุยกับ AI — riphsa",
 
   // ---- หน้าคุยกับ AI (components/ChatSession.tsx) ----

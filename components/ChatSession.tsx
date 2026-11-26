@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState, type ComponentType } from "react"
 import Link from "next/link"
 import { AlertCircleIcon, ArrowLeftIcon, BedDoubleIcon, BriefcaseIcon, GlobeIcon, HandIcon, HeadphonesIcon, HeartPulseIcon, LanguagesIcon, MessageCircleIcon, MicIcon, PlaneIcon, RotateCcwIcon, SendIcon, ShoppingBagIcon, SparklesIcon, SunIcon, UtensilsIcon, Volume2Icon, VolumeXIcon } from "@pongpakbn/icons"
+import { ConversationIllustration } from "@pongpakbn/illustrations"
 import type { IconProps } from "@pongpakbn/icons"
 import { Spinner, IconButton } from "@pongpakbn/ui"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -354,9 +355,9 @@ export default function ChatSession({ lang }: { lang: string }) {
       <main className="relative z-10 mx-auto w-full max-w-3xl flex-1 px-4 md:px-6 py-6 flex flex-col gap-4">
         {msgs.length === 0 && !pending ? (
           <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-5 py-10 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-pill bg-background-subtle">
-              <MessageCircleIcon size="md" aria-hidden className="text-text-secondary" />
-            </span>
+            <div aria-hidden className="w-full max-w-60">
+              <ConversationIllustration />
+            </div>
             <div className="flex flex-col gap-1">
               <p className="font-display text-heading-md">{t("chat.emptyTitle", { lang: language?.label ?? lang })}</p>
               <p className="text-body-sm text-text-secondary">{t("chat.emptyHint", { lang: language?.label ?? lang })}</p>

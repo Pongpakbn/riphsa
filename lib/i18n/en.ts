@@ -521,10 +521,14 @@ export const en = {
   "error.title": "Something went wrong",
   "error.desc": "Something broke on this page — try again",
   "error.globalDesc": "The app is having a temporary problem — try reloading",
+  "notFound.title": "Page not found",
+  "notFound.desc": "The link may be wrong or the page has moved. Head back to your vault.",
+  "notFound.home": "Back to home",
 
   // ---- metadata รายหน้า ----
   "article.metaTitle": "Today’s article — riphsa",
   "offline.metaTitle": "Offline — riphsa",
+  "notFound.metaTitle": "Page not found — riphsa",
   "chat.metaTitle": "Chat with AI — riphsa",
 
   // ---- หน้าคุยกับ AI (components/ChatSession.tsx) ----

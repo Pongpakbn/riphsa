@@ -2,10 +2,11 @@
 // (เดิมเป็น static prerender — ตอนนี้ root layout อ่าน cookie ภาษา UI จึงเป็น dynamic ตามรอบ request
 //  SW ยัง precache ได้ปกติเพราะดึงตอน install พร้อม credentials)
 // เป็นทางสุดท้าย: ปกติ offline จะได้ "/" ที่เก็บไว้ (มีคลัง embed) ไม่ใช่หน้านี้
-// หน้าตาตาม mockup "ออฟไลน์": ไอคอนกลม + ชื่อ + คำอธิบาย + รายการ "ใช้ได้/ใช้ไม่ได้" + ปุ่มลองใหม่
+// หน้าตาตาม mockup "ออฟไลน์": ภาพประกอบ (แทนไอคอนกลมเดิม) + ชื่อ + คำอธิบาย + รายการ "ใช้ได้/ใช้ไม่ได้" + ปุ่มลองใหม่
 // (เป็น server component ที่ SW cache ไว้ — ไม่รู้ว่า snapshot ในเครื่องมีอะไร จึงบอกแค่ความสามารถทั่วไป)
 
-import { CheckIcon, WifiOffIcon, XIcon } from "@pongpakbn/icons"
+import { CheckIcon, XIcon } from "@pongpakbn/icons"
+import { OfflineIllustration } from "@pongpakbn/illustrations"
 import { Button } from "@/components/ui/button"
 import { getT } from "@/lib/i18n/server"
 
@@ -20,9 +21,9 @@ export default async function OfflinePage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background-canvas p-4 text-text-primary">
       <div className="flex w-full max-w-sm flex-col items-center gap-4 text-center">
-        <span className="grid h-20 w-20 place-items-center rounded-pill bg-label-warning-background text-label-warning-foreground">
-          <WifiOffIcon size="lg" aria-hidden className="h-9 w-9" />
-        </span>
+        <div aria-hidden className="w-full max-w-60">
+          <OfflineIllustration />
+        </div>
         <h1 className="text-heading-lg font-bold">{t("offlinePage.title")}</h1>
         <p className="leading-relaxed text-text-secondary">{t("offlinePage.desc")}</p>
 
