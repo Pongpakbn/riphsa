@@ -2,6 +2,7 @@
   "id": "riphsa",
   "name": "RiPhSa",
   "description": "Language learning: read articles, chat, review and look up phrases.",
+  "accent": 4,
   "icon": "languages",
   "brand": "mono",
   "appUrl": "https://riphsa.vercel.app/",
@@ -10,5 +11,58 @@
     { "id": "article", "title": "Article", "path": "/article" },
     { "id": "chat", "title": "Chat", "path": "/chat" },
     { "id": "review", "title": "Review", "path": "/review" }
-  ]
+  ],
+  "project": {
+    "lang": "th",
+    "summary": "แอปคลังประโยคและคำศัพท์สำหรับใช้ตอนคุยจริง: ค้นหา ฟังเสียง ทบทวนแบบ SRS อ่านบทความรายวัน คุยกับ AI และค้นออนไลน์ด้วย Gemini",
+    "gettingStarted": [
+      "ใช้ Node 22 ขึ้นไป แล้ว clone repository",
+      "ใส่ token แบบ classic ที่มีสิทธิ์ read:packages ใน ~/.npmrc (design system @pongpakbn/* ติดตั้งจาก GitHub Packages) แล้วรัน npm install",
+      "คัดลอก .env.example เป็น .env แล้วเติม DATABASE_URL (ของ Neon แบบ pooled) และ GEMINI_API_KEY หรือ APP_PASSWORD ถ้าต้องใช้ (ห้าม commit ไฟล์นี้)",
+      "รัน npm run db:push เพื่อสร้างตารางในฐานข้อมูลของเครื่องคุณ",
+      "รัน npm run db:seed เพื่อโหลดคลังเริ่มต้นจาก scripts/data/ (คำสั่งนี้ล้างตารางก่อน ดูหมายเหตุด้านล่าง)",
+      "รัน npm run dev แล้วเปิดแอป"
+    ],
+    "environments": [
+      { "name": "Production", "host": "Vercel", "url": "https://riphsa.vercel.app/", "notes": "push เข้า master คือ deploy ทันที ควรผ่าน PR และรอ CI (มี e2e ด้วย)" },
+      { "name": "Database", "host": "Neon", "notes": "Postgres แบบ serverless ผ่าน Drizzle ORM production ใช้ migration ในโฟลเดอร์ drizzle/ ไม่ใช่ db:push" }
+    ],
+    "envNotes": {
+      "DATABASE_URL": "Neon Postgres ใช้ pooled connection string (host มี -pooler) พร้อม sslmode=require อ่านเฉพาะใน lib/db/index.ts",
+      "APP_PASSWORD": "ล็อกแอปด้วยรหัสผ่าน ถ้าไม่ตั้งแอปจะไม่ล็อก",
+      "GEMINI_API_KEY": "ฝั่งเซิร์ฟเวอร์เท่านั้น ถ้าไม่ตั้งจะใช้ฟีเจอร์ออนไลน์ไม่ได้ ส่วนอื่นยังใช้ได้"
+    },
+    "notes": [
+      {
+        "title": "db:seed ล้างตารางก่อนโหลด",
+        "level": "warning",
+        "text": "npm run db:seed ทำ TRUNCATE ก่อน สถานะการทบทวนและรายการโปรดจะหาย ถ้าต้องการเพิ่มเนื้อหาโดยไม่ล้างให้ใช้ npm run db:merge (upsert)"
+      },
+      {
+        "title": "production ใช้ migration ไม่ใช่ db:push",
+        "level": "warning",
+        "text": "db:push ใช้เฉพาะ dev ในเครื่อง ส่วน production ใช้ไฟล์ใน drizzle/ ผ่าน db:generate และ db:migrate และมี db:baseline ไว้บันทึกว่า 0000_baseline ถูกใช้แล้ว"
+      },
+      {
+        "title": "กฎโครงสร้างโค้ด",
+        "level": "info",
+        "text": "UI ห้ามเรียก API หรือ DB ตรง ๆ business rules อยู่ใน lib/ เท่านั้น fetch() อยู่ใน lib/gemini-client.ts ที่เดียว DATABASE_URL อ่านเฉพาะใน lib/db/index.ts และ server action ที่เขียน DB ต้องเรียก assertAuthed() อ่านครบทั้ง 8 ข้อใน ARCHITECTURE_RULES.md ก่อนแตะโค้ด"
+      },
+      {
+        "title": "การล็อกด้วยรหัสผ่าน",
+        "level": "info",
+        "text": "แอปล็อกด้วยรหัสผ่านเฉพาะเมื่อตั้ง APP_PASSWORD ไว้ ถ้าไม่ตั้งทุกหน้าเปิดได้โดยไม่ต้องล็อกอิน ตั้งค่านี้ใน environment variables ของ Vercel"
+      },
+      {
+        "title": "อย่าให้ lockfile เสียรายการ @emnapi",
+        "level": "info",
+        "text": "npm บน Windows (ทั้ง npm install และ npm ci) อาจลบรายการ optional @emnapi/* ออกจาก package-lock.json ทำให้ npm ci บน CI (Linux) ล้มด้วย EUSAGE ก่อน commit lockfile ให้เช็คว่ารายการเหล่านี้ยังอยู่"
+      },
+      {
+        "title": "อัปเกรด design system",
+        "level": "info",
+        "text": "Dependabot เปิด PR รวม @pongpakbn/* ทุกวันจันทร์ (ดู .github/dependabot.yml) ไม่มี auto-merge เพราะ push เข้า master คือ deploy ให้เช็ค Vercel preview ก่อน merge เอง"
+      }
+    ]
+  }
 }
