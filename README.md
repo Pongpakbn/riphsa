@@ -24,7 +24,7 @@ design system (`@pongpakbn/{fonts,icons,tokens,ui}`) ติดตั้งจา
   //npm.pkg.github.com/:_authToken=<token ที่มีสิทธิ์ read:packages>
   ```
 
-อัปเดตเวอร์ชันโดย Renovate (`renovate.json` ใช้ preset จาก `Pongpakbn/work-space`)
+อัปเดต dependency โดย Dependabot (`.github/dependabot.yml`): เปิด PR ทุกวันจันทร์ 09:00 (เวลาไทย) — `@pongpakbn/*` มาเป็น PR เดียวแบบ group และไม่ต้องรอ, ตัวอื่นรอ 3 วันหลังออกเวอร์ชัน, major แยก PR ละ package, GitHub Actions รวมเป็น PR เดียว · Dependabot อ่าน GitHub Packages ด้วย token ของตัวเองผ่านสิทธิ์ Actions (Read) ของแต่ละ package ไม่ต้องเก็บ token ส่วนตัว · ไม่มี auto-merge: push ไป master = deploy production ต้องมีคนเช็ค Vercel preview แล้ว merge เอง
 
 ```bash
 npm install
