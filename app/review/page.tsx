@@ -6,6 +6,7 @@
 import ReviewSession from "@/components/ReviewSession"
 import { getT } from "@/lib/i18n/server"
 import { getLangCorpusStrict, getReviewLogStrict } from "@/lib/db/queries"
+import { compactCorpus } from "@/lib/compact-corpus"
 import { LANG_BY_CODE } from "@/lib/languages"
 import type { ReviewLogEntry } from "@/lib/streak"
 import type { LangData } from "@/lib/types"
@@ -29,7 +30,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   let corpus: LangData = { sentences: [], vocab: [] }
   let loadFailed = false
   try {
-    corpus = await getLangCorpusStrict(lang)
+    corpus = compactCorpus(await getLangCorpusStrict(lang))
   } catch (err) {
     console.error("[riphsa] โหลดคลังสำหรับหน้าทบทวนล้มเหลว:", err)
     loadFailed = true
