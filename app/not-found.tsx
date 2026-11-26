@@ -2,7 +2,7 @@
 // ภาพประกอบใช้ได้เพราะเป็น state ระดับหน้า (ไม่ใช่ state เล็กในการ์ด)
 
 import Link from "next/link"
-import { NotFoundIllustration } from "@pongpakbn/illustrations"
+import { NotFoundArt } from "@/components/shared/NotFoundArt"
 import { ErrorState } from "@pongpakbn/ui"
 import { Button } from "@/components/ui/button"
 import { getT } from "@/lib/i18n/server"
@@ -20,7 +20,7 @@ export default async function NotFound() {
         kind="not-found"
         title={t("notFound.title")}
         description={t("notFound.desc")}
-        illustration={<NotFoundIllustration />}
+        illustration={<NotFoundArt />}
         secondaryAction={
           <Button asChild variant="secondary">
             <Link href="/">{t("notFound.home")}</Link>
