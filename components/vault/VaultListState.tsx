@@ -4,6 +4,7 @@
 // แยกจาก RiPhSaApp เพราะเดิมโครงนี้ copy 2 ชุด (sentences+vocab) และปุ่ม CTA copy อีก 3 ที่ — แก้ที่เดียวจบ
 
 import { LanguagesIcon, PlusIcon } from "@pongpakbn/icons"
+import { EmptyBoxIllustration, ErrorIllustration, NoResultsIllustration } from "@pongpakbn/illustrations"
 import { EmptyState, ErrorState, LoadingState } from "@pongpakbn/ui"
 import { Button } from "@/components/ui/button"
 import Flag from "@/components/shared/Flag"
@@ -60,6 +61,7 @@ export default function VaultListState({
             : t("vault.loadFailedList", { kind: noun ?? "", lang: langLabel })
         }
         description=""
+        illustration={<ErrorIllustration />}
         onRetry={onRetry}
         retryLabel={t("common.retry")}
       />
@@ -83,6 +85,7 @@ export default function VaultListState({
     return (
       <EmptyState
         variant="first-use"
+        illustration={<EmptyBoxIllustration />}
         size="sm"
         headingLevel={3}
         className="col-span-full"
@@ -118,6 +121,7 @@ export default function VaultListState({
   return (
     <EmptyState
       variant="no-results"
+      illustration={<NoResultsIllustration />}
       size="sm"
       headingLevel={3}
       className="col-span-full"
