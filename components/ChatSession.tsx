@@ -6,17 +6,13 @@
 // เรียก AI ผ่าน server action chatReply (lib/gemini.ts) เท่านั้น — budget ฝั่ง client เหมือน lookup
 
 import { useEffect, useRef, useState, type ComponentType } from "react"
-import Link from "next/link"
-import { AlertCircleIcon, ArrowLeftIcon, BedDoubleIcon, BriefcaseIcon, GlobeIcon, HandIcon, HeadphonesIcon, HeartPulseIcon, LanguagesIcon, MessageCircleIcon, MicIcon, PlaneIcon, RotateCcwIcon, SendIcon, ShoppingBagIcon, SparklesIcon, SunIcon, UtensilsIcon, Volume2Icon, VolumeXIcon } from "@pongpakbn/icons"
+import { AlertCircleIcon, BedDoubleIcon, BriefcaseIcon, GlobeIcon, HandIcon, HeadphonesIcon, HeartPulseIcon, LanguagesIcon, MessageCircleIcon, MicIcon, PlaneIcon, RotateCcwIcon, SendIcon, ShoppingBagIcon, SparklesIcon, SunIcon, UtensilsIcon, Volume2Icon, VolumeXIcon } from "@pongpakbn/icons"
 import { ConversationIllustration } from "@pongpakbn/illustrations"
 import type { IconProps } from "@pongpakbn/icons"
 import { Spinner, IconButton } from "@pongpakbn/ui"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { Radio, RadioGroup, SegmentedControl } from "@pongpakbn/ui"
-import { AppRail } from "@/components/layout/AppNav"
-import ThemeToggle from "@/components/shared/ThemeToggle"
-import LanguageToggle from "@/components/shared/LanguageToggle"
-import Flag from "@/components/shared/Flag"
+import { useNavConfig } from "@/components/layout/AppShell"
 import { VoiceInput } from "@/components/speak/VoiceInput"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { chatReply } from "@/lib/gemini"
@@ -68,6 +64,8 @@ export default function ChatSession({ lang }: { lang: string }) {
   const { t } = useI18n()
   const language = LANG_BY_CODE[lang]
   const online = useOnlineStatus()
+  // เมนูซ้ายอยู่ที่ layout ร่วม (app/(main)/layout.tsx) — หน้านี้บอกแค่ภาษา
+  useNavConfig({ activeCode: lang })
   const [speechRate] = useSpeechRate()
   const speak = useSpeak(lang, speechRate)
   const [autoSpeak, setAutoSpeak] = useLocalStorage<boolean>("riphsa:chat-autospeak", true)
@@ -270,43 +268,12 @@ export default function ChatSession({ lang }: { lang: string }) {
   )
 
   return (
-    <div className="relative min-h-screen bg-background-canvas text-text-primary">
-      {/* แถบไอคอนซ้าย (desktop) — เมนู "คุย AI" ไฮไลต์ · จดด่วน/ตั้งค่าอยู่ที่หน้าคลัง */}
-      <AppRail current="chat" activeCode={lang} online={online} dueCount={0} hasNote={false} onReview={() => { window.location.assign(`/review?lang=${lang}`) }} />
-      <div className="flex min-h-screen flex-col lg:pl-[72px]">
-      <header className="sticky top-0 z-40 bg-surface-card/95 backdrop-blur text-text-primary border-b border-border-subtle">
-        {/* มือถือ: gap แคบ + ซ่อนชื่อหน้า (เหลือธง) — ปุ่ม 7 ตัวเต็มแถวกว้างเกิน 375px (วัดจริง ~507px) */}
-        <div className="w-full px-4 md:px-6 flex items-center gap-1 sm:gap-3 h-16">
-          <Link
-            href="/"
-            title={t("article.backHomeAria")}
-            aria-label={t("article.backHomeAria")}
-            className={cn(
-              buttonVariants({ variant: "ghost" }), "h-9 px-2.5 sm:px-3 text-text-secondary",
-            )}
-          >
-            <ArrowLeftIcon size="sm"  />
-            <span className="hidden sm:inline text-caption font-medium">{t("article.backHomeLabel")}</span>
-          </Link>
-          <h1 className="font-display text-heading-sm font-semibold tracking-tight text-text-primary flex items-center gap-2">
-            {language && <Flag cc={language.cc} />}
-            <span className="hidden sm:inline">{t("chat.title")}</span>
-          </h1>
-          <div className="flex-1" />
-          {/* เขียนเป็น JSX ตรงๆ (ไม่ผ่าน iconToggle) — react-hooks/refs ตีความการส่ง handler ที่แตะ ref เข้า helper ว่าอ่าน ref ตอน render */}
-          <IconButton label={t("chat.handsFree")} size="sm" variant="secondary" icon={<HeadphonesIcon size="sm"  />} type="button" onClick={toggleHandsFree} aria-pressed={handsFree} />
-          {iconToggle(autoSpeak, () => setAutoSpeak(!autoSpeak), t("chat.autoSpeak"), autoSpeak ? <Volume2Icon size="sm"  /> : <VolumeXIcon size="sm"  />)}
-          {iconToggle(aiVoice, () => setAiVoice(!aiVoice), t("chat.aiVoice"), <SparklesIcon size="sm"  />)}
-          {iconToggle(showThai, () => setShowThai(!showThai), t("chat.showThai"), <LanguagesIcon size="sm"  />)}
-          <IconButton label={t("chat.reset")} size="sm" variant="ghost" icon={<RotateCcwIcon size="sm"  />} type="button" onClick={reset} disabled={msgs.length === 0 && !pending} />
-          <ThemeToggle />
-          <LanguageToggle />
-        </div>
-      </header>
+    <div className="relative min-h-screen lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] bg-background-canvas text-text-primary">
+      <div className="flex min-h-screen lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] flex-col">
 
       <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[300px_minmax(0,1fr)]">
       {/* รายการสถานการณ์ (desktop) — เลือกได้ก่อนเริ่มคุย; เปลี่ยนกลางบทไม่ได้ ต้องกด "เริ่มใหม่" ก่อน */}
-      <aside aria-label={t("chat.scenarioTitle")} className="hidden flex-col gap-1 border-r border-border-subtle bg-background-subtle/60 px-3.5 py-5 lg:flex lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto">
+      <aside aria-label={t("chat.scenarioTitle")} className="hidden flex-col gap-1 border-r border-border-subtle bg-background-subtle/60 px-3.5 py-5 lg:flex lg:sticky lg:top-(--wds-sidebar-inset-header-height) lg:h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] lg:overflow-y-auto">
         <span className="px-2.5 pb-2 text-caption font-semibold uppercase tracking-wide text-text-secondary">
           {t("chat.scenarioTitle")} · {CHAT_SCENARIOS.length}
         </span>
@@ -353,6 +320,14 @@ export default function ChatSession({ lang }: { lang: string }) {
       </div>
 
       <main className="relative z-10 mx-auto w-full max-w-3xl flex-1 px-4 md:px-6 py-6 flex flex-col gap-4">
+        {/* ปุ่มควบคุมการคุย (เดิมอยู่บน header ของหน้า — ตอนนี้แถบบนใช้ร่วมทุกหน้า) */}
+        <div className="flex items-center justify-end gap-1">
+          <IconButton label={t("chat.handsFree")} size="sm" variant="secondary" icon={<HeadphonesIcon size="sm"  />} type="button" onClick={toggleHandsFree} aria-pressed={handsFree} />
+          {iconToggle(autoSpeak, () => setAutoSpeak(!autoSpeak), t("chat.autoSpeak"), autoSpeak ? <Volume2Icon size="sm"  /> : <VolumeXIcon size="sm"  />)}
+          {iconToggle(aiVoice, () => setAiVoice(!aiVoice), t("chat.aiVoice"), <SparklesIcon size="sm"  />)}
+          {iconToggle(showThai, () => setShowThai(!showThai), t("chat.showThai"), <LanguagesIcon size="sm"  />)}
+          <IconButton label={t("chat.reset")} size="sm" variant="ghost" icon={<RotateCcwIcon size="sm"  />} type="button" onClick={reset} disabled={msgs.length === 0 && !pending} />
+        </div>
         {msgs.length === 0 && !pending ? (
           <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-5 py-10 text-center">
             <div aria-hidden className="w-full max-w-60">

@@ -69,12 +69,14 @@ function normalizeView(v: unknown): VaultView {
   }
 }
 
-export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
+export function useVaultQuery({ searchQuery, activeCode, corpus, q, index, fitRows }: {
   searchQuery: string // คำค้น raw จาก header (ยังไม่ debounce/normalize)
   activeCode: string // ภาษาที่กำลังดู
   corpus: LangData // คลังของภาษานั้น (ผ่าน optimistic + normalize แล้ว)
   q: string // คำค้นที่ searchNorm แล้ว (จาก useVaultSearch)
   index: SearchIndex // ดัชนีค้นหาของ corpus (จาก useVaultSearch)
+  // desktop: จำนวนแถวที่วัดได้ว่าเห็นครบในกล่องรายการ (RiPhSaApp) — มีค่าเมื่อไหร่ใช้แทนค่าประมาณจาก viewport
+  fitRows?: number | null
 }) {
   // state ตัวกรอง/เรียง/มุมมอง — ก้อนเดียว persist (normalize ทุกครั้งก่อนใช้/ก่อนเขียน)
   const [storedView, setStoredView] = useLocalStorage<VaultView>(VIEW_KEY, DEFAULT_VIEW)
@@ -169,8 +171,9 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
   }, [activeList])
 
   // แบ่งหน้าจากรายการที่กรองแล้ว — clamp เลขหน้าไว้ในขอบเขตจริงกัน edge case ตอนกรองแบบ real-time
-  const pagedSentences = paginate(filteredSentences, page, pageSize)
-  const pagedVocab = paginate(filteredVocab, page, pageSize)
+  const effectivePageSize = fitRows ?? pageSize
+  const pagedSentences = paginate(filteredSentences, page, effectivePageSize)
+  const pagedVocab = paginate(filteredVocab, page, effectivePageSize)
   const activePaged = activeList === 'sentences' ? pagedSentences : pagedVocab
 
   // เจาะเข้า list view ตามคอลเลกชัน — reset ตัวกรองแล้วตั้งค่าให้ตรงชั้นนั้น
@@ -225,7 +228,7 @@ export function useVaultQuery({ searchQuery, activeCode, corpus, q, index }: {
     viewMode, setViewMode,
     status, setStatus,
     page, setPage,
-    pageSize,
+    pageSize: effectivePageSize,
     // derived
     filteredSentences,
     filteredVocab,

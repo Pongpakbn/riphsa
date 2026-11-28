@@ -34,6 +34,7 @@ export const en = {
   "header.chatTitleOnline": "Chat with AI — practise conversation in the selected language",
   "header.chatTitleOffline": "Offline — chat is unavailable right now",
   "header.langSelectPlaceholder": "Select a language",
+  "header.langSwitching": "Switching language…",
   "header.langGroupAsia": "Asian",
   "header.langGroupEurope": "European",
   "header.manageDataAria": "Manage data (import/export)",
@@ -50,6 +51,10 @@ export const en = {
   "nav.chat": "AI chat",
   "nav.note": "Quick note",
   "nav.settings": "Settings",
+  "nav.expandSidebar": "Expand sidebar",
+  "nav.collapseSidebar": "Collapse sidebar",
+  "nav.openMenu": "Open menu",
+  "nav.drawerDescription": "Library, review, article and AI chat",
 
   // ---- library sidebar ----
   "side.aria": "Collections and quick filters",
