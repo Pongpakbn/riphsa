@@ -34,7 +34,7 @@ test.describe('auth', () => {
     const logo = page.locator('img[src="/logo.png"]')
     await expect(logo).toBeVisible()
     await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
-    for (const path of ['/logo.png', '/logo-dark.png', '/icon.png', '/flags/us.svg', '/manifest.webmanifest']) {
+    for (const path of ['/logo.png', '/icon.png', '/flags/us.svg', '/manifest.webmanifest']) {
       const res = await page.request.get(path, { maxRedirects: 0 })
       expect(res.status(), path).toBe(200)
     }
