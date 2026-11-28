@@ -42,7 +42,7 @@ function Badge({ n }: { n: number }) {
 }
 
 /** แถบนำทางซ้าย — Sidebar ของ design system วางแบบเดียวกับหน้า Workspace และ vaultessed
- *  SidebarBrand แสดงโลโก้การ์ด 3 ใบ (วาดมือ mono มีไฟล์แยกของธีมมืด) แทนไอคอนบนกล่อง · สีตาม token ของ brand
+ *  SidebarBrand แสดงโลโก้แมวขาวคาบการ์ดตัว R (วาดมือ ลงสี) แทนไอคอนบนกล่อง · สีตาม token ของ brand
  *  วางโดย SidebarFrame ของ AppShell (prop sidebar): frame วางเป็นคอลัมน์ sticky บน desktop และใน drawer บนมือถือ
  *  และคุมสถานะย่อ/ขยายเอง (Sidebar อ่านจาก frame) — ปุ่มย่อ/ขยายคือ SidebarTrigger บนส่วนหัวของแผง */
 export function AppRail({ current = "library", activeCode, online, dueCount, hasNote, onReview, onScratchpad, onSettings }: NavProps) {
@@ -51,7 +51,7 @@ export function AppRail({ current = "library", activeCode, online, dueCount, has
     <Sidebar
       linkAs={Link}
       label={t("nav.main")}
-      header={<SidebarBrand logo={<Logo width={34} height={28} />} name="riphsa" />}
+      header={<SidebarBrand logo={<Logo width={32} height={32} />} name="riphsa" />}
     >
       <SidebarGroup>
         <SidebarItem label={t("nav.library")} icon={<HomeIcon />} href="/" current={current === "library"} />
