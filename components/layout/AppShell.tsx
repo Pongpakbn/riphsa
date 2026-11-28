@@ -4,7 +4,8 @@
 // แล้วอยู่ค้างตลอดการเปลี่ยนหน้า: ทุกหน้ามีโครงเดียวกัน ไม่ใช่แต่ละหน้าวาด header ของตัวเอง
 //
 //   แถบบน (ทุกหน้าเหมือนกัน): [ปุ่มเมนู] ชื่อหน้า ........ [ภาษาที่เรียน] [ธีม] [ไทย/EN]
-//     ปุ่มเมนู (SidebarTrigger ของ design system): desktop (lg+) = ย่อ/ขยาย sidebar · มือถือ = เปิด sidebar เป็น drawer
+//     ปุ่มเมนู (SidebarTrigger ของ design system): มือถือเท่านั้น = เปิด sidebar เป็น drawer · desktop (lg+) ซ่อน
+//     เพราะปุ่มย่อ/ขยายย้ายไปอยู่ใน sidebar ข้างโลโก้แล้ว (AppNav · CollapseButton)
 //   โครง sidebar/แผง/drawer/สถานะย่อ-ขยาย เป็นของ SidebarFrame (design system) — ที่นี่ส่งแค่เนื้อหา
 //   ของเฉพาะหน้า (ค้นหา/หาคำแปล/เพิ่ม ของหน้าคลัง, ปุ่มควบคุมของคุย AI) อยู่ในเนื้อหาของหน้านั้นเอง
 //
@@ -206,8 +207,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         sidebar={<AppRail {...navProps} />}
       >
         <SidebarInset>
-          {/* ส่วนหัวของแผง (ไม่ใช่แถบเต็มจอ) — เหมือนกันทุกหน้า: ปุ่มเมนู · ชื่อหน้า ........ ภาษาที่เรียน · ธีม · ไทย/EN */}
-          <SidebarInsetHeader title={title}>
+          {/* ส่วนหัวของแผง (ไม่ใช่แถบเต็มจอ) — เหมือนกันทุกหน้า: ปุ่มเมนู (มือถือ) · ชื่อหน้า ........ ภาษาที่เรียน · ธีม · ไทย/EN */}
+          <SidebarInsetHeader title={title} className="lg:[&>[data-slot=sidebar-trigger]]:hidden">
             {langPending && <Spinner className="shrink-0 text-text-secondary" />}
             <span role="status" className="sr-only">{langPending ? t("header.langSwitching") : ""}</span>
             <LanguageSelect value={values.activeCode} onChange={onLangChange} disabled={langPending} className="w-36 shrink-0 sm:w-48" />

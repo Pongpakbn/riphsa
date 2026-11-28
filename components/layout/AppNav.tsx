@@ -8,9 +8,9 @@
 
 import Link from "next/link"
 import type { ComponentType, ReactNode } from "react"
-import { HomeIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon } from "@pongpakbn/icons"
+import { ChevronLeftIcon, ChevronRightIcon, HomeIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon } from "@pongpakbn/icons"
 import type { IconProps } from "@pongpakbn/icons"
-import { Badge as WdsBadge, Sidebar, SidebarBrand, SidebarGroup, SidebarItem } from "@pongpakbn/ui"
+import { Badge as WdsBadge, IconButton, Sidebar, SidebarBrand, SidebarGroup, SidebarItem, useSidebarFrame, useWdsI18n } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 import Logo from "@/components/shared/Logo"
 import { cn } from "@/lib/utils"
@@ -41,17 +41,46 @@ function Badge({ n }: { n: number }) {
   )
 }
 
+/** ปุ่มย่อ/ขยาย sidebar จากในตัว sidebar เอง (desktop) — ซ่อนใน drawer มือถือ เพราะตรงนั้นใช้ปุ่มเมนูบนส่วนหัวของแผงเปิด/ปิดแทน
+ *  ชื่อปุ่มใช้ข้อความของ design system (ย่อแถบเมนู / ขยายแถบเมนู ตามภาษาที่ WdsProvider ตั้ง) */
+function CollapseButton() {
+  const { collapsed, inDrawer, toggle } = useSidebarFrame()
+  const { t } = useWdsI18n()
+  if (inDrawer) return null
+  return (
+    <IconButton
+      label={collapsed ? t.expandSidebar : t.collapseSidebar}
+      icon={collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
+      variant="ghost"
+      aria-expanded={!collapsed}
+      onClick={toggle}
+    />
+  )
+}
+
+/** ส่วนหัวของ sidebar: โลโก้ + ชื่อ แล้วปุ่มย่อ/ขยายชิดขวา · ตอนย่อเป็นแถบไอคอน ปุ่มอยู่ใต้โลโก้ */
+function BrandHeader() {
+  const { collapsed } = useSidebarFrame()
+  return (
+    <div className={cn("flex w-full items-center gap-2", collapsed ? "flex-col" : "justify-between")}>
+      <SidebarBrand logo={<Logo size={32} />} name="riphsa" />
+      <CollapseButton />
+    </div>
+  )
+}
+
 /** แถบนำทางซ้าย — Sidebar ของ design system วางแบบเดียวกับหน้า Workspace และ vaultessed
  *  SidebarBrand แสดงโลโก้แมวขาวคาบการ์ดตัว R (วาดมือ ลงสี บนกล่องขาว rounded-md) แทนไอคอนบนกล่อง · สีตาม token ของ brand
  *  วางโดย SidebarFrame ของ AppShell (prop sidebar): frame วางเป็นคอลัมน์ sticky บน desktop และใน drawer บนมือถือ
- *  และคุมสถานะย่อ/ขยายเอง (Sidebar อ่านจาก frame) — ปุ่มย่อ/ขยายคือ SidebarTrigger บนส่วนหัวของแผง */
+ *  และคุมสถานะย่อ/ขยายเอง (Sidebar อ่านจาก frame) — ปุ่มย่อ/ขยายอยู่ใน sidebar ข้างโลโก้ (CollapseButton · ตอนย่ออยู่ใต้โลโก้)
+ *  มือถือใช้ปุ่มเมนูบนส่วนหัวของแผงเปิด drawer เหมือนเดิม */
 export function AppRail({ current = "library", activeCode, online, dueCount, hasNote, onReview, onScratchpad, onSettings }: NavProps) {
   const { t } = useI18n()
   return (
     <Sidebar
       linkAs={Link}
       label={t("nav.main")}
-      header={<SidebarBrand logo={<Logo size={32} />} name="riphsa" />}
+      header={<BrandHeader />}
     >
       <SidebarGroup>
         <SidebarItem label={t("nav.library")} icon={<HomeIcon />} href="/" current={current === "library"} />
