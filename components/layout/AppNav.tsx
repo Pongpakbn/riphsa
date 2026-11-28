@@ -11,6 +11,7 @@ import type { ComponentType, ReactNode } from "react"
 import { HomeIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon } from "@pongpakbn/icons"
 import type { IconProps } from "@pongpakbn/icons"
 import { useI18n } from "@/components/shared/I18nProvider"
+import Logo from "@/components/shared/Logo"
 import { cn } from "@/lib/utils"
 
 type NavProps = {
@@ -107,8 +108,7 @@ export function AppRail({ current = "library", activeCode, online, dueCount, has
       aria-label={t("nav.main")}
       className="fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col items-center gap-1.5 border-r border-border-subtle bg-surface-card py-4 lg:flex"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="riphsa" width={34} height={28} className="mb-3 h-7 w-auto" />
+      <Logo alt="riphsa" width={34} height={28} className="mb-3 h-7 w-auto" />
       {current === "library" ? <RailButton icon={HomeIcon} label={t("nav.library")} active /> : <LibraryRailLink label={t("nav.library")} />}
       <RailButton icon={RotateCcwIcon} label={t("nav.review")} active={current === "review"} onClick={onReview}>
         <Badge n={dueCount} />

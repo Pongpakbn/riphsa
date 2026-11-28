@@ -7,6 +7,7 @@ import { IconButton } from "@pongpakbn/ui"
 import { BookmarkIcon, LanguagesIcon, PlusIcon, SearchIcon, SignalIcon, StarIcon, StickyNoteIcon, TagsIcon, XIcon } from "@pongpakbn/icons"
 import SentenceCard from "@/components/vault/SentenceCard"
 import VocabCard from "@/components/vault/VocabCard"
+import Logo from "@/components/shared/Logo"
 import ThemeToggle from "@/components/shared/ThemeToggle"
 import LanguageToggle from "@/components/shared/LanguageToggle"
 import EntryFormDialog, { type EntryFormIntent } from "@/components/vault/EntryFormDialog"
@@ -309,9 +310,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
         <div className="flex flex-wrap items-center gap-2 px-4 py-2 md:px-6 lg:h-16 lg:flex-nowrap lg:gap-3 lg:py-0">
           {/* brand — มือถือเท่านั้น (desktop โลโก้อยู่บน AppRail) */}
           <div className="flex shrink-0 items-center gap-2 lg:hidden">
-            {/* เหมือน Flag: asset เล็ก same-origin ที่ SW cache-first อยู่แล้ว (.png) — next/image ไม่คุ้ม */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" width={34} height={28} className="h-7 w-auto" />
+            <Logo width={34} height={28} className="h-7 w-auto" />
             <h1 className="font-display text-heading-sm font-semibold tracking-tight text-text-primary">riphsa</h1>
           </div>
           <LanguageSelect value={activeCode} onChange={changeLang} className="hidden w-48 shrink-0 lg:flex" />
