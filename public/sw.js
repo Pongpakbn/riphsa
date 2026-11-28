@@ -40,7 +40,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(PRECACHE)
-      .then((c) => c.addAll(['/offline', '/logo.png', '/logo-dark.png', '/icon.png', '/maskable-icon.png', ...FLAG_PRECACHE]))
+      .then((c) => c.addAll(['/offline', '/logo.png', '/icon.png', '/maskable-icon.png', ...FLAG_PRECACHE]))
       .then(() => self.skipWaiting()),
   )
 })
