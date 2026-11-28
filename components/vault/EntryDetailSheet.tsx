@@ -160,22 +160,26 @@ export default function EntryDetailSheet({
             </div>
 
             {/* ท้าย: ยื่นให้ดู · พูดอีกแบบ | ลบ · แก้ไข */}
-            <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-border-subtle bg-background-subtle px-5 py-3.5">
-              <Button type="button" variant="secondary" size="sm" className="gap-1.5" onClick={() => setShowOpen(true)}>
-                <PresentationIcon size="sm" aria-hidden /> {t("show.menu")}
-              </Button>
-              {entry.kind === "sentence" && (
-                <Button type="button" variant="secondary" size="sm" className="gap-1.5" onClick={() => onRephrase(entry.item)}>
-                  <ShuffleIcon size="sm" aria-hidden /> {t("cards.rephrase")}
+            {/* มือถือ: 2 แถวเป็นระเบียบ (ดู/พูดอีกแบบ · ลบ…แก้ไข) แทนการ wrap ปุ่มสุดท้ายตกบรรทัดเดียว; desktop: แถวเดียว */}
+            <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border-subtle bg-background-subtle px-5 py-3.5 lg:flex-row lg:items-center">
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="secondary" size="sm" className="gap-1.5" onClick={() => setShowOpen(true)}>
+                  <PresentationIcon size="sm" aria-hidden /> {t("show.menu")}
                 </Button>
-              )}
-              <span className="flex-1" />
-              <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-label-danger-foreground" onClick={() => onDelete(entry)}>
-                <TrashIcon size="sm" aria-hidden /> {t("cards.delete")}
-              </Button>
-              <Button type="button" variant="secondary" size="sm" className="gap-1.5" onClick={() => onEdit(entry)}>
-                <EditIcon size="sm" aria-hidden /> {t("cards.edit")}
-              </Button>
+                {entry.kind === "sentence" && (
+                  <Button type="button" variant="secondary" size="sm" className="gap-1.5" onClick={() => onRephrase(entry.item)}>
+                    <ShuffleIcon size="sm" aria-hidden /> {t("cards.rephrase")}
+                  </Button>
+                )}
+              </div>
+              <div className="flex items-center justify-between gap-2 lg:ml-auto lg:justify-end">
+                <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-label-danger-foreground" onClick={() => onDelete(entry)}>
+                  <TrashIcon size="sm" aria-hidden /> {t("cards.delete")}
+                </Button>
+                <Button type="button" variant="secondary" size="sm" className="gap-1.5" onClick={() => onEdit(entry)}>
+                  <EditIcon size="sm" aria-hidden /> {t("cards.edit")}
+                </Button>
+              </div>
             </div>
 
             <ShowPhraseDialog open={showOpen} onOpenChange={setShowOpen} text={text} reading={item.reading} thai={thai} onSpeak={onSpeak} />

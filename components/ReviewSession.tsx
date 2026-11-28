@@ -18,14 +18,12 @@ import { ArrowLeftIcon, BookmarkIcon, CalendarClockIcon, ChevronDownIcon, Chevro
 import { Checkbox, SegmentedControl, IconButton } from "@pongpakbn/ui"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import ThemeToggle from "@/components/shared/ThemeToggle"
-import LanguageToggle from "@/components/shared/LanguageToggle"
 import SpeakButton, { SpeakResultContext, speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/speak/SpeakButton"
 import ReviewGradeBar, { GRADE_OPTIONS, useGradeIntervalLabel } from "@/components/review/ReviewGradeBar"
 import ReviewTypingPanel from "@/components/review/ReviewTypingPanel"
 import ReviewSidePanel from "@/components/review/ReviewSidePanel"
 import MemoryStatusBadge from "@/components/vault/MemoryStatusBadge"
-import { AppRail } from "@/components/layout/AppNav"
+import { useNavConfig } from "@/components/layout/AppShell"
 import { useOnlineStatus } from "@/lib/use-online-status"
 import EntryFormDialog, { type EntryFormIntent } from "@/components/vault/EntryFormDialog"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -148,6 +146,8 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   // นับ due สดตอน render (pure — เกณฑ์เดียวกับ badge บน toolbar) — "now" ใหม่ทุก render ไม่ cache ข้ามวัน
   const dueSplit = phase !== "done" ? splitByDue({ sentences: fSentences, vocab: fVocab }) : null
   const dueCount = dueSplit ? dueSplit.dueSentences.length + dueSplit.dueVocab.length : 0
+  // เมนูซ้ายอยู่ที่ layout ร่วม — ส่งภาษา + ป้ายจำนวนที่รอ (กด "ทบทวน" บนหน้านี้ = ไม่ทำอะไร จัดการใน AppShell)
+  useNavConfig({ activeCode: lang, dueCount })
   const totalDue = dueCount + Math.min(fSentences.filter((s) => !s.srs).length + fVocab.filter((v) => !v.srs).length, newPerDay)
 
   const available = scope === "favorites" ? totalFav : scope === "review" ? totalReview : scope === "due" ? totalDue : totalAll
@@ -357,34 +357,12 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   }, [loadFailed, phase, listening, mode, recognize, revealed, index, deck])
 
   // header ดำ sticky สไตล์เดียวกับหน้าคลัง/บทความ — กลับคลัง + ชื่อหน้า + ธีม
-  const chrome = (
-    <header className="sticky top-0 z-30 bg-surface-card/95 backdrop-blur text-text-primary border-b border-border-subtle">
-      <div className="w-full px-4 md:px-6 flex items-center gap-2 sm:gap-3 h-16">
-        <Link
-          href="/"
-          title={t("review.backAria")}
-          aria-label={t("review.backAria")}
-          className="inline-flex h-9 items-center gap-1.5 rounded-control-md text-text-secondary hover:bg-background-subtle hover:text-text-primary transition-colors px-2.5 sm:px-3"
-        >
-          <ArrowLeftIcon size="sm"  />
-          <span className="hidden sm:inline text-caption font-medium">{t("review.backLabel")}</span>
-        </Link>
-        <h1 className="font-display text-heading-sm font-semibold tracking-tight text-text-primary truncate">
-          {t("review.titlePrefix")}{langLabel ? ` ${langLabel}` : ""}
-        </h1>
-        <div className="flex-1" />
-        <ThemeToggle />
-        <LanguageToggle />
-      </div>
-    </header>
-  )
 
   // DB ล่มตอน render — การ์ด error + ลองใหม่ (วางหลัง hooks ทั้งหมด ลำดับ hook ไม่เปลี่ยน)
   if (loadFailed) {
     return (
-      <div className="relative min-h-screen bg-background-canvas text-text-primary">
-        {chrome}
-        <main className="relative z-10 min-h-[calc(100dvh-3.5rem)] flex items-center justify-center p-4">
+      <div className="relative min-h-screen lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] bg-background-canvas text-text-primary">
+        <main className="relative z-10 min-h-[calc(100dvh-3.5rem)] lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] flex items-center justify-center p-4">
           <div className="text-center max-w-sm rounded-container-lg border border-dashed border-feedback-danger-border/40 px-6 py-10">
             <p className="text-body-sm font-semibold">{t("vault.seedFailedTitle")}</p>
             <p className="mt-1.5 text-caption text-text-secondary">{t("vault.seedFailedDesc")}</p>
@@ -398,15 +376,12 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   }
 
   return (
-    <div className="relative min-h-screen bg-background-canvas text-text-primary">
-      {/* แถบไอคอนซ้าย (desktop) — เมนู "ทบทวน" ไฮไลต์ · จดด่วน/ตั้งค่าอยู่ที่หน้าคลัง */}
-      <AppRail current="review" activeCode={lang} online={online} dueCount={dueCount} hasNote={false} onReview={() => {}} />
-      <div className="lg:pl-[72px]">
-      {chrome}
+    <div className="relative min-h-screen lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] bg-background-canvas text-text-primary">
+      <div>
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px]">
       {/* min-h ตามจอเต็มลบ header — ให้ session/done กางการ์ดเต็มความสูงที่เหลือเหมือนสมัยเป็น dialog เต็มจอ */}
-      <main className="relative z-10 mx-auto w-full max-w-3xl px-4 md:px-6 py-4 sm:py-6 flex flex-col min-h-[calc(100dvh-4rem)]">
+      <main className="relative z-10 mx-auto w-full max-w-3xl px-4 md:px-6 py-4 sm:py-6 flex flex-col min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))]">
 
         {phase === "setup" && (
           // หน้าเริ่มรอบ (โทน clean): เริ่มที่ "ค้างวันนี้" ทันที — ตัวเลือกทั้งหมดซ่อนใต้ "ปรับแต่ง"
@@ -772,7 +747,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
       </main>
 
       {/* แผงข้าง (desktop): streak · สัปดาห์ · เป้ารายวัน · ออฟไลน์ · คีย์ลัด */}
-      <ReviewSidePanel reviewLog={reviewLog} todayCount={todayBase + sessionReviewed} dailyGoal={dailyGoal} newPerDay={newPerDay} online={online} className="lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)]" />
+      <ReviewSidePanel reviewLog={reviewLog} todayCount={todayBase + sessionReviewed} dailyGoal={dailyGoal} newPerDay={newPerDay} online={online} className="lg:sticky lg:top-(--wds-sidebar-inset-header-height) lg:h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))]" />
       </div>
       </div>
 

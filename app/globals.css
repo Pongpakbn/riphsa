@@ -20,7 +20,7 @@
   --font-sans: var(--wds-typography-family-body);
   --font-heading: var(--wds-typography-family-body);
   --font-mono: var(--wds-typography-family-mono);
-  --font-display: var(--font-serif), var(--wds-typography-family-body), ui-serif, Georgia, serif;
+  --font-display: var(--font-serif), var(--font-target, var(--wds-typography-family-body)), ui-serif, Georgia, serif;
   --color-streak: var(--streak);
 }
 
@@ -31,6 +31,21 @@
   --lang-accent: #c96442;
   --lang-accent-ink: color-mix(in oklch, var(--lang-accent) 72%, black);
 
+}
+
+/* ฟอนต์ของ "ภาษาที่เรียน" สำหรับอักษรที่ Source Serif 4 ไม่มี (คันจิ/คานะ/ฮันกึล/ฮั่นจื่อ)
+   ไม่มีชุดนี้ browser จะหยิบฟอนต์สำรองทีละตัวตาม lang ของหน้า (th/en) → อักษรฮั่นที่ใช้ร่วมกัน (物 干 …)
+   ไปได้ฟอนต์จีน ส่วนคานะได้ฟอนต์ญี่ปุ่น = ตัวหนา/รูปไม่เท่ากันในประโยคเดียว
+   AppShell ตั้ง data-target-lang บน <html> ตามภาษาที่เลือก (ครอบถึง dialog/sheet ที่ portal ออกไปด้วย)
+   ฟอนต์ระบบของแต่ละแพลตฟอร์ม (macOS/iOS · Windows · Android/Linux) — ไม่โหลดฟอนต์เพิ่ม */
+html[data-target-lang="ja"] {
+  --font-target: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", var(--wds-typography-family-body);
+}
+html[data-target-lang="zh"] {
+  --font-target: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", var(--wds-typography-family-body);
+}
+html[data-target-lang="ko"] {
+  --font-target: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", var(--wds-typography-family-body);
 }
 
 .dark {
@@ -48,10 +63,14 @@
      ให้ตัว scroll lock ของ base-ui จัดการเอง: มันเซ็ต gutter ชั่วคราวเฉพาะช่วงล็อกบนหน้าที่มี scrollbar
      (เปิด popup หน้าพอดีจอ = ไม่มี scrollbar ให้ซ่อนอยู่แล้ว จึงไม่ต้องจองอะไรเลย) */
   /* scrollbar หน้าหลัก: บาง + จาง (translucent) — โทนตาม theme, ส่วน dialog เก็บของเดิม */
-  html,
-  body {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--wds-color-text-secondary) 30%, transparent) transparent;
+  /* scrollbar-width/color ใช้เฉพาะ browser ที่ไม่มี ::-webkit-scrollbar (Firefox) — Chrome ถ้าเจอสองค่านี้จะกลับไปใช้
+     scrollbar ของระบบที่มีลูกศรขึ้นลง (และค่าสืบทอดลงไปทุกกล่องข้างใน) ส่วน Chrome/Safari ใช้ ::-webkit-scrollbar ด้านล่าง ไม่มีลูกศร */
+  @supports not selector(::-webkit-scrollbar) {
+    html,
+    body {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--wds-color-text-secondary) 30%, transparent) transparent;
+    }
   }
   html::-webkit-scrollbar,
   body::-webkit-scrollbar {
@@ -87,9 +106,12 @@
 }
 
 /* utility: scrollbar บาง+จาง สำหรับกล่องที่เลื่อนได้ในหน้าหลัก (เช่น กริดการ์ด) */
-.scroll-faded {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--wds-color-text-secondary) 30%, transparent) transparent;
+/* standard properties เฉพาะ Firefox (เหตุผลเดียวกับ html/body ด้านบน: Chrome จะกลับไปมีลูกศร) */
+@supports not selector(::-webkit-scrollbar) {
+  .scroll-faded {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--wds-color-text-secondary) 30%, transparent) transparent;
+  }
 }
 .scroll-faded::-webkit-scrollbar {
   width: 8px;

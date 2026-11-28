@@ -1,29 +1,25 @@
 "use client"
 
-import { useCallback, useState, useMemo } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useCallback, useState, useMemo, useRef } from 'react'
+import { rowsThatFit } from "@/lib/vault-query"
+import { useRouter, useSearchParams } from 'next/navigation'
+import { SCRATCHPAD_KEY } from "@/lib/scratchpad"
 import { Button } from "@/components/ui/button"
 import { IconButton } from "@pongpakbn/ui"
-import { BookmarkIcon, LanguagesIcon, PlusIcon, SearchIcon, SignalIcon, StarIcon, StickyNoteIcon, TagsIcon, XIcon } from "@pongpakbn/icons"
+import { BookmarkIcon, LanguagesIcon, PlusIcon, SearchIcon, SignalIcon, StarIcon, TagsIcon, XIcon } from "@pongpakbn/icons"
 import SentenceCard from "@/components/vault/SentenceCard"
 import VocabCard from "@/components/vault/VocabCard"
-import ThemeToggle from "@/components/shared/ThemeToggle"
-import LanguageToggle from "@/components/shared/LanguageToggle"
 import EntryFormDialog, { type EntryFormIntent } from "@/components/vault/EntryFormDialog"
 import EntryDetailSheet, { type DetailEntry } from "@/components/vault/EntryDetailSheet"
 import ConfirmDialog from "@/components/shared/ConfirmDialog"
 import LookupDialog from "@/components/lookup/LookupDialog"
 import RephraseDialog from "@/components/lookup/RephraseDialog"
-import ManageDataDialog from "@/components/settings/ManageDataDialog"
 import CollectionShelves from "@/components/vault/CollectionShelves"
 import { VaultTabs, ViewToggle } from "@/components/vault/VaultTabs"
 import VaultToolbar from "@/components/vault/VaultToolbar"
-import LanguageSelect from "@/components/vault/LanguageSelect"
 import LibrarySidebar from "@/components/vault/LibrarySidebar"
-import { AppRail, MobileTabBar } from "@/components/layout/AppNav"
+import { useNavConfig, useShellPanels } from "@/components/layout/AppShell"
 import Pagination from "@/components/vault/Pagination"
-import ScratchpadSheet from "@/components/settings/ScratchpadSheet"
-import SettingsSheet from "@/components/settings/SettingsSheet"
 import SpeakResultPanel from "@/components/speak/SpeakResultPanel"
 import VaultListState from "@/components/vault/VaultListState"
 import OfflineBanner from "@/components/shared/OfflineBanner"
@@ -31,7 +27,6 @@ import { SpeakResultContext, type SpeakResult } from "@/components/speak/SpeakBu
 import { VoiceInput } from "@/components/speak/VoiceInput"
 import { type ShelfItem } from "@/lib/collections"
 import { useI18n } from "@/components/shared/I18nProvider"
-import { cn } from "@/lib/utils"
 import { useVaultSearch } from "@/lib/use-vault-search"
 import { useVaultQuery } from "@/lib/use-vault-query"
 import { useGuardedSaves } from "@/lib/use-guarded-saves"
@@ -40,12 +35,10 @@ import { useLangCorpus, useActiveLang } from "@/lib/use-lang-corpus"
 import { useCorpusWrites } from "@/lib/use-corpus-writes"
 import { useOnlineStatus } from "@/lib/use-online-status"
 import { useOfflineSnapshot, useBootSnapshot } from "@/lib/use-offline-snapshot"
-import { clearLocalCorpus } from "@/lib/clear-local-data"
 import { useSpeak } from "@/lib/use-speech"
 import { useSpeechRate } from "@/lib/use-speech-rate"
 import { useThaiRegister } from "@/lib/use-thai-register"
 import { useReviewGrades } from "@/lib/use-review-queue"
-import { useHideOnScroll } from "@/lib/use-hide-on-scroll"
 import { useVaultShortcuts } from "@/lib/use-vault-shortcuts"
 import { toast } from "@/lib/toast"
 import type { Sentence, Vocab, LangData } from "@/lib/types"
@@ -56,7 +49,6 @@ import { LEECH_FILTER, situationKey, todayQueueCount } from "@/lib/today"
 import { useNewPerDay } from "@/lib/use-review-settings"
 import type { CollectionId } from "@/lib/collections"
 import { normalizeLangData } from "@/lib/data"
-import { logout } from "@/app/login/actions"
 
 // ชนิดข้อมูล (Sentence, Vocab, LangData) อยู่ใน lib/types.ts — import มาใช้ร่วมกับ component
 
@@ -68,9 +60,7 @@ import { logout } from "@/app/login/actions"
 // ระหว่างรอ server ใช้ useOptimistic แสดงผลลัพธ์ทันที (ชั้น optimistic อยู่ที่ lib/use-corpus-writes.ts)
 
 // key สำหรับเก็บโน้ตด่วน (scratchpad) แยกจากคลังข้อมูล (เก็บใน browser เฉพาะที่)
-const SCRATCHPAD_KEY = 'riphsa:scratchpad'
 // cap ความยาวโน้ตด่วน — key เดียวใน localStorage ที่ไม่มีขอบเขต กันวางข้อความยักษ์จนบวม
-const SCRATCHPAD_MAX = 10_000
 
 // reviewLog: ปูมทบทวนรายวันจาก server — ใช้คิด streak บนแผง "วันนี้" (ล้มได้ = ส่ง [] มา แผงแค่ไม่โชว์ streak)
 export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [] }: { seed: LangData; defaultLang: string; seedFailed?: boolean; reviewLog?: ReviewLogEntry[] }) {
@@ -105,21 +95,17 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   // state ตัวกรอง/เรียง/มุมมอง/หน้า ย้ายไปอยู่ที่ lib/use-vault-query.ts (รวม derived lists + การ reset หน้า)
   // คงเหลือที่นี่เฉพาะ state ของ dialog/โหมดต่างๆ ที่ผูกกับหน้านี้โดยตรง
 
-  // Scratchpad (Quick Note) เปิดเป็น sheet จากปุ่มในแถวแท็บ — ไม่กินพื้นที่ใน page flow แล้ว
-  const [scratchpadOpen, setScratchpadOpen] = useState(false)
   const [lookupOpen, setLookupOpen] = useState(false) // dialog "หาคำแปล" (การกระทำหลัก)
   const [rephraseTarget, setRephraseTarget] = useState<Sentence | null>(null) // dialog "พูดอีกแบบ"
-  const [manageDataOpen, setManageDataOpen] = useState(false) // dialog "จัดการข้อมูล" (import/export)
-  const [confirmLogout, setConfirmLogout] = useState(false) // ยืนยันก่อนออกจากระบบ (เพราะล้างข้อมูลในเครื่องด้วย)
   // แผงรายละเอียดของรายการ — เก็บแค่ชนิด+id แล้วอ่านรายการสดจากคลัง (โปรด/คั่นหน้าที่แก้ในแผงสะท้อนทันที)
   const [detailRef, setDetailRef] = useState<{ kind: 'sentence' | 'vocab'; id: string } | null>(null)
-  const [settingsOpen, setSettingsOpen] = useState(false) // แผงการตั้งค่า (sheet) — เปิดจากปุ่มตั้งค่า ใน header
 
   // ผลฝึกพูดล่าสุด — SpeakButton ส่งขึ้นผ่าน SpeakResultContext → แผงลอยล่างซ้ายจอ
   const [speakResult, setSpeakResult] = useState<SpeakResult | null>(null)
 
   // โน้ตด่วน (scratchpad) — เก็บถาวรใน localStorage แยกจากคลังข้อมูลหลัก
   const [scratchpad, setScratchpad] = useLocalStorage<string>(SCRATCHPAD_KEY, '')
+  const { openNote } = useShellPanels()
 
   // ข้อมูลของภาษาที่กำลังดู — normalize เติม field ใหม่ (favorite/tags/createdAt) ให้ครบ
   // มาจาก optimistic layer (single lang) แล้ว normalize ทีเดียว
@@ -133,6 +119,12 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   // ---- ค้นหา + ตัวกรอง/เรียง/หน้า (แยกเป็น hooks — ดู lib/use-vault-search.ts / lib/use-vault-query.ts) ----
   // ต้องเรียกก่อน early return ของ seedFailed เหมือน hook อื่น (ลำดับ hook ห้ามเปลี่ยนตามเงื่อนไข)
   const { debouncedQuery, settledQuery, q, index, shelvesData } = useVaultSearch(searchQuery, current)
+  // desktop: กล่องรายการล็อกสูงเท่าจอ → วัดว่าเห็นครบกี่แถว แล้วให้หน้าละเท่านั้น (ไม่มีแถวถูกตัดครึ่ง)
+  // วัดจากของจริง (ความสูงกล่อง + แถวที่สูงสุด) แทนค่าคงที่ — แถบเครื่องมือ/ตัวกรองเปลี่ยนสูงเท่าไรก็ยังพอดี
+  const [fitRows, setFitRows] = useState<number | null>(null)
+  const listScrollRef = useRef<HTMLDivElement | null>(null)
+  const tallestRow = useRef<Record<string, number>>({})
+
   const {
     activeList, setActiveList,
     sortMode, setSortMode,
@@ -149,7 +141,27 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
     typoSuggestions,
     pagedSentences, pagedVocab, activePaged,
     drillIntoCollection, resetFilters,
-  } = useVaultQuery({ searchQuery, activeCode, corpus: current, q, index })
+  } = useVaultQuery({ searchQuery, activeCode, corpus: current, q, index, fitRows })
+  useEffect(() => {
+    const scroller = listScrollRef.current
+    if (!scroller || typeof ResizeObserver === 'undefined') return
+    const measure = () => {
+      // มือถือ: รายการไหลตาม document (ไม่ได้ scroll ภายใน) → ใช้ขนาดหน้าปกติ
+      if (getComputedStyle(scroller).overflowY === 'visible') return setFitRows(null)
+      const box = scroller.querySelector<HTMLElement>('[data-vault-rows]')
+      if (!box || box.children.length === 0) return
+      // แถวสูงไม่เท่ากัน (บางประโยคมีโน้ต) → จำแถวที่สูงที่สุดที่เคยเห็นที่ความกว้างนี้ กันหน้าถัดไปแถวสูงกว่าแล้วโดนตัด
+      const key = `${activeList}:${Math.round(scroller.clientWidth)}`
+      const tallest = Math.max(...Array.from(box.children, (row) => row.getBoundingClientRect().height))
+      tallestRow.current[key] = Math.max(tallestRow.current[key] ?? 0, tallest)
+      const n = rowsThatFit(scroller.clientHeight, tallestRow.current[key])
+      setFitRows((prev) => (prev === n ? prev : n))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [activeList, viewMode, isLoadingThisLang, langLoadFailed])
 
   // ---- กันบันทึกซ้ำ — ทุกทางเข้าบันทึก (ฟอร์ม/หาคำแปล/พูดอีกแบบ) ผ่าน guard นี้ (แยกเป็น hook — ดู lib/use-guarded-saves.ts) ----
   const { saveSentenceGuarded, saveVocabGuarded } = useGuardedSaves(current, saveSentence, saveVocab, t)
@@ -164,26 +176,29 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   const openAddSentence = useCallback(() => openForm({ kind: "add-sentence" }), [openForm])
   const openEditSentence = (item: Sentence) => openForm({ kind: "edit-sentence", item })
   const openAddVocab = useCallback(() => openForm({ kind: "add-vocab" }), [openForm])
+  // "ส่งโน้ตเข้าคลัง" จากหน้าอื่น → มาที่ /?panel=compose แล้วเปิดฟอร์มเพิ่มประโยคพร้อมข้อความโน้ต
+  // (แผงจดด่วน/ตั้งค่าอยู่ที่ AppShell เปิดได้ทุกหน้าแล้ว — ที่นี่เหลือเฉพาะฟอร์มที่เป็นของหน้าคลัง)
+  const searchParams = useSearchParams()
+  const panelParam = searchParams.get('panel')
+  const [handledPanel, setHandledPanel] = useState<string | null>(null)
+  if (panelParam && panelParam !== handledPanel) {
+    setHandledPanel(panelParam)
+    if (panelParam === 'compose' && scratchpad.trim()) openForm({ kind: "add-sentence", prefill: scratchpad.trim(), fromScratchpad: true })
+  }
+  // ลบ ?panel= ออกจาก URL โดยไม่ขอหน้าจาก server ซ้ำ (router.replace จะดึงหน้า "/" ใหม่ทั้งรอบ)
+  useEffect(() => {
+    if (panelParam) window.history.replaceState(null, '', '/')
+  }, [panelParam])
   const openEditVocab = (item: Vocab) => openForm({ kind: "edit-vocab", item })
 
-  // เอาข้อความใน scratchpad ไปเปิดฟอร์มเพิ่มประโยค (preload) — โหมดนี้ Dialog จะแจ้งกลับให้ล้าง scratchpad หลังบันทึกจริง
-  const addFromScratchpad = () => {
-    const text = scratchpad.trim()
-    if (!text) return
-    setScratchpadOpen(false) // ปิด sheet ก่อนเปิดฟอร์ม — กันสอง modal ซ้อนกัน
-    openForm({ kind: "add-sentence", prefill: text, fromScratchpad: true })
-  }
-  const clearScratchpad = () => setScratchpad('')
 
   // คีย์ลัด "/" ค้นหา, "n" เพิ่มรายการ — ปิดเมื่อมี dialog ใดเปิดอยู่ (lib/use-vault-shortcuts.ts)
   useVaultShortcuts({
-    blocked: isFormOpen || !!confirmDel || confirmLogout || lookupOpen || !!rephraseTarget || manageDataOpen,
+    blocked: isFormOpen || !!confirmDel || lookupOpen || !!rephraseTarget,
     searchInputId: 'search-input',
     onAdd: activeList === 'vocab' ? openAddVocab : openAddSentence,
   })
 
-  // มือถือ: ซ่อน header ตอนเลื่อนลง โผล่กลับเมื่อเลื่อนขึ้น (lib/use-hide-on-scroll.ts)
-  const headerHidden = useHideOnScroll()
 
   // เจาะเข้า list view ตามคอลเลกชัน (drillIntoCollection) ย้ายไปอยู่ใน lib/use-vault-query.ts
 
@@ -246,12 +261,24 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
     setRephraseTarget(item)
   }
 
+  // เมนูซ้าย/แถบล่างอยู่ที่ layout ร่วม (app/(main)/layout.tsx) — หน้าคลังส่งค่าและปุ่มที่มีเฉพาะหน้านี้ขึ้นไป
+  // (เรียกก่อน early return ด้านล่าง ลำดับ hook ไม่เปลี่ยน)
+  useNavConfig({
+    activeCode, dueCount,
+    onReview: openReview,
+    // ส่งโน้ตเข้าคลัง (จากแผงจดด่วนของ AppShell) → ฟอร์มเพิ่มประโยคของหน้านี้ / นำเข้าข้อมูลเสร็จ → โหลดคลังใหม่
+    onSendNote: (text: string) => openForm({ kind: "add-sentence", prefill: text, fromScratchpad: true }),
+    onDataChanged: () => { void refreshAfterWrite() },
+    // ตัวเลือกภาษาบนแถบบน → หน้าคลังเปลี่ยนเอง (โหลดคลังภาษาใหม่ + ล้างคำค้นของภาษาเก่า)
+    onLangChange: (code: string) => { setActiveCode(code); setSearchQuery('') },
+  })
+
   // seed หน้าแรกโหลดไม่สำเร็จ (DB ล่มตอน render) — โชว์การ์ดเต็มหน้าแทน empty state หลอน ๆ
   // ยกเว้นมี offline snapshot → ใช้ snapshot ต่อ + แถบ "ฉบับบันทึกไว้" (usingSnapshot)
   // (วางหลัง hooks ทั้งหมด — ลำดับ hook ไม่เปลี่ยน / seedFailed มาจาก server คงที่ตลอดชีวิต component)
   if (seedFailed && !usingSnapshot) {
     return (
-      <div className="min-h-screen bg-background-canvas text-text-primary flex items-center justify-center p-4">
+      <div className="min-h-screen lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] bg-background-canvas text-text-primary flex items-center justify-center p-4">
         <div className="text-center max-w-sm rounded-container-lg border border-dashed border-feedback-danger-border/40 px-6 py-10">
           <p className="text-body-sm font-semibold">{t("vault.seedFailedTitle")}</p>
           <p className="mt-1.5 text-caption text-text-secondary">{t("vault.seedFailedDesc")}</p>
@@ -261,12 +288,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
         </div>
       </div>
     )
-  }
-
-  // เปลี่ยนภาษา = ล้างคำค้นเดิมด้วย (คำค้นเป็นของคลังภาษาเก่า)
-  const changeLang = (code: string) => {
-    setActiveCode(code)
-    setSearchQuery('')
   }
 
   // เลือกชั้นจากแถบข้าง — "ประโยคประจำวัน" ใช้ตัวกรองหมวด daily (drillIntoCollection ไม่กรองหมวดแล้ว) ที่เหลือใช้ของเดิม
@@ -279,45 +300,40 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
     }
   }
 
-  const navProps = {
-    activeCode, online, dueCount, hasNote: !!scratchpad.trim(),
-    onReview: openReview,
-    onScratchpad: () => setScratchpadOpen(true),
-    onSettings: () => setSettingsOpen(true),
-  }
-
   return (
     // lock-window-scroll = เครื่องหมายให้ globals.css lock html scroll เฉพาะหน้านี้ตั้งแต่ lg
     // (หน้า /article /review ไม่ใส่ → scroll หน้าต่างได้ปกติ — ดู @media lg ใน globals.css)
-    <div className="lock-window-scroll relative min-h-screen bg-background-canvas text-text-primary overflow-x-hidden">
+    <div className="lock-window-scroll relative min-h-screen bg-background-canvas text-text-primary overflow-x-hidden lg:min-h-0">
 
-      {/* ================= การนำทางหลัก (ตาม mockup): desktop = แถบไอคอนซ้าย / มือถือ = แถบเมนูล่าง ================= */}
-      <AppRail {...navProps} />
-      <MobileTabBar {...navProps} />
+      <div>
 
-      <div className="lg:pl-[72px]">
 
-      {/* ================= แถบบน (sticky) — ภาษา · ค้นหา · หาคำแปล · ธีม/ภาษา UI · เพิ่มรายการ =================
-          มือถือ: 2 บรรทัด (brand+ปุ่ม / search เต็ม) — เลื่อนลง = ซ่อน (คืนพื้นที่ให้รายการ) / เลื่อนขึ้น = โผล่กลับ
-          desktop (lg+): 1 บรรทัดสูง 64px ตาม mockup */}
-      <header
-        className={cn(
-          "sticky top-0 z-30 border-b border-border-subtle bg-surface-card/95 backdrop-blur transition-transform duration-200 motion-reduce:transition-none",
-          headerHidden && "max-lg:-translate-y-full",
-        )}
-      >
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2 md:px-6 lg:h-16 lg:flex-nowrap lg:gap-3 lg:py-0">
-          {/* brand — มือถือเท่านั้น (desktop โลโก้อยู่บน AppRail) */}
-          <div className="flex shrink-0 items-center gap-2 lg:hidden">
-            {/* เหมือน Flag: asset เล็ก same-origin ที่ SW cache-first อยู่แล้ว (.png) — next/image ไม่คุ้ม */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" width={34} height={28} className="h-7 w-auto" />
-            <h1 className="font-display text-heading-sm font-semibold tracking-tight text-text-primary">riphsa</h1>
-          </div>
-          <LanguageSelect value={activeCode} onChange={changeLang} className="hidden w-48 shrink-0 lg:flex" />
-          {/* search: มือถือ → ขึ้นบรรทัดใหม่เต็มความกว้าง (order-last + basis-full); desktop → inline (lg:flex-1 lg:max-w-md) */}
-          <div className="relative order-last basis-full lg:order-0 lg:basis-auto lg:flex-1 lg:max-w-md" title={t('header.searchShortcutTitle')}>
-            {/* บอกทางลัด "/" แบบเห็นด้วยตา (desktop) — แสดงเฉพาะตอนยังไม่พิมพ์ กันชนปุ่ม X ล้างค่า (X โผล่เฉพาะมีค่า) */}
+      {/* ================= เนื้อหาหลัก — desktop 3 คอลัมน์: คอลเลกชัน | รายการ | วันนี้ (ตาม mockup) =================
+          มือถือ: ไหลตามธรรมชาติ scroll ทั้งหน้า (pb-28 = เว้นแถบเมนูล่าง + FAB)
+          desktop (lg): lock ความสูงใต้แถบบน (h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))]) แล้ว scroll เฉพาะพื้นที่รายการ/แผงข้าง */}
+      <main className="relative z-10 flex w-full flex-col gap-4 px-4 py-4 pb-28 md:px-6 lg:grid lg:h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] lg:grid-cols-[232px_minmax(0,1fr)_320px] lg:gap-0 lg:overflow-hidden lg:p-0">
+
+        <LibrarySidebar
+          corpus={current}
+          activeList={activeList}
+          activeTag={activeTag}
+          situation={situation}
+          onlyFavorite={onlyFavorite}
+          onlyToReview={onlyToReview}
+          onPickCollection={pickCollection}
+          onToggleFavorite={() => setOnlyFavorite(!onlyFavorite)}
+          onPickLeech={(on) => pickSituation(on ? LEECH_FILTER : null)}
+          className="hidden lg:flex lg:overflow-y-auto"
+        />
+
+        {/* คอลัมน์กลาง: หัวภาษา + แท็บ + ตัวกรอง + รายการ */}
+        <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:px-7 lg:py-5">
+
+        {/* เครื่องมือของหน้าคลัง — ค้นหา · หาคำแปล (AI) · เพิ่มรายการ
+            (ภาษาที่เรียน/ธีม/ภาษา UI อยู่บนแถบบนที่ใช้ร่วมทุกหน้า — AppShell) */}
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1" title={t('header.searchShortcutTitle')}>
+            {/* บอกทางลัด "/" แบบเห็นด้วยตา — แสดงเฉพาะตอนยังไม่พิมพ์ กันชนปุ่ม X ล้างค่า (X โผล่เฉพาะมีค่า) */}
             {!searchQuery && (
               <span
                 aria-hidden
@@ -338,8 +354,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
               className="w-full"
             />
           </div>
-          <span className="flex-1 lg:hidden" />
-          {/* หาคำแปล (AI) — การกระทำหลักของ reference tool: เปิดได้ตลอด (ออฟไลน์ใช้ไม่ได้ — Gemini ต้องมีเน็ต → disable กัน dead-end เงียบๆ) */}
+          {/* หาคำแปล (AI) — ออฟไลน์ใช้ไม่ได้ (Gemini ต้องมีเน็ต) → disable กัน dead-end เงียบๆ */}
           <Button
             type="button"
             variant="secondary"
@@ -347,52 +362,23 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
             disabled={!online}
             title={online ? t('header.lookupTitleOnline') : t('header.lookupTitleOffline')}
             aria-label={t('header.lookup')}
-            className="h-9 px-2.5 lg:px-3"
+            className="h-9 shrink-0 px-2.5 sm:px-3"
           >
             <LanguagesIcon size="sm"  />
-            <span className="hidden xl:inline text-caption font-medium">{t('header.lookup')}</span>
+            <span className="hidden sm:inline text-caption font-medium">{t('header.lookup')}</span>
           </Button>
-          <span className="hidden flex-1 lg:block" />
-          {/* โน้ตด่วน — มือถือเท่านั้น (desktop อยู่บน AppRail) */}
-          <IconButton label={t('scratchpad.title')} size="md" variant="ghost" icon={<StickyNoteIcon size="sm" />} type="button" onClick={() => setScratchpadOpen(true)} className="text-text-secondary lg:hidden" />
-          <ThemeToggle />
-          <LanguageToggle />
+          {/* เพิ่มรายการ (desktop) — มือถือใช้ปุ่มลอย + ที่มุมขวาล่าง */}
           <Button
             type="button"
             onClick={() => (activeList === 'vocab' ? openAddVocab() : openAddSentence())}
             aria-label={activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria')}
             title={t('header.fabTitle', { label: activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria') })}
-            className="hidden h-9 gap-1.5 px-3 text-caption font-semibold lg:inline-flex"
+            className="hidden h-9 shrink-0 gap-1.5 px-3 text-caption font-semibold lg:inline-flex"
           >
             <PlusIcon size="sm" /> {t('header.add')}
             <kbd className="rounded-control-sm border border-current/40 px-1 font-mono text-caption leading-none opacity-80">N</kbd>
           </Button>
         </div>
-      </header>
-
-      {/* ================= เนื้อหาหลัก — desktop 3 คอลัมน์: คอลเลกชัน | รายการ | วันนี้ (ตาม mockup) =================
-          มือถือ: ไหลตามธรรมชาติ scroll ทั้งหน้า (pb-28 = เว้นแถบเมนูล่าง + FAB)
-          desktop (lg): lock ความสูงใต้แถบบน (h-[calc(100dvh-4rem)]) แล้ว scroll เฉพาะพื้นที่รายการ/แผงข้าง */}
-      <main className="relative z-10 flex w-full flex-col gap-4 px-4 py-4 pb-28 md:px-6 lg:grid lg:h-[calc(100dvh-4rem)] lg:grid-cols-[232px_minmax(0,1fr)_320px] lg:gap-0 lg:overflow-hidden lg:p-0">
-
-        <LibrarySidebar
-          corpus={current}
-          activeList={activeList}
-          activeTag={activeTag}
-          situation={situation}
-          onlyFavorite={onlyFavorite}
-          onlyToReview={onlyToReview}
-          onPickCollection={pickCollection}
-          onToggleFavorite={() => setOnlyFavorite(!onlyFavorite)}
-          onPickLeech={(on) => pickSituation(on ? LEECH_FILTER : null)}
-          className="hidden lg:flex lg:overflow-y-auto"
-        />
-
-        {/* คอลัมน์กลาง: หัวภาษา + แท็บ + ตัวกรอง + รายการ */}
-        <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:px-7 lg:py-5">
-
-        {/* ตัวเลือกภาษาบนมือถือ — dropdown เต็มความกว้าง (desktop อยู่ในแถบบน) */}
-        <LanguageSelect value={activeCode} onChange={changeLang} className="lg:hidden" />
 
         {/* แถบสถานะ — ออฟไลน์ / กำลังดูฉบับ snapshot (DB ล่มขณะ online) */}
         {!online && <OfflineBanner kind="offline" />}
@@ -471,7 +457,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
 
             {/* คลังประโยค */}
             {activeList === 'sentences' && (
-            <div className="flex flex-col gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
+            <div ref={listScrollRef} className="flex flex-col gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
               {langLoadFailed ? (
                 <VaultListState kind="sentences" state="load-failed" langLabel={activeLang?.label ?? ''} onRetry={retryLangLoad} />
               ) : isLoadingThisLang ? (
@@ -490,7 +476,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
                   onPickSuggestion={setSearchQuery}
                 />
               ) : (
-                <div className="@container overflow-hidden rounded-container-lg border border-border-subtle bg-surface-card">
+                <div data-vault-rows className="@container shrink-0 overflow-hidden rounded-container-lg border border-border-subtle bg-surface-card">
                   {pagedSentences.slice.map((item) => (
                     <SentenceCard
                       key={item.id}
@@ -513,7 +499,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
 
             {/* คลังคำศัพท์ */}
             {activeList === 'vocab' && (
-            <div className="flex flex-col gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
+            <div ref={listScrollRef} className="flex flex-col gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
               {langLoadFailed ? (
                 <VaultListState kind="vocab" state="load-failed" langLabel={activeLang?.label ?? ''} onRetry={retryLangLoad} />
               ) : isLoadingThisLang ? (
@@ -532,7 +518,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
                   onPickSuggestion={setSearchQuery}
                 />
               ) : (
-                <div className="@container overflow-hidden rounded-container-lg border border-border-subtle bg-surface-card">
+                <div data-vault-rows className="@container shrink-0 overflow-hidden rounded-container-lg border border-border-subtle bg-surface-card">
                   {pagedVocab.slice.map((item) => (
                     <VocabCard
                       key={item.id}
@@ -611,7 +597,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
           onStart={openReview}
           onSpeak={handleSpeak}
           scratchpad={scratchpad}
-          onOpenScratchpad={() => setScratchpadOpen(true)}
+          onOpenScratchpad={openNote}
           className="max-lg:order-first"
         />
 
@@ -670,26 +656,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
         onConsumedScratchpad={() => setScratchpad('')}
       />
 
-      {/* Quick Note sheet — เปิดจากปุ่ม StickyNote ในแถวแท็บ (มือถือ sheet ล่าง/desktop drawer ขวา)
-          ส่งโน้ต = ปิด sheet ก่อนค่อยเปิดฟอร์มเพิ่มประโยค — กันสอง modal ซ้อน (ดู addFromScratchpad) */}
-      <ScratchpadSheet
-        open={scratchpadOpen}
-        onOpenChange={setScratchpadOpen}
-        value={scratchpad}
-        onChange={(v) => setScratchpad(v.slice(0, SCRATCHPAD_MAX))}
-        onSend={addFromScratchpad}
-        onClear={clearScratchpad}
-        max={SCRATCHPAD_MAX}
-      />
 
-      {/* แผงการตั้งค่า — เปิดจากปุ่มตั้งค่า ใน header (segmented control + คำอธิบายทุกชุด — ดู SettingsSheet)
-          เปิด dialog ต่อจากนี้ = ปิด sheet ก่อนเสมอ กันสอง modal ซ้อน (pattern เดียวกับ ScratchpadSheet) */}
-      <SettingsSheet
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        onManageData={() => { setSettingsOpen(false); setManageDataOpen(true) }}
-        onLogout={() => { setSettingsOpen(false); setConfirmLogout(true) }}
-      />
 
       {/* โหมดทบทวน (flashcard) — ย้ายไปเป็นหน้า /review ของตัวเองแล้ว (เข้าผ่านปุ่มทบทวนบน toolbar) */}
 
@@ -719,7 +686,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
       />
 
       {/* จัดการข้อมูล — ส่งออก/นำเข้าคลังเป็น JSON (สำรอง/ย้าย/เพิ่มเนื้อหา) */}
-      <ManageDataDialog open={manageDataOpen} onOpenChange={setManageDataOpen} onImported={() => { void refreshAfterWrite() }} />
 
       {/* Dialog ยืนยันการลบ (แทน window.confirm) */}
       <ConfirmDialog
@@ -732,21 +698,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
         onConfirm={confirmDelete}
       />
 
-      {/* Dialog ยืนยันการออกจากระบบ — เพราะ logout ล้างข้อมูลในเครื่อง (snapshot + cache) ด้วย
-          กันพลาดนิ้วจากเมนู header แล้วเสียฉบับออฟไลน์ทั้งหมดไปเงียบๆ */}
-      <ConfirmDialog
-        open={confirmLogout}
-        onOpenChange={setConfirmLogout}
-        title={t('header.logoutConfirmTitle')}
-        description={t('header.logoutConfirmDesc')}
-        confirmLabel={t('header.logoutConfirmLabel')}
-        destructive
-        onConfirm={() => {
-          setConfirmLogout(false)
-          void clearLocalCorpus()
-          logout().catch(() => toast(t("toasts.logoutFailed"), { tone: "error" }))
-        }}
-      />
 
     </div>
   )

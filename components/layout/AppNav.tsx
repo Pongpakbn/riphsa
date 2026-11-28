@@ -1,15 +1,16 @@
 "use client"
 
 // การนำทางหลักของแอป (ตาม mockup คลังภาษา) — สองรูปจากข้อมูลชุดเดียว:
-//   AppRail      desktop (lg+): แถบไอคอนซ้ายกว้าง 72px — คลัง / ทบทวน (ป้ายจำนวนที่รอ) / บทความ / คุย AI … จดด่วน / ตั้งค่า
+//   AppRail      desktop (lg+): Sidebar ของ design system (ตัวเดียวกับ vaultessed) — lg = แถบไอคอน / xl+ = เต็ม — คลัง / ทบทวน (ป้ายจำนวนที่รอ) / บทความ / คุย AI … จดด่วน / ตั้งค่า
 //   MobileTabBar มือถือ: แถบเมนูล่าง 5 ช่อง — คลัง / ทบทวน / บทความ / คุย AI / ตั้งค่า
 // ใช้ไอคอนและ token ของ design system เท่านั้น (สี accent ของแอป = --lang-accent จาก globals.css)
 // ออฟไลน์: บทความ/คุย AI ใช้ไม่ได้ (ต้องมีเน็ต) → กัน navigation เหมือนเดิม; ทบทวนใช้ hard navigation ผ่าน onReview
 
 import Link from "next/link"
 import type { ComponentType, ReactNode } from "react"
-import { HomeIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon } from "@pongpakbn/icons"
+import { HomeIcon, LanguagesIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon } from "@pongpakbn/icons"
 import type { IconProps } from "@pongpakbn/icons"
+import { Badge as WdsBadge, Sidebar, SidebarBrand, SidebarGroup, SidebarItem } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { cn } from "@/lib/utils"
 
@@ -39,90 +40,37 @@ function Badge({ n }: { n: number }) {
   )
 }
 
-function RailButton({ icon: Icon, label, active, onClick, children, disabled, title }: {
-  icon: ComponentType<IconProps>
-  label: string
-  active?: boolean
-  onClick?: () => void
-  children?: ReactNode
-  disabled?: boolean
-  title?: string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        itemBase, "w-14 rounded-container-md py-2",
-        active ? "bg-(--lang-accent)/12 text-(--lang-accent-ink)" : "text-text-secondary hover:bg-background-subtle hover:text-text-primary",
-        disabled && "opacity-40 cursor-not-allowed hover:bg-transparent",
-      )}
-    >
-      <span className="relative">
-        <Icon size="md" aria-hidden />
-        {children}
-      </span>
-      {label}
-    </button>
-  )
-}
-
-function RailLink({ href, icon: Icon, label, online, title, active }: { href: string; icon: ComponentType<IconProps>; label: string; online: boolean; title: string; active?: boolean }) {
-  return (
-    <Link
-      href={href}
-      onClick={(e) => { if (!online) e.preventDefault() }}
-      aria-disabled={!online}
-      tabIndex={online ? 0 : -1}
-      title={title}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        itemBase, "w-14 rounded-container-md py-2",
-        active ? "bg-(--lang-accent)/12 text-(--lang-accent-ink)" : "text-text-secondary hover:bg-background-subtle hover:text-text-primary",
-        !online && "opacity-40 cursor-not-allowed hover:bg-transparent",
-      )}
-    >
-      <Icon size="md" aria-hidden />
-      {label}
-    </Link>
-  )
-}
-
-function LibraryRailLink({ label }: { label: string }) {
-  return (
-    <Link href="/" className={cn(itemBase, "w-14 rounded-container-md py-2 text-text-secondary hover:bg-background-subtle hover:text-text-primary")}>
-      <HomeIcon size="md" aria-hidden />
-      {label}
-    </Link>
-  )
-}
-
+/** แถบนำทางซ้าย — Sidebar ของ design system วางแบบเดียวกับหน้า Workspace และ vaultessed
+ *  SidebarBrand (ไอคอน languages จาก wds-workspace.config.json) · สีตาม token ของ brand
+ *  วางโดย SidebarFrame ของ AppShell (prop sidebar): frame วางเป็นคอลัมน์ sticky บน desktop และใน drawer บนมือถือ
+ *  และคุมสถานะย่อ/ขยายเอง (Sidebar อ่านจาก frame) — ปุ่มย่อ/ขยายคือ SidebarTrigger บนส่วนหัวของแผง */
 export function AppRail({ current = "library", activeCode, online, dueCount, hasNote, onReview, onScratchpad, onSettings }: NavProps) {
   const { t } = useI18n()
   return (
-    <nav
-      aria-label={t("nav.main")}
-      className="fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col items-center gap-1.5 border-r border-border-subtle bg-surface-card py-4 lg:flex"
+    <Sidebar
+      linkAs={Link}
+      label={t("nav.main")}
+      header={<SidebarBrand icon={<LanguagesIcon />} name="riphsa" />}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="riphsa" width={34} height={28} className="mb-3 h-7 w-auto" />
-      {current === "library" ? <RailButton icon={HomeIcon} label={t("nav.library")} active /> : <LibraryRailLink label={t("nav.library")} />}
-      <RailButton icon={RotateCcwIcon} label={t("nav.review")} active={current === "review"} onClick={onReview}>
-        <Badge n={dueCount} />
-      </RailButton>
-      <RailLink href={`/article?lang=${activeCode}`} icon={NewspaperIcon} label={t("nav.article")} online={online} active={current === "article"} title={online ? t("header.articleTitleOnline") : t("header.articleTitleOffline")} />
-      <RailLink href={`/chat?lang=${activeCode}`} icon={MessageCircleIcon} label={t("nav.chat")} online={online} active={current === "chat"} title={online ? t("header.chatTitleOnline") : t("header.chatTitleOffline")} />
-      <span className="flex-1" />
-      {onScratchpad && (
-        <RailButton icon={StickyNoteIcon} label={t("nav.note")} onClick={onScratchpad} title={t("scratchpad.title")}>
-          {hasNote && <span aria-hidden className="absolute -top-0.5 -right-1 h-2.5 w-2.5 rounded-pill bg-(--lang-accent-ink) ring-2 ring-surface-card" />}
-        </RailButton>
+      <SidebarGroup>
+        <SidebarItem label={t("nav.library")} icon={<HomeIcon />} href="/" current={current === "library"} />
+        <SidebarItem
+          label={t("nav.review")}
+          icon={<RotateCcwIcon />}
+          onClick={onReview}
+          current={current === "review"}
+          badge={dueCount > 0 ? <WdsBadge tone="brand" size="sm">{dueCount > 99 ? "99+" : dueCount}</WdsBadge> : undefined}
+        />
+        <SidebarItem label={t("nav.article")} icon={<NewspaperIcon />} href={`/article?lang=${activeCode}`} current={current === "article"} disabled={!online} title={online ? t("header.articleTitleOnline") : t("header.articleTitleOffline")} />
+        <SidebarItem label={t("nav.chat")} icon={<MessageCircleIcon />} href={`/chat?lang=${activeCode}`} current={current === "chat"} disabled={!online} title={online ? t("header.chatTitleOnline") : t("header.chatTitleOffline")} />
+      </SidebarGroup>
+      {(onScratchpad || onSettings) && (
+        <SidebarGroup className="mt-auto">
+          {onScratchpad && <SidebarItem label={t("nav.note")} icon={<StickyNoteIcon />} onClick={onScratchpad} title={t("scratchpad.title")} badge={hasNote ? <span aria-hidden className="block size-2 rounded-pill bg-nav-indicator" /> : undefined} />}
+          {onSettings && <SidebarItem label={t("nav.settings")} icon={<SettingsIcon />} onClick={onSettings} title={t("header.settingsAria")} />}
+        </SidebarGroup>
       )}
-      {onSettings && <RailButton icon={SettingsIcon} label={t("nav.settings")} onClick={onSettings} title={t("header.settingsAria")} />}
-    </nav>
+    </Sidebar>
   )
 }
 

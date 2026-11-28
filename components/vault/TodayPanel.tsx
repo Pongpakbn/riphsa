@@ -205,12 +205,13 @@ export default function TodayPanel({ corpus, reviewLog, situation, onPickSituati
         {phrase && (
           <div className={cn(card, "flex flex-col gap-1.5 p-4")}>
             <span className="text-caption text-text-secondary">{t("today.phrase")}</span>
-            <p className="font-display text-heading-sm leading-snug">“{phrase.sentence}”</p>
+            <p className="font-display text-heading-sm leading-snug text-balance">“{phrase.sentence}”</p>
             <p className="text-body-sm text-text-secondary">
               {phrase.thai}
               {phrase.category ? ` · ${labelOf(phrase.category)}` : ""}
             </p>
-            <div className="mt-1 flex gap-2">
+            {/* แผง "วันนี้" กว้างแค่ 320px — ปุ่มสองปุ่ม (โดยเฉพาะป้ายไทยที่ยาวกว่า) ล้นขอบการ์ดได้ → ให้ขึ้นบรรทัดใหม่แทนการทับขอบ */}
+            <div className="mt-1 flex flex-wrap gap-2">
               <Button variant="secondary" size="sm" className="w-fit" onClick={() => onSpeak(phrase.sentence)}>
                 <Volume2Icon size="sm" /> {t("today.listen")}
               </Button>

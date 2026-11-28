@@ -10,6 +10,8 @@ export function useVaultShortcuts({ blocked, searchInputId, onAdd }: { blocked: 
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return
     if (blocked) return
+    // dialog/แผงของ AppShell (ตั้งค่า, จดด่วน ฯลฯ) ไม่ได้อยู่ใน state ของหน้า → ดูจาก DOM ว่ามี dialog เปิดอยู่ไหม
+    if (document.querySelector('[role="dialog"][data-state="open"]')) return
     const target = e.target as HTMLElement | null
     const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
     if (typing) return

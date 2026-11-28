@@ -20,9 +20,18 @@ const BREAK_2XL = 1536
 // ตั้งสูงไว้นิดเพื่อให้ floor ไม่ดันแถวครึ่งๆ โผล่มาให้เลื่อน — ธรรมเนียม "เต็มพอดี ไม่เลื่อน" ของ 9 เดิม
 const ROW_HEIGHT = { sentences: 240, vocab: 190 } as const
 // ส่วนสูงที่ไม่ใช่พื้นที่การ์ด: header (h-14) + padding + แถบแท็บ/ตัวกรอง + pagination
-const CHROME_HEIGHT = 220
+// + ขอบบน/ล่างของแผง Inset Content และเส้นขอบแผง (2 × 8px + 2 × 1px บน lg+)
+const CHROME_HEIGHT = 238
 const MIN_ROWS = 3
 const MAX_ROWS = 8
+
+// จำนวนแถวที่ "เห็นครบทั้งแถว" ในกล่องรายการที่ล็อกสูง (desktop) — วัดจากของจริงใน RiPhSaApp
+// available = ความสูงพื้นที่รายการ, rowHeight = แถวที่สูงที่สุดที่เคยเห็นที่ความกว้างนี้, frame = เส้นขอบบน+ล่างของกล่อง
+// อย่างน้อย 1 แถวเสมอ (จอเตี้ยมาก) — ใช้แทนค่าประมาณ pageSizeForViewport เมื่อวัดได้
+export function rowsThatFit(available: number, rowHeight: number, frame = 2): number {
+  if (!(available > 0) || !(rowHeight > 0)) return 1
+  return Math.max(1, Math.floor((available - frame) / rowHeight))
+}
 
 // pure function — คำนวณขนาดหน้าจาก viewport (เทสต์ได้; ตัววัดจอจริงอยู่ที่ use-vault-query)
 // คืน cols × rows เสมอ = จำนวนต่อหน้าลงตัวกับจำนวนคอลัมน์ แถวสุดท้ายเต็มเสมอ
