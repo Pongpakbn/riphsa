@@ -23,7 +23,7 @@ const VISIBLE_LANG_GROUPS = LANG_GROUPS
   .map((g) => ({ ...g, codes: g.codes.filter((c) => LANG_BY_CODE[c]?.enabled) }))
   .filter((g) => g.codes.length > 0)
 
-export default function LanguageSelect({ value, onChange, className }: { value: string; onChange: (code: string) => void; className?: string }) {
+export default function LanguageSelect({ value, onChange, className, disabled }: { value: string; onChange: (code: string) => void; className?: string; disabled?: boolean }) {
   const { t } = useI18n()
   return (
     <Select
@@ -31,6 +31,7 @@ export default function LanguageSelect({ value, onChange, className }: { value: 
       className={cn("w-full", className)}
       value={value}
       onValueChange={onChange}
+      disabled={disabled}
       placeholder={t('header.langSelectPlaceholder')}
       aria-label={t('header.langSelectPlaceholder')}
     >

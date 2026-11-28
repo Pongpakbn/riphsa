@@ -18,6 +18,17 @@ export function useTodayArticle(lang: string) {
   const [fromCache, setFromCache] = useState(false) // กำลังโชว์ฉบับที่เก็บไว้ (โหลดจริงไม่สำเร็จ) → ติดป้ายบอก
   const [errorMsg, setErrorMsg] = useState('')
 
+  // เปลี่ยนภาษา (ตัวเลือกบนแถบบน) → กลับไปสถานะกำลังโหลดทันที ไม่ปล่อยบทความภาษาเก่าค้างจอใต้ชื่อภาษาใหม่
+  // ระหว่างรอ (บทความแรกของวันเจน 10-20 วิ) — ปรับ state ตอน render ตามแบบ "adjust state when a prop changes"
+  const [shownLang, setShownLang] = useState(lang)
+  if (shownLang !== lang) {
+    setShownLang(lang)
+    setStatus('loading')
+    setArticle(null)
+    setFromCache(false)
+    setErrorMsg('')
+  }
+
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  rowsThatFit,
   PAGE_SIZE,
   SORT_MODES,
   applySort,
@@ -197,5 +198,17 @@ describe('pageSizeForViewport', () => {
 
   it('จอเตี้ยผิดปกติไม่ต่ำกว่า 3 แถว', () => {
     expect(pageSizeForViewport('sentences', 1920, 500)).toBe(9)
+  })
+})
+
+describe('rowsThatFit', () => {
+  it('counts only rows that fit completely, minus the box frame', () => {
+    expect(rowsThatFit(530, 105)).toBe(5) // 528 / 105 = 5.03
+    expect(rowsThatFit(526, 105)).toBe(4) // 524 / 105 = 4.99 → a 5th row would be cut
+  })
+  it('never returns less than one row', () => {
+    expect(rowsThatFit(40, 105)).toBe(1)
+    expect(rowsThatFit(0, 105)).toBe(1)
+    expect(rowsThatFit(500, 0)).toBe(1)
   })
 })

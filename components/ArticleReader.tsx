@@ -8,15 +8,12 @@
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
-import { AlertCircleIcon, ArrowLeftIcon, CheckIcon, DownloadIcon, NewspaperIcon, PlusIcon, SparklesIcon, Volume2Icon } from "@pongpakbn/icons"
+import { AlertCircleIcon, CheckIcon, DownloadIcon, NewspaperIcon, PlusIcon, SparklesIcon, Volume2Icon } from "@pongpakbn/icons"
 import { Spinner } from "@pongpakbn/ui"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { AppRail } from "@/components/layout/AppNav"
-import { useOnlineStatus } from "@/lib/use-online-status"
-import ThemeToggle from "@/components/shared/ThemeToggle"
-import LanguageToggle from "@/components/shared/LanguageToggle"
+import { useNavConfig } from "@/components/layout/AppShell"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { formatDate } from "@/lib/i18n/format"
 import { defineWord } from "@/lib/article-actions"
@@ -140,7 +137,8 @@ export default function ArticleReader({ lang }: { lang: string }) {
   // บทความของวัน + fallback ออฟไลน์ (lib/use-today-article.ts)
   const { status, article, fromCache, errorMsg, retry: retryFetch } = useTodayArticle(lang)
   const [active, setActive] = useState<ActiveWord | null>(null)
-  const online = useOnlineStatus()
+  // เมนูซ้ายอยู่ที่ layout ร่วม (app/(main)/layout.tsx) — หน้านี้บอกแค่ภาษา (ลิงก์ทบทวน/คุย AI ไปภาษาเดียวกัน)
+  useNavConfig({ activeCode: lang })
   const [savedWords, setSavedWords] = useLocalStorage<string[]>(SAVED_WORDS_KEY, [])
 
   // TTS — ใช้ hook กลาง (เสียงตามภาษาบทความ), คำ/ย่อหน้าบันทึก chips "ล่าสุด" ให้หน้าหลัก
@@ -317,40 +315,23 @@ export default function ArticleReader({ lang }: { lang: string }) {
   const typeLabel = typeKey ? t(typeKey) : (article?.type ?? "")
 
   return (
-    <div className="relative min-h-screen bg-background-canvas text-text-primary">
-      {/* แถบไอคอนซ้าย (desktop) — เมนู "บทความ" ไฮไลต์ · จดด่วน/ตั้งค่าอยู่ที่หน้าคลัง */}
-      <AppRail current="article" activeCode={lang} online={online} dueCount={0} hasNote={false} onReview={() => { window.location.assign(`/review?lang=${lang}`) }} />
-      <div className="lg:pl-[72px]">
+    <div className="relative min-h-screen lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] bg-background-canvas text-text-primary">
+      <div>
       {/* แถบบน sticky — กลับ + ชื่อหน้า + วันที่ + สถานะออฟไลน์ + ธีม */}
-      <header className="sticky top-0 z-30 bg-surface-card/95 backdrop-blur text-text-primary border-b border-border-subtle">
-        <div className="w-full px-4 md:px-6 flex items-center gap-2 sm:gap-3 h-16">
-          {/* ปุ่มกลับ = ghost บน header มืด (override โทนขาวจางแบบ ThemeToggle ที่ใช้ Button อยู่แล้ว) */}
-          <Link
-            href="/"
-            title={t("article.backHomeAria")}
-            aria-label={t("article.backHomeAria")}
-            className={cn(
-              buttonVariants({ variant: "ghost" }), "h-9 px-2.5 sm:px-3 text-text-secondary",
-            )}
-          >
-            <ArrowLeftIcon size="sm"  />
-            <span className="hidden sm:inline text-caption font-medium">{t("article.backHomeLabel")}</span>
-          </Link>
-          <h1 className="font-display text-heading-sm font-semibold tracking-tight text-text-primary">{t("header.article")}</h1>
-          {article && <span className="text-caption text-text-secondary">{formatDate(locale, `${article.date}T00:00:00+07:00`)}</span>}
-          <div className="flex-1" />
-          {status === "done" && article && !fromCache && (
-            <span className="hidden items-center gap-1.5 rounded-control-sm bg-label-success-background px-2 py-1 text-caption text-label-success-foreground sm:inline-flex">
-              <DownloadIcon size="sm" aria-hidden /> {t("article.savedOffline")}
-            </span>
-          )}
-          <ThemeToggle />
-          <LanguageToggle />
-        </div>
-      </header>
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px]">
       <main className="relative z-10 mx-auto w-full max-w-[44rem] px-4 md:px-6 py-6 lg:py-9 flex flex-col gap-4">
+        {/* วันที่ของบทความ + สถานะเก็บไว้อ่านออฟไลน์ (เดิมอยู่บน header ของหน้า — ตอนนี้แถบบนใช้ร่วมทุกหน้า) */}
+        {article && (
+          <div className="flex flex-wrap items-center gap-2 text-caption text-text-secondary">
+            <span>{formatDate(locale, `${article.date}T00:00:00+07:00`)}</span>
+            {status === "done" && !fromCache && (
+              <span className="inline-flex items-center gap-1.5 rounded-control-sm bg-label-success-background px-2 py-1 text-label-success-foreground">
+                <DownloadIcon size="sm" aria-hidden /> {t("article.savedOffline")}
+              </span>
+            )}
+          </div>
+        )}
         {status === "loading" && (
           // skeleton ลอยแบบ done-state (animate-pulse แบบเดียวกับ app/loading.tsx) —
           // เจนครั้งแรกของวันใช้ 10-20 วิ spinner เปล่าๆ ทำให้เหมือนหน้าค้าง
@@ -508,7 +489,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
 
       {/* แผงข้าง (desktop): คำในบทความนี้ — ฟัง/บันทึกได้ทันที (บันทึกแล้ว = ขีดเส้นใต้เขียวในเนื้อหา) */}
       {status === "done" && article && article.keyVocab.length > 0 && (
-        <aside className="hidden flex-col gap-3 border-l border-border-subtle bg-background-subtle/60 px-5 py-6 lg:flex lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto">
+        <aside className="hidden flex-col gap-3 border-l border-border-subtle bg-background-subtle/60 px-5 py-6 lg:flex lg:sticky lg:top-(--wds-sidebar-inset-header-height) lg:h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] lg:overflow-y-auto">
           <h3 className="flex items-center text-body-sm font-semibold">
             {t("article.sideTitle")}
             <span className="ml-auto text-caption font-normal tabular-nums text-text-secondary">{article.keyVocab.length}</span>

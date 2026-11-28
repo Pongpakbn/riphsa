@@ -35,6 +35,7 @@ export const th: Dict = {
   "header.chatTitleOnline": "คุยกับ AI — ฝึกสนทนาในภาษาที่เลือก",
   "header.chatTitleOffline": "ออฟไลน์ — คุยกับ AI ใช้ไม่ได้ชั่วคราว",
   "header.langSelectPlaceholder": "เลือกภาษา",
+  "header.langSwitching": "กำลังเปลี่ยนภาษา…",
   "header.langGroupAsia": "เอเชีย",
   "header.langGroupEurope": "ยุโรป",
   "header.manageDataAria": "จัดการข้อมูล (นำเข้า/ส่งออก)",
@@ -51,6 +52,10 @@ export const th: Dict = {
   "nav.chat": "คุย AI",
   "nav.note": "จดด่วน",
   "nav.settings": "ตั้งค่า",
+  "nav.expandSidebar": "ขยายแถบเมนู",
+  "nav.collapseSidebar": "ย่อแถบเมนู",
+  "nav.openMenu": "เปิดเมนู",
+  "nav.drawerDescription": "คลัง ทบทวน บทความ และคุย AI",
 
   // ---- library sidebar ----
   "side.aria": "คอลเลกชันและตัวกรองด่วน",
