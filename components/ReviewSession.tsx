@@ -15,6 +15,7 @@ import { useEffect, useEffectEvent, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowLeftIcon, BookmarkIcon, CalendarClockIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, EditIcon, EyeIcon, FlameIcon, GraduationCapIcon, HeadphonesIcon, RotateCcwIcon, SlidersHorizontalIcon, StarIcon, TurtleIcon, Undo2Icon, Volume2Icon } from "@pongpakbn/icons"
+import { DoneIllustration } from "@pongpakbn/illustrations"
 import { Checkbox, SegmentedControl, IconButton } from "@pongpakbn/ui"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -687,6 +688,9 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
           // หน้าจบรอบ (โทน clean): ชมก่อน → ตัวเลขสั้นๆ (จำได้/ลืม) → streak → ทำอะไรต่อ
           // กึ่งกลางแนวตั้งในจอ (จอเตี้ยเกิน = เลื่อนได้ตาม flow เดิม)
           <div className="flex flex-1 flex-col items-center justify-center gap-6 py-6 text-center">
+            <div aria-hidden className="w-full max-w-60">
+              <DoneIllustration />
+            </div>
             <div className="flex flex-col items-center gap-1">
               <p className="font-display text-heading-xl font-normal">{t("review.doneTitle")}</p>
               <p className="text-body-sm text-text-secondary">{t("review.doneDesc", { n: reviewedCount(session), lang: langLabel ?? "" })}</p>

@@ -3,6 +3,7 @@
 // (ตาม docs ของ Next 16.2: ปุ่มลองใหม่ใช้ unstable_retry — re-fetch + re-render ลูกของ boundary ให้)
 // error.digest = รหัสอ้างอิงตอน debug (ข้อความจริงถูก redact ฝั่ง server กัน leak)
 
+import { ErrorIllustration } from "@pongpakbn/illustrations"
 import { ErrorState } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 
@@ -21,6 +22,7 @@ export default function ErrorPage({
         title={t("error.title")}
         description={t("error.desc")}
         errorId={error.digest}
+        illustration={<ErrorIllustration />}
         onRetry={() => unstable_retry()}
         retryLabel={t("common.retry")}
       />

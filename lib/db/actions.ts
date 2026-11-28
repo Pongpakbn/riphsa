@@ -14,6 +14,7 @@ import type { BatchItem } from 'drizzle-orm/batch'
 import { getDb } from './index'
 import { reviewLog, sentences, vocab } from './schema'
 import { getLangCorpusStrict, getAllCorpusStrict } from './queries'
+import { compactCorpus } from '@/lib/compact-corpus'
 import { srsFromRow, srsToRow, type SrsFlatRow } from './srs-rows'
 import { bisectInsert } from './bisect'
 import { assertAuthed } from '@/lib/auth-guard'
@@ -220,7 +221,7 @@ export async function toggleVocabToReview(lang: string, id: string) {
 export async function loadLangCorpus(lang: string): Promise<LangData> {
   await assertAuthed()
   const lc = langOrThrow(lang)
-  return getLangCorpusStrict(lc)
+  return compactCorpus(await getLangCorpusStrict(lc))
 }
 
 // ---- guard ซ้ำให้หน้า article (read) ----

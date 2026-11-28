@@ -1,6 +1,7 @@
 # CI — ตาข่ายก่อนขึ้น production (ทุก push ไป master = Vercel deploy ทันที)
 # เช็คสิ่งที่ build ผ่านไม่ได้การันตี: type รั่ว, lint พัง, เทสต์ fail
-# design system (@pongpakbn/*) เก็บเป็น tarball ใน vendor/ — npm ci ไม่ต้องใช้ token
+# design system (@pongpakbn/*) ติดตั้งจาก GitHub Packages (private) — ไม่ใช้ token ส่วนตัว: แต่ละ package ให้สิทธิ์
+# Actions (Read) กับ repo นี้ GITHUB_TOKEN จึงอ่านได้ (ถ้ามี secret GH_PACKAGES_TOKEN จะใช้ตัวนั้นก่อน)
 # job check ไม่รัน next build (Vercel build ให้อยู่แล้ว) — job e2e build เองเพื่อทดสอบกับ production server
 
 name: CI
@@ -15,21 +16,29 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  packages: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           # node 24 = เวอร์ชันเดียวกับเครื่อง dev (npm 11) — lockfile ที่ regenerate ในเครื่อง
           # ต้อง install ด้วย npm รุ่นเดียวกัน ไม่งั้น npm 10 (node 22) เจ็บตัวกับ optional deps
           # ข้ามแพลตฟอร์ม (esbuild/@emnapi ครึ่งเดียวใน lock → npm ci EUSAGE)
           node-version: 24
           cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: "@pongpakbn"
 
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Typecheck
         run: npx tsc --noEmit
@@ -46,14 +55,18 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: "@pongpakbn"
 
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
@@ -61,7 +74,7 @@ jobs:
       - name: E2E
         run: npm run test:e2e
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-traces

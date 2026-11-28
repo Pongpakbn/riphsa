@@ -12,6 +12,20 @@
 
 ## เริ่มต้น
 
+design system (`@pongpakbn/{fonts,icons,tokens,ui}`) ติดตั้งจาก GitHub Packages (private) — `.npmrc` ของ repo มีแค่บรรทัดชี้ scope `@pongpakbn` ไป `https://npm.pkg.github.com` (ห้ามใส่ token หรือบรรทัด auth ลงไฟล์นี้) ส่วนสิทธิ์อ่านมาจากแต่ละที่ดังนี้:
+
+- **เครื่อง dev**: token แบบ classic ที่มีสิทธิ์ `read:packages` ใน `~/.npmrc` — `//npm.pkg.github.com/:_authToken=<token>`
+- **CI (GitHub Actions)**: ไม่ใช้ token ส่วนตัว — แต่ละ package (`ui`, `tokens`, `icons`, `fonts`) ให้สิทธิ์ Actions (Read) กับ repo นี้ workflow จึงใช้ `GITHUB_TOKEN` ได้เลย (ถ้ามี secret `GH_PACKAGES_TOKEN` จะใช้ตัวนั้นก่อน) — เพิ่ม package ใหม่ต้องเพิ่ม repo นี้ใน "Manage Actions access" ของ package นั้นด้วย
+- **Vercel**: env `NPM_RC` (Production + Preview) ซึ่งค่าคือ `.npmrc` ทั้งไฟล์ — Vercel ไม่อ่าน `NODE_AUTH_TOKEN`:
+
+  ```ini
+  registry=https://registry.npmjs.org
+  @pongpakbn:registry=https://npm.pkg.github.com/
+  //npm.pkg.github.com/:_authToken=<token ที่มีสิทธิ์ read:packages>
+  ```
+
+อัปเดต dependency โดย Dependabot (`.github/dependabot.yml`): เปิด PR ทุกวันจันทร์ 09:00 (เวลาไทย) — `@pongpakbn/*` มาเป็น PR เดียวแบบ group และไม่ต้องรอ, ตัวอื่นรอ 3 วันหลังออกเวอร์ชัน, major แยก PR ละ package, GitHub Actions รวมเป็น PR เดียว · Dependabot อ่าน GitHub Packages ด้วย token ของตัวเองผ่านสิทธิ์ Actions (Read) ของแต่ละ package ไม่ต้องเก็บ token ส่วนตัว · ไม่มี auto-merge: push ไป master = deploy production ต้องมีคนเช็ค Vercel preview แล้ว merge เอง
+
 ```bash
 npm install
 cp .env.example .env          # ใส่ DATABASE_URL (+ GEMINI_API_KEY, APP_PASSWORD ถ้าใช้)

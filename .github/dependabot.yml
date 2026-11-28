@@ -1,0 +1,45 @@
+# Weekly dependency PRs. @pongpakbn/* (the design system) arrives as one grouped PR and skips the
+# release-age wait; everything else waits 3 days after release. Majors come one PR per package.
+# Dependabot reads GitHub Packages with its own token because each @pongpakbn/* package grants this
+# repository Actions access (Read); no personal token is stored. Nothing merges itself: a push to
+# master deploys to production, so a person merges after checking the Vercel preview.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Bangkok
+    cooldown:
+      default-days: 3
+      exclude:
+        - "@pongpakbn/*"
+    groups:
+      design-system:
+        patterns:
+          - "@pongpakbn/*"
+      production-non-major:
+        dependency-type: production
+        update-types: [minor, patch]
+        exclude-patterns:
+          - "@pongpakbn/*"
+      development-non-major:
+        dependency-type: development
+        update-types: [minor, patch]
+        exclude-patterns:
+          - "@pongpakbn/*"
+    open-pull-requests-limit: 10
+    labels: [dependencies]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Bangkok
+    groups:
+      github-actions:
+        patterns: ["*"]
+    labels: [dependencies]

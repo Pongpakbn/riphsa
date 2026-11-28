@@ -5,6 +5,7 @@
 // แทน empty state ที่หลอนว่า "ยังไม่มีประโยค" (ดู lib/db/queries.ts)
 
 import { getLangCorpusStrict, getReviewLogStrict } from "@/lib/db/queries"
+import { compactCorpus } from "@/lib/compact-corpus"
 import type { ReviewLogEntry } from "@/lib/streak"
 import RiPhSaApp from "@/components/RiPhSaApp"
 import type { LangData } from "@/lib/types"
@@ -21,7 +22,7 @@ export default async function Page() {
   let seed: LangData
   let seedFailed = false
   try {
-    seed = await getLangCorpusStrict(DEFAULT_LANG)
+    seed = compactCorpus(await getLangCorpusStrict(DEFAULT_LANG))
   } catch (err) {
     console.error('[riphsa] โหลด seed ล้มเหลว:', err)
     seed = { sentences: [], vocab: [] }
