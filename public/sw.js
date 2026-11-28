@@ -20,7 +20,7 @@
 // ของอุปกรณ์นี้ (same-origin) — โอเคสำหรับแอป single-user บนเครื่องตัวเอง / ส่วน "/article" เป็น shell
 // เปล่า (ข้อมูลบทความมาจาก action ไม่ได้ฝังในหน้า — เนื้อหา offline อยู่ใน localStorage ที่ logout ลบให้)
 
-const VERSION = 'riphsa-v8'
+const VERSION = 'riphsa-v9'
 const STATIC = `${VERSION}-static` // /_next/static/** + icons — cache-first (prod) / network-first (dev)
 const PAGES = `${VERSION}-pages` // "/" ที่ดีที่สุดล่าสุด — fallback ตอน offline
 const PRECACHE = `${VERSION}-precache` // /offline + icons — ใส่ตอน install
@@ -40,7 +40,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(PRECACHE)
-      .then((c) => c.addAll(['/offline', '/logo.png', '/icon.png', '/maskable-icon.png', ...FLAG_PRECACHE]))
+      .then((c) => c.addAll(['/offline', '/logo.png', '/logo-dark.png', '/icon.png', '/maskable-icon.png', ...FLAG_PRECACHE]))
       .then(() => self.skipWaiting()),
   )
 })

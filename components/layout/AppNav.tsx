@@ -8,10 +8,11 @@
 
 import Link from "next/link"
 import type { ComponentType, ReactNode } from "react"
-import { HomeIcon, LanguagesIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon } from "@pongpakbn/icons"
+import { HomeIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon } from "@pongpakbn/icons"
 import type { IconProps } from "@pongpakbn/icons"
 import { Badge as WdsBadge, Sidebar, SidebarBrand, SidebarGroup, SidebarItem } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
+import Logo from "@/components/shared/Logo"
 import { cn } from "@/lib/utils"
 
 type NavProps = {
@@ -41,7 +42,7 @@ function Badge({ n }: { n: number }) {
 }
 
 /** แถบนำทางซ้าย — Sidebar ของ design system วางแบบเดียวกับหน้า Workspace และ vaultessed
- *  SidebarBrand (ไอคอน languages จาก wds-workspace.config.json) · สีตาม token ของ brand
+ *  SidebarBrand แสดงโลโก้การ์ด 3 ใบ (วาดมือ mono มีไฟล์แยกของธีมมืด) แทนไอคอนบนกล่อง · สีตาม token ของ brand
  *  วางโดย SidebarFrame ของ AppShell (prop sidebar): frame วางเป็นคอลัมน์ sticky บน desktop และใน drawer บนมือถือ
  *  และคุมสถานะย่อ/ขยายเอง (Sidebar อ่านจาก frame) — ปุ่มย่อ/ขยายคือ SidebarTrigger บนส่วนหัวของแผง */
 export function AppRail({ current = "library", activeCode, online, dueCount, hasNote, onReview, onScratchpad, onSettings }: NavProps) {
@@ -50,7 +51,7 @@ export function AppRail({ current = "library", activeCode, online, dueCount, has
     <Sidebar
       linkAs={Link}
       label={t("nav.main")}
-      header={<SidebarBrand icon={<LanguagesIcon />} name="riphsa" />}
+      header={<SidebarBrand logo={<Logo width={34} height={28} />} name="riphsa" />}
     >
       <SidebarGroup>
         <SidebarItem label={t("nav.library")} icon={<HomeIcon />} href="/" current={current === "library"} />
