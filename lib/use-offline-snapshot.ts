@@ -56,15 +56,19 @@ function writeSnapshot(langCode: string, data: LangData) {
 }
 
 // hook: วางไว้ระดับบน (RiPhSaApp) ส่ง current corpus เข้ามา — เขียน snapshot เมื่อคลังหยุดนิ่ง
-export function useOfflineSnapshot(current: LangData, activeCode: string) {
+// enabled=false: ยังไม่มีคลังจริงในมือ (DB ล่มตอน render และไม่มี snapshot) — ห้ามเขียน ไม่งั้นคลังว่าง
+// จะกลายเป็น "ฉบับบันทึกไว้" ทับ snapshot ดีของเดิม และรอบหน้าซ่อนการ์ด error ไว้หลังคลังว่าง
+export function useOfflineSnapshot(current: LangData, activeCode: string, enabled = true) {
   // debounce: คลังเปลี่ยน (write/สลับภาษา) แล้วนิ่ง ~3 วิ ค่อยเขียน — ไม่ตามทุก optimistic mutation
   useEffect(() => {
+    if (!enabled) return
     const t = setTimeout(() => writeSnapshot(activeCode, current), DEBOUNCE_MS)
     return () => clearTimeout(t)
-  }, [current, activeCode])
+  }, [current, activeCode, enabled])
 
   // flush ด่วนตอนปิดแท็บ/สลับแอป — ของใหม่สุดควรลงดิสก์ก่อนแท็บอาจตาย
   useEffect(() => {
+    if (!enabled) return
     const flush = () => writeSnapshot(activeCode, current)
     const onVisibility = () => {
       if (document.visibilityState === "hidden") flush()
@@ -75,5 +79,5 @@ export function useOfflineSnapshot(current: LangData, activeCode: string) {
       window.removeEventListener("pagehide", flush)
       document.removeEventListener("visibilitychange", onVisibility)
     }
-  }, [current, activeCode])
+  }, [current, activeCode, enabled])
 }

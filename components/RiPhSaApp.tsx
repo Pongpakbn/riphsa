@@ -114,7 +114,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
 
   // ---- offline: สถานะเน็ต + snapshot คลังลง localStorage ต่อเนื่อง (ไว้ใช้รอบหน้าที่เน็ตตาย) ----
   const online = useOnlineStatus()
-  useOfflineSnapshot(current, activeCode)
+  // DB ล่มและไม่มี snapshot = ไม่มีคลังจริง (หน้าเป็นการ์ด error) → ไม่เขียน snapshot ว่างทับ
+  useOfflineSnapshot(current, activeCode, !seedFailed || usingSnapshot)
 
   // ---- ค้นหา + ตัวกรอง/เรียง/หน้า (แยกเป็น hooks — ดู lib/use-vault-search.ts / lib/use-vault-query.ts) ----
   // ต้องเรียกก่อน early return ของ seedFailed เหมือน hook อื่น (ลำดับ hook ห้ามเปลี่ยนตามเงื่อนไข)
