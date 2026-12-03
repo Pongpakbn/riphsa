@@ -57,8 +57,8 @@ export default function ReviewGradeBar({ onGrade, srs, className }: ReviewGradeB
               onClick={() => onGrade(opt.rating)}
               aria-label={`${t(opt.labelKey)} — ${t("review.seeAgainIn", { when })}`}
               className={cn(
-                "relative flex h-[68px] flex-col items-center justify-center gap-1 rounded-container-lg border bg-surface-card px-1 text-body-sm font-semibold transition-colors hover:bg-background-subtle sm:h-[76px] sm:text-body-md",
-                primary ? "border-label-success-solid ring-[3px] ring-label-success-background" : "border-border-default",
+                "relative flex h-17 flex-col items-center justify-center gap-1 rounded-container-lg border bg-surface-card px-1 text-body-sm font-semibold transition-colors hover:bg-background-subtle sm:h-19 sm:text-body-md",
+                primary ? "border-label-success-solid ring-(length:--wds-border-width-strong) ring-label-success-background" : "border-border-default",
                 opt.ink,
               )}
             >

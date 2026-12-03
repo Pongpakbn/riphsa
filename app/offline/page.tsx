@@ -7,7 +7,7 @@
 
 import { CheckIcon, XIcon } from "@pongpakbn/icons"
 import { OfflineIllustration } from "@pongpakbn/illustrations"
-import { Button } from "@/components/ui/button"
+import { Button } from "@pongpakbn/ui"
 import { getT } from "@/lib/i18n/server"
 
 export async function generateMetadata() {
@@ -30,7 +30,7 @@ export default async function OfflinePage() {
         <p className="-mb-2 w-full text-left text-caption text-text-secondary">{t("offlinePage.canIntro")}</p>
         <ul className="w-full rounded-container-lg border border-border-subtle bg-surface-card p-1.5 text-left">
           {can.map((label) => (
-            <li key={label} className="flex items-center gap-3 border-b border-border-subtle px-3 py-3 text-body-sm last:border-b-0">
+            <li key={label} className="flex items-center gap-3 border-border-subtle not-last:border-b px-3 py-3 text-body-sm">
               <CheckIcon size="sm" aria-hidden className="shrink-0 text-label-success-foreground" />
               {label}
             </li>

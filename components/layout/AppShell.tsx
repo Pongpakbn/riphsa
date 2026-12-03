@@ -209,7 +209,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <SidebarInset>
           {/* ส่วนหัวของแผง (ไม่ใช่แถบเต็มจอ) — เหมือนกันทุกหน้า: ปุ่มเมนู (มือถือ) · ชื่อหน้า ........ ภาษาที่เรียน · ธีม · ไทย/EN */}
           <SidebarInsetHeader title={title} className="lg:[&>[data-slot=sidebar-trigger]]:hidden">
-            {langPending && <Spinner className="shrink-0 text-text-secondary" />}
+            {langPending && <span className="inline-flex shrink-0 text-text-secondary"><Spinner /></span>}
             <span role="status" className="sr-only">{langPending ? t("header.langSwitching") : ""}</span>
             <LanguageSelect value={values.activeCode} onChange={onLangChange} disabled={langPending} className="w-36 shrink-0 sm:w-48" />
             <ThemeToggle />

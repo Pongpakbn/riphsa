@@ -87,7 +87,7 @@ export default function SpeakButton({ target, lang, className, buttonClassName }
   // browser ไม่รองรับ (เช่น Firefox) → โชว์ปุ่มโปร่งแสงแจ้งแทน จะได้ไม่หายไปโดยไม่รู้สาเหตุ
   if (!supported) {
     return (
-      <IconButton label={t("speak.unsupportedAria")} size="md" variant="ghost" icon={<MicIcon size="sm" className="text-text-secondary" />} type="button" className={cn("h-8 w-8 shrink-0 opacity-40 cursor-not-allowed", buttonClassName, className)} onClick={() => toast(t("speak.unsupportedToast"), { tone: "error" })} />
+      <IconButton label={t("speak.unsupportedAria")} size="md" variant="ghost" icon={<MicIcon size="sm" className="text-text-disabled" />} type="button" aria-disabled className={cn("h-8 w-8 shrink-0 cursor-not-allowed", buttonClassName, className)} onClick={() => toast(t("speak.unsupportedToast"), { tone: "error" })} />
     )
   }
 
@@ -107,13 +107,12 @@ export default function SpeakButton({ target, lang, className, buttonClassName }
       <IconButton
         label={isListening ? t('speak.listening') : t('speak.speakAria', { text: target })}
         size="md"
-        variant={isListening || passed ? 'primary' : 'ghost'}
+        // secondary (มีขอบ) ตอนพัก → แยกจากปุ่ม "อ่านเสียง" (ghost ลำโพงเปล่า) ให้เห็นชัดว่าอันนี้คือ "พูดตาม/ไมค์"
+        variant={isListening || passed ? 'primary' : 'secondary'}
         className={cn(
           'shrink-0',
           buttonClassName,
           isListening && 'animate-pulse',
-          // วงแหวนบางๆ ตลอดเวลา → แยกจากปุ่ม "อ่านเสียง" (ลำโพงเปล่า) ให้เห็นชัดว่าอันนี้คือ "พูดตาม/ไมค์"
-          !isListening && !passed && 'ring-1 ring-border-subtle',
         )}
         onClick={handleClick}
         icon={passed ? <CheckIcon size="sm" /> : <MicIcon size="sm" />}
@@ -122,7 +121,7 @@ export default function SpeakButton({ target, lang, className, buttonClassName }
       {/* overlay ใต้ปุ่ม — โชว์เฉพาะตอนไม่ได้หุ้มด้วย context (fallback)
           ตอนอยู่ในหน้าหลัก/หน้าทบทวน ผลจะถูกส่งขึ้นไปแสดงผ่าน context แทน */}
       {result && !publish && meta && (
-        <div className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 max-w-64 rounded-container-sm border border-border-subtle bg-background-canvas/95 p-2 text-center shadow-raised backdrop-blur">
+        <div className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-sticky max-w-64 rounded-container-sm border border-border-subtle bg-background-canvas/95 p-2 text-center shadow-raised backdrop-blur">
           <span className={cn('inline-block text-caption font-semibold px-2 py-0.5 rounded-control-md', meta.className)}>
             {meta.text} ({result.score}%)
           </span>
@@ -136,10 +135,10 @@ export default function SpeakButton({ target, lang, className, buttonClassName }
       )}
 
       {error === 'not-allowed' && (
-        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 max-w-48 text-center text-caption text-feedback-danger-foreground">{t('speak.micDenied')}</p>
+        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-sticky max-w-48 text-center text-caption text-feedback-danger-foreground">{t('speak.micDenied')}</p>
       )}
       {error && error !== 'not-allowed' && error !== 'no-speech' && error !== 'aborted' && (
-        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 text-center text-caption text-feedback-danger-foreground">{t('speak.micError', { error })}</p>
+        <p className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-sticky text-center text-caption text-feedback-danger-foreground">{t('speak.micError', { error })}</p>
       )}
     </div>
   )

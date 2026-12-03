@@ -3,11 +3,13 @@
 // โหมด "ยื่นให้คู่สนทนาดู" (ตาม mockup) — ประโยคเต็มจอตัวใหญ่ + ปุ่มเล่นเสียง สำหรับตอนพูดไม่ออกจริงๆ
 // (ร้านอาหาร โรงแรม แท็กซี่) ยื่นจอให้อีกฝ่ายอ่าน/ฟังได้ทันที — ใช้ได้ทั้งออฟไลน์ (TTS ของเครื่อง)
 // ขนาดตัวอักษรปรับตามความยาวประโยค ให้ประโยคยาวยังพอดีจอโดยไม่ต้องเลื่อน
-// คอนทราสต์สูงคงที่ ไม่ตามธีมแอป: มืด (พื้นดำ/ตัวขาว) เป็นค่าเริ่มต้น · สว่าง (พื้นขาว/ตัวดำ) ไว้ใช้กลางแดด — สลับได้ในจอ
+// ไม่ตามธีมแอป: มืดเป็นค่าเริ่มต้น · สว่างไว้ใช้กลางแดด — สลับได้ในจอ
+// บังคับธีมด้วย data-theme บนตัว dialog เอง → สี/ปุ่มทั้งหมดยังมาจาก token ของ design system (ไม่มีค่าสีตรง ๆ)
 // คำแปลไทยตัวเล็กใต้เส้นคั่น — สำหรับเจ้าของเครื่องเหลือบดู ไม่แย่งสายตาคนอ่าน
 
 import { useState } from "react"
 import { SunIcon, MoonIcon, TurtleIcon, Volume2Icon, XIcon } from "@pongpakbn/icons"
+import { Button } from "@pongpakbn/ui"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { SLOW_SPEAK_RATE } from "@/lib/use-long-press"
@@ -36,49 +38,41 @@ export default function ShowPhraseDialog({ open, onOpenChange, text, reading, th
   const [light, setLight] = useState(false)
   const [slow, setSlow] = useState(false)
 
-  // ปุ่มรอง (ช้า/สว่าง-มืด) — โปร่ง ขอบจาง ตัวอักษรตามพื้น
-  const ghost = cn(
-    "inline-flex h-12 items-center gap-2 rounded-pill border px-5 text-body-sm transition-colors",
-    light ? "border-black/20 hover:bg-black/5" : "border-white/25 hover:bg-white/10",
-  )
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         size="fullscreen"
         showCloseButton={false}
-        className={cn("flex flex-col border-0 p-6 sm:p-12", light ? "bg-[#fffdf8] text-[#111]" : "bg-[#0b0a08] text-[#f5f1e8]")}
+        data-brand="mono"
+        data-theme={light ? "light" : "dark"}
+        className="flex flex-col p-6 sm:p-12"
       >
         <DialogTitle className="sr-only">{t("show.title")}</DialogTitle>
-        <div className="flex items-center justify-between text-caption opacity-70">
-          <button type="button" onClick={() => onOpenChange(false)} aria-label={t("common.close")} className="inline-flex items-center gap-2 rounded-control-md p-1 hover:opacity-100">
+        <div className="flex items-center justify-between text-caption text-text-secondary">
+          <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)} aria-label={t("common.close")}>
             <XIcon size="md" aria-hidden />
             <span className="hidden sm:inline">{t("show.close")}</span>
-          </button>
+          </Button>
           <span className="hidden sm:inline">{t("show.hint")}</span>
         </div>
 
         <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
           <p className={cn("font-display font-bold leading-tight tracking-tight wrap-anywhere max-w-5xl", sizeFor(text))}>{text}</p>
-          {reading && <p className="text-heading-sm italic opacity-60 sm:text-heading-lg">{reading}</p>}
-          {thai && <p className={cn("mt-3 max-w-3xl border-t pt-5 text-body-md opacity-75 sm:text-heading-sm", light ? "border-black/15" : "border-white/15")}>{thai}</p>}
+          {reading && <p className="text-heading-sm italic text-text-secondary sm:text-heading-lg">{reading}</p>}
+          {thai && <p className="mt-3 max-w-3xl border-t border-border-subtle pt-5 text-body-md text-text-secondary sm:text-heading-sm">{thai}</p>}
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => onSpeak(text, slow ? { rate: SLOW_SPEAK_RATE } : undefined)}
-            className={cn("inline-flex h-14 items-center gap-2.5 rounded-pill px-8 text-body-md font-semibold transition-opacity hover:opacity-90", light ? "bg-[#111] text-white" : "bg-[#f5f1e8] text-[#111]")}
-          >
+          <Button size="lg" onClick={() => onSpeak(text, slow ? { rate: SLOW_SPEAK_RATE } : undefined)}>
             <Volume2Icon size="md" aria-hidden /> {t("show.play")}
-          </button>
-          <button type="button" aria-pressed={slow} onClick={() => setSlow((v) => !v)} className={cn(ghost, slow && (light ? "bg-black/10" : "bg-white/15"))}>
+          </Button>
+          <Button size="lg" variant={slow ? "primary" : "secondary"} aria-pressed={slow} onClick={() => setSlow((v) => !v)}>
             <TurtleIcon size="sm" aria-hidden /> {t("show.slow")}
-          </button>
-          <button type="button" onClick={() => setLight((v) => !v)} className={ghost}>
+          </Button>
+          <Button size="lg" variant="ghost" onClick={() => setLight((v) => !v)}>
             {light ? <MoonIcon size="sm" aria-hidden /> : <SunIcon size="sm" aria-hidden />}
             {light ? t("settings.themeDark") : t("settings.themeLight")}
-          </button>
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

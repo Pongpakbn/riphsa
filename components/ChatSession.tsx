@@ -9,8 +9,7 @@ import { useEffect, useRef, useState, type ComponentType } from "react"
 import { AlertCircleIcon, BedDoubleIcon, BriefcaseIcon, GlobeIcon, HandIcon, HeadphonesIcon, HeartPulseIcon, LanguagesIcon, MessageCircleIcon, MicIcon, PlaneIcon, RotateCcwIcon, SendIcon, ShoppingBagIcon, SparklesIcon, SunIcon, UtensilsIcon, Volume2Icon, VolumeXIcon } from "@pongpakbn/icons"
 import { ConversationIllustration } from "@pongpakbn/illustrations"
 import type { IconProps } from "@pongpakbn/icons"
-import { Spinner, IconButton } from "@pongpakbn/ui"
-import { Button } from "@/components/ui/button"
+import { Spinner, IconButton, Button } from "@pongpakbn/ui"
 import { Radio, RadioGroup, SegmentedControl } from "@pongpakbn/ui"
 import { useNavConfig } from "@/components/layout/AppShell"
 import { VoiceInput } from "@/components/speak/VoiceInput"
@@ -268,12 +267,12 @@ export default function ChatSession({ lang }: { lang: string }) {
   )
 
   return (
-    <div className="relative min-h-screen lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] bg-background-canvas text-text-primary">
-      <div className="flex min-h-screen lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] flex-col">
+    <div className="relative min-h-screen lg:min-h-inset-body bg-background-canvas text-text-primary">
+      <div className="flex min-h-screen lg:min-h-inset-body flex-col">
 
       <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[300px_minmax(0,1fr)]">
       {/* รายการสถานการณ์ (desktop) — เลือกได้ก่อนเริ่มคุย; เปลี่ยนกลางบทไม่ได้ ต้องกด "เริ่มใหม่" ก่อน */}
-      <aside aria-label={t("chat.scenarioTitle")} className="hidden flex-col gap-1 border-r border-border-subtle bg-background-subtle/60 px-3.5 py-5 lg:flex lg:sticky lg:top-(--wds-sidebar-inset-header-height) lg:h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] lg:overflow-y-auto">
+      <aside aria-label={t("chat.scenarioTitle")} className="hidden flex-col gap-1 border-r border-border-subtle bg-background-subtle/60 px-3.5 py-5 lg:flex lg:sticky lg:top-(--wds-sidebar-inset-header-height) lg:h-inset-body lg:overflow-y-auto">
         <span className="px-2.5 pb-2 text-caption font-semibold uppercase tracking-wide text-text-secondary">
           {t("chat.scenarioTitle")} · {CHAT_SCENARIOS.length}
         </span>
@@ -291,7 +290,7 @@ export default function ChatSession({ lang }: { lang: string }) {
               className={cn(
                 "flex items-center gap-2.5 rounded-container-md px-2.5 py-2 text-left text-body-sm transition-colors",
                 on ? "bg-surface-card font-semibold text-text-primary shadow-sm" : "text-text-primary hover:bg-background-subtle",
-                locked && "opacity-40 cursor-not-allowed hover:bg-transparent",
+                locked && "cursor-not-allowed text-text-disabled hover:bg-transparent",
               )}
             >
               <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-container-sm border border-border-subtle bg-surface-card">
@@ -319,7 +318,7 @@ export default function ChatSession({ lang }: { lang: string }) {
         </Button>
       </div>
 
-      <main className="relative z-10 mx-auto w-full max-w-3xl flex-1 px-4 md:px-6 py-6 flex flex-col gap-4">
+      <main className="relative z-base mx-auto w-full max-w-3xl flex-1 px-4 md:px-6 py-6 flex flex-col gap-4">
         {/* ปุ่มควบคุมการคุย (เดิมอยู่บน header ของหน้า — ตอนนี้แถบบนใช้ร่วมทุกหน้า) */}
         <div className="flex items-center justify-end gap-1">
           <IconButton label={t("chat.handsFree")} size="sm" variant="secondary" icon={<HeadphonesIcon size="sm"  />} type="button" onClick={toggleHandsFree} aria-pressed={handsFree} />
@@ -388,14 +387,14 @@ export default function ChatSession({ lang }: { lang: string }) {
         {msgs.map((m) =>
           m.role === "user" ? (
             <div key={m.id} className="flex flex-col items-end gap-1.5">
-              <div className="flex max-w-[92%] items-start justify-end gap-2.5">
+              <div className="flex max-w-11/12 items-start justify-end gap-2.5">
                 <div className="rounded-container-lg rounded-br-control-md bg-text-primary px-4 py-2.5 text-text-inverse whitespace-pre-wrap break-words">
                   {m.text}
                 </div>
                 <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-(--lang-accent)/15 text-caption font-semibold text-(--lang-accent-ink)">{t("chat.me")}</span>
               </div>
               {m.correction && (
-                <div className="max-w-[85%] rounded-container-md border border-border-subtle border-l-[3px] border-l-label-warning-solid bg-surface-card px-4 py-3 text-body-sm">
+                <div className="max-w-5/6 rounded-container-md border border-border-subtle border-l-(length:--wds-border-width-strong) border-l-label-warning-solid bg-surface-card px-4 py-3 text-body-sm">
                   <div className="flex items-start gap-1.5">
                     <div className="flex-1">
                       <p className="flex items-center gap-1.5 text-caption font-semibold text-label-warning-foreground">
@@ -422,7 +421,7 @@ export default function ChatSession({ lang }: { lang: string }) {
           ) : (
             <div key={m.id} className="flex items-start gap-2.5">
               <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-label-success-background text-caption font-semibold text-label-success-foreground">AI</span>
-              <div className="max-w-[85%] rounded-container-lg rounded-bl-control-md border border-border-subtle bg-surface-card px-4 py-2.5">
+              <div className="max-w-5/6 rounded-container-lg rounded-bl-control-md border border-border-subtle bg-surface-card px-4 py-2.5">
                 <p className="font-display text-heading-sm font-normal leading-snug text-text-primary whitespace-pre-wrap break-words">{m.text}</p>
                 {m.reading && <p className="mt-0.5 text-caption text-text-secondary">{m.reading}</p>}
                 {showThai && m.thai && <p className="mt-1 text-body-sm text-text-secondary border-t border-border-subtle pt-1">{m.thai}</p>}
@@ -452,7 +451,7 @@ export default function ChatSession({ lang }: { lang: string }) {
             <AlertCircleIcon size="sm" className="shrink-0" />
             <span>{error}</span>
             {canRetry && (
-              <Button type="button" variant="secondary" size="sm" className="h-7 text-caption" onClick={() => void request(msgs)}>
+              <Button type="button" variant="secondary" size="sm" onClick={() => void request(msgs)}>
                 {t("common.retry")}
               </Button>
             )}
@@ -462,7 +461,7 @@ export default function ChatSession({ lang }: { lang: string }) {
       </main>
 
       {/* ช่องพิมพ์ติดล่าง — Enter ส่ง (form submit), ไมค์ใน VoiceInput ฟังเป็นภาษาเป้าหมาย */}
-      <footer className="sticky bottom-0 z-30 border-t border-border-subtle bg-surface-card/95 backdrop-blur">
+      <footer className="sticky bottom-0 z-sticky border-t border-border-subtle bg-surface-card/95 backdrop-blur">
         {/* แถบสถานะโหมดคุยต่อเนื่อง — บอกว่าตอนนี้ถึงตาใคร + ทางลัดข้าม/เริ่มพูด */}
         {handsFree && (
           <div className="mx-auto flex w-full max-w-3xl items-center justify-center gap-2 px-4 md:px-6 pt-3 text-body-sm" aria-live="polite">
@@ -475,7 +474,7 @@ export default function ChatSession({ lang }: { lang: string }) {
             ) : rec.isListening ? (
               <Button type="button" variant="secondary" size="sm" className="gap-2" onClick={() => rec.stop()}>
                 <span className="relative flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full rounded-pill bg-feedback-danger-solid opacity-75 animate-ping" />
+                  <span className="absolute inline-flex h-full w-full rounded-pill bg-feedback-danger-solid animate-ping" />
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-pill bg-feedback-danger-solid" />
                 </span>
                 {t("chat.hfListening")}

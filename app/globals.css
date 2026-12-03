@@ -24,13 +24,15 @@
   --color-streak: var(--streak);
 }
 
-/* token เฉพาะความหมายของ riphsa (design system ไม่มี): สี accent ของแอป (ดินเผา) + streak
-   ที่เหลือทั้งหมดมาจาก @pongpakbn/tokens */
+/* token เฉพาะของ riphsa: สี accent ดินเผา + streak — ที่เดียวในแอปที่มีค่าสีตรง ๆ
+   brand mono ของ design system เป็นโทนเทาล้วน ไม่มีสี accent ให้ใช้ ส่วนอื่นทั้งหมดมาจาก @pongpakbn/tokens
+   (--lang-accent-ink = accent เข้มสำหรับพื้นหลังที่มีตัวอักษรขาวทับ ให้คอนทราสต์ผ่าน AA) */
+/* stylelint-disable color-no-hex, color-named, function-disallowed-list -- riphsa accent, not in the mono brand */
 :root {
   --streak: #c96442;
   --lang-accent: #c96442;
   --lang-accent-ink: color-mix(in oklch, var(--lang-accent) 72%, black);
-
+  --lang-accent-selection: color-mix(in oklch, var(--lang-accent) 28%, var(--wds-color-background-canvas));
 }
 
 /* ฟอนต์ของ "ภาษาที่เรียน" สำหรับอักษรที่ Source Serif 4 ไม่มี (คันจิ/คานะ/ฮันกึล/ฮั่นจื่อ)
@@ -53,6 +55,7 @@ html[data-target-lang="ko"] {
   --streak: #d97757;
   --lang-accent-ink: var(--lang-accent);
 }
+/* stylelint-enable color-no-hex, color-named, function-disallowed-list */
 
 @layer base {
   * {
@@ -69,7 +72,7 @@ html[data-target-lang="ko"] {
     html,
     body {
       scrollbar-width: thin;
-      scrollbar-color: color-mix(in srgb, var(--wds-color-text-secondary) 30%, transparent) transparent;
+      scrollbar-color: var(--wds-color-border-strong) transparent;
     }
   }
   html::-webkit-scrollbar,
@@ -83,12 +86,12 @@ html[data-target-lang="ko"] {
   }
   html::-webkit-scrollbar-thumb,
   body::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--wds-color-text-secondary) 30%, transparent);
+    background: var(--wds-color-border-strong);
     border-radius: 9999px;
   }
   html::-webkit-scrollbar-thumb:hover,
   body::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--wds-color-text-secondary) 55%, transparent);
+    background: var(--wds-color-text-muted);
   }
   body {
     @apply bg-background-canvas text-text-primary;
@@ -100,7 +103,7 @@ html[data-target-lang="ko"] {
   }
   /* ไฮไลต์ข้อความเป็น amber อ่อน — เหมือน marker บนกระดาษ */
   ::selection {
-    background: color-mix(in oklch, var(--lang-accent) 28%, var(--wds-color-background-canvas));
+    background: var(--lang-accent-selection);
     color: var(--wds-color-text-primary);
   }
 }
@@ -110,7 +113,7 @@ html[data-target-lang="ko"] {
 @supports not selector(::-webkit-scrollbar) {
   .scroll-faded {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--wds-color-text-secondary) 30%, transparent) transparent;
+    scrollbar-color: var(--wds-color-border-strong) transparent;
   }
 }
 .scroll-faded::-webkit-scrollbar {
@@ -121,11 +124,11 @@ html[data-target-lang="ko"] {
   background: transparent;
 }
 .scroll-faded::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--wds-color-text-secondary) 30%, transparent);
+  background: var(--wds-color-border-strong);
   border-radius: 9999px;
 }
 .scroll-faded::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--wds-color-text-secondary) 55%, transparent);
+  background: var(--wds-color-text-muted);
 }
 
 /* utility: ซ่อน scrollbar แต่ยังเลื่อนได้ (จิ้ม-ลาก/trackpad/ล้อเมาส์) — ใช้กับแถวแนวนอน
@@ -141,6 +144,7 @@ html[data-target-lang="ko"] {
 /* ====== พื้นผิวกระดาษ: noise texture บางมาก — เพิ่มมิติโดยไม่รบกวน ======
    วันนี้เหลือใช้เฉพาะที่ปกชั้นหนังสือ (BookSpine) — พื้นหลังหน้าเป็นสีกระดาษเรียบแล้ว */
 .paper-grain {
+  opacity: 0.05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -240,4 +244,24 @@ html[data-target-lang="ko"] {
   html:has(.lock-window-scroll) {
     overflow-y: hidden;
   }
+}
+
+/* ====== ความสูงพื้นที่เนื้อหาใน SidebarInset ของ design system ======
+   = ความสูง inset − ความสูง header (ตัวแปรทั้งสองตั้งโดย SidebarInset ทั้งจอเล็กและจอใหญ่)
+   ใช้แทน calc ยาว ๆ ที่เคยเขียนซ้ำในทุกหน้า */
+@utility h-inset-body {
+  height: calc(var(--wds-sidebar-inset-height) - var(--wds-sidebar-inset-header-height));
+}
+@utility min-h-inset-body {
+  min-height: calc(var(--wds-sidebar-inset-height) - var(--wds-sidebar-inset-header-height));
+}
+
+/* การ์ดทบทวนบนจอ sm ขึ้นไป: สูงพอสำหรับประโยคยาว แต่ไม่เกินครึ่งจอบนจอเตี้ย */
+@utility h-review-card {
+  height: min(26rem, 52dvh);
+}
+
+/* แถบเมนูล่างบนมือถือ: เว้นที่ให้ home indicator ของ iOS */
+@utility pb-safe-area {
+  padding-bottom: env(safe-area-inset-bottom);
 }

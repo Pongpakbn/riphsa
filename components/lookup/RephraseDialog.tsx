@@ -6,9 +6,8 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { AlertCircleIcon, CheckIcon, PlusIcon, ShuffleIcon, Volume2Icon } from "@pongpakbn/icons"
-import { Spinner } from "@pongpakbn/ui"
+import { Spinner, Button } from "@pongpakbn/ui"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { rephrase, type RephraseAlt, type RephraseResult } from "@/lib/gemini"
 import { uid, nowISO } from "@/lib/data"
@@ -200,7 +199,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
                     type="button"
                     variant={saved.has(i) ? "secondary" : "secondary"}
                     size="sm"
-                    className="gap-1 h-7 text-caption"
+                    className="gap-1"
                     onClick={() => saveAlt(i)}
                     disabled={saved.has(i)}
 >

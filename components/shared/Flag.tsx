@@ -15,7 +15,7 @@ export default function Flag({ cc, className }: { cc: string; className?: string
       alt=""
       aria-hidden
       loading="lazy"
-      className={cn("inline-block h-3.5 w-auto rounded-[3px] object-cover align-middle", className)}
+      className={cn("inline-block h-3.5 w-auto rounded-control-sm object-cover align-middle", className)}
     />
   )
 }

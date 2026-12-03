@@ -56,8 +56,8 @@ export default function ReviewSidePanel({ reviewLog, todayCount, dailyGoal, newP
                 <i
                   aria-hidden
                   className={cn(
-                    "mb-1 block h-[26px] rounded-[7px]",
-                    had ? "bg-(--lang-accent)" : isToday ? "border-2 border-dashed border-(--lang-accent)" : "bg-border-subtle",
+                    "mb-1 block h-6.5 rounded-control-sm",
+                    had ? "bg-(--lang-accent)" : isToday ? "border-(length:--wds-border-width-strong) border-dashed border-(--lang-accent)" : "bg-border-subtle",
                   )}
                 />
                 {weekdayShort(locale, d)}
@@ -84,7 +84,7 @@ export default function ReviewSidePanel({ reviewLog, todayCount, dailyGoal, newP
       )}
 
       <span className="flex-1" />
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-text-secondary">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-caption text-text-secondary">
         <Kbd>Space</Kbd>{t("review.kbdFlip")} <Kbd>1–4</Kbd>{t("review.kbdGrade")} <Kbd>R</Kbd>{t("review.kbdListen")}
       </div>
     </aside>

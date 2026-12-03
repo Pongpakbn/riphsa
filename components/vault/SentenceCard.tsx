@@ -53,7 +53,7 @@ export default function SentenceCard({ item, tts, register, onSpeak, onEdit, onD
   }
 
   return (
-    <div className="group grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1 border-b border-border-subtle px-3 py-3.5 transition-colors last:border-b-0 hover:bg-background-subtle/50 @2xl:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] @2xl:items-center @2xl:gap-x-4 @2xl:px-4">
+    <div className="group grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1 border-border-subtle not-last:border-b px-3 py-3.5 transition-colors hover:bg-background-subtle/50 @2xl:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] @2xl:items-center @2xl:gap-x-4 @2xl:px-4">
       {/* ดาวโปรด — amber เสมอ (ตามธีม "amber = โปรด/ไฮไลต์" ใน globals.css) */}
       <IconButton label={favorite ? t("cards.removeFavAria") : t("cards.addFavAria")} size="sm" variant="ghost" icon={<StarIcon size="sm" className={cn(favorite ? "fill-feedback-warning-icon text-feedback-warning-foreground" : "text-text-secondary")} />} aria-pressed={favorite} onClick={() => onToggleFavorite(item.id)} />
 
@@ -68,7 +68,7 @@ export default function SentenceCard({ item, tts, register, onSpeak, onEdit, onD
         {/* โน้ตแกรมม่า = เมตาประกอบ — ไอคอน + ข้อความเล็ก แยกจากคำแปล (โทนกลาง; amber/accent สงวนไว้ให้โปรด/คั่นทบทวน) */}
         {item.note && (
           <p className="mt-1 flex items-start gap-1.5 text-caption leading-relaxed text-text-secondary wrap-anywhere">
-            <MessageSquareIcon size="sm" aria-hidden className="mt-0.5 shrink-0 opacity-70" />
+            <MessageSquareIcon size="sm" aria-hidden className="mt-0.5 shrink-0 text-text-secondary" />
             <span className="min-w-0">{item.note}</span>
           </p>
         )}

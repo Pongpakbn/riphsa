@@ -34,7 +34,7 @@ function Badge({ n }: { n: number }) {
   return (
     <span
       aria-hidden
-      className="absolute -top-1 -right-2 grid h-4 min-w-4 place-items-center rounded-pill bg-(--lang-accent-ink) px-1 text-[10px] font-semibold text-text-inverse"
+      className="absolute -top-1 -right-2 grid h-4 min-w-4 place-items-center rounded-pill bg-(--lang-accent-ink) px-1 text-caption font-semibold text-text-inverse"
     >
       {n > 99 ? "99+" : n}
     </span>
@@ -131,7 +131,7 @@ export function MobileTabBar({ current = "library", activeCode, online, dueCount
         onClick={(e) => { if (!online && !always) e.preventDefault() }}
         aria-disabled={!online && !always}
         tabIndex={online || always ? 0 : -1}
-        className={cn(itemBase, "py-2 text-text-secondary", !online && !always && "opacity-40")}
+        className={cn(itemBase, "py-2 text-text-secondary", !online && !always && "text-text-disabled")}
       >
         <Icon size="md" aria-hidden />
         {label}
@@ -141,7 +141,7 @@ export function MobileTabBar({ current = "library", activeCode, online, dueCount
   return (
     <nav
       aria-label={t("nav.main")}
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border-subtle bg-surface-card/95 px-1.5 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-sticky grid grid-cols-5 border-t border-border-subtle bg-surface-card/95 px-1.5 pb-safe-area pt-1 backdrop-blur lg:hidden"
     >
       {current === "library" ? <Tab icon={HomeIcon} label={t("nav.library")} active /> : linkTab("/", HomeIcon, t("nav.library"), true)}
       <Tab icon={RotateCcwIcon} label={t("nav.review")} active={current === "review"} onClick={onReview}>

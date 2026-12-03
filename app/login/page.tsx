@@ -4,7 +4,7 @@
 
 import { login } from './actions'
 import { LockIcon } from "@pongpakbn/icons"
-import { Button } from '@/components/ui/button'
+import { Button } from '@pongpakbn/ui'
 import { Input } from '@/components/ui/input'
 import { getT } from '@/lib/i18n/server'
 import Logo from '@/components/shared/Logo'
@@ -19,13 +19,13 @@ export default async function LoginPage({
 
   return (
     <div className="relative overflow-hidden min-h-screen bg-background-canvas text-text-primary flex items-center justify-center p-4">
-      <div className="relative z-10 w-full max-w-sm flex flex-col items-center">
+      <div className="relative z-base w-full max-w-sm flex flex-col items-center">
         {/* wordmark — โลโก้การ์ด 3 ใบ + font-display + เส้นขีดบางแยกจากแท็กไลน์ */}
         <div className="animate-rise flex flex-col items-center gap-3 mb-8">
           <Logo size={64} />
           <h1 className="font-display text-display-md font-bold tracking-tight text-text-primary leading-none">riphsa</h1>
           <div aria-hidden className="h-px w-10 bg-text-primary/25" />
-          <p className="text-caption uppercase tracking-[0.26em] text-text-secondary/70">{t('login.tagline')}</p>
+          <p className="text-caption uppercase tracking-widest text-text-secondary/70">{t('login.tagline')}</p>
         </div>
 
         <form
@@ -59,7 +59,7 @@ export default async function LoginPage({
           <Button
             type="submit"
             size="lg"
-            className="h-11 w-full font-semibold"
+            className="h-11 w-full"
           >
             {t('login.submit')}
           </Button>

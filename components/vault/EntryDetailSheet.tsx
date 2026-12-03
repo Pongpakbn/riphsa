@@ -7,8 +7,7 @@
 
 import { useState } from "react"
 import { BookmarkIcon, EditIcon, PresentationIcon, ShuffleIcon, StarIcon, TrashIcon, Volume2Icon } from "@pongpakbn/icons"
-import { IconButton, SegmentedControl } from "@pongpakbn/ui"
-import { Button } from "@/components/ui/button"
+import { IconButton, SegmentedControl, Button } from "@pongpakbn/ui"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import ShowPhraseDialog from "@/components/shared/ShowPhraseDialog"
 import SpeakButton, { SpeakResultContext, type SpeakResult } from "@/components/speak/SpeakButton"
@@ -62,7 +61,7 @@ export default function EntryDetailSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="gap-0 overflow-y-auto p-0 lg:w-[620px] lg:max-w-[620px]">
+      <SheetContent className="gap-0 overflow-y-auto p-0 lg:w-(--wds-size-dialog-md) lg:max-w-(--wds-size-dialog-md)">
         {entry && item && (
           <>
             <SheetTitle className="sr-only">{text}</SheetTitle>
@@ -87,7 +86,7 @@ export default function EntryDetailSheet({
 
             <div className="flex flex-1 flex-col gap-6 px-6 py-5">
               <div>
-                <p className="font-display text-[1.9rem] font-normal leading-snug wrap-anywhere">{text}</p>
+                <p className="font-display text-heading-xl font-normal leading-snug wrap-anywhere">{text}</p>
                 {item.reading && <p className="mt-1.5 text-body-sm text-text-secondary wrap-anywhere">{item.reading}</p>}
                 {entry.kind === "vocab" && entry.item.pos && (
                   <span className="mt-2 inline-block rounded-control-md bg-background-subtle px-2 py-0.5 font-mono text-caption italic text-text-secondary">{entry.item.pos}</span>
@@ -127,14 +126,14 @@ export default function EntryDetailSheet({
                   <Volume2Icon size="sm" aria-hidden /> {t("detail.listen")}
                 </div>
                 <div className="flex items-center gap-3 rounded-container-md border border-border-subtle bg-background-subtle/60 p-3">
-                  <button
-                    type="button"
+                  <IconButton
+                    label={t("common.listen")}
+                    variant="primary"
+                    size="lg"
+                    icon={<Volume2Icon size="md" />}
                     onClick={() => onSpeak(text, rate ? { rate } : undefined)}
-                    aria-label={t("common.listen")}
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-pill bg-text-primary text-text-inverse transition-opacity hover:opacity-90"
-                  >
-                    <Volume2Icon size="md" aria-hidden />
-                  </button>
+                    className="shrink-0"
+                  />
                   <span className="flex-1 text-caption text-text-secondary">{t("detail.speed")}</span>
                   <SegmentedControl
                     aria-label={t("detail.speed")}
@@ -173,7 +172,7 @@ export default function EntryDetailSheet({
                 )}
               </div>
               <div className="flex items-center justify-between gap-2 lg:ml-auto lg:justify-end">
-                <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-label-danger-foreground" onClick={() => onDelete(entry)}>
+                <Button type="button" variant="danger" size="sm" className="gap-1.5" onClick={() => onDelete(entry)}>
                   <TrashIcon size="sm" aria-hidden /> {t("cards.delete")}
                 </Button>
                 <Button type="button" variant="secondary" size="sm" className="gap-1.5" onClick={() => onEdit(entry)}>

@@ -11,8 +11,7 @@
 import { useState } from "react"
 import { LanguagesIcon } from "@pongpakbn/icons"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
+import { Button, Textarea } from "@pongpakbn/ui"
 import OnlineLookup from "@/components/lookup/OnlineLookup"
 import RecentLookupChips from "@/components/lookup/RecentLookupChips"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -91,7 +90,7 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
                 aria-pressed={manualMode !== null}
                 title={t("lookup.modeToggleTitle")}
                 aria-label={mode === "word" ? t("lookup.modeAriaWord") : t("lookup.modeAriaSentence")}
-                className="ml-auto bg-background-subtle/40 text-caption font-semibold text-text-secondary"
+                className="ml-auto"
 >
                 {mode === "word" ? t("lookup.modeWord") : t("lookup.modeSentence")}
               </Button>
@@ -114,7 +113,7 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
             }}
             placeholder={t("lookup.placeholder")}
             rows={3}
-            className="rounded-control-md text-body-md min-h-24 py-2.5"
+            className="min-h-24 py-2.5"
           />
           <DialogDescription className="text-caption -mt-2">
             {t("lookup.hint")}

@@ -9,8 +9,7 @@
 import { useState, type ReactNode } from "react"
 import { DatabaseIcon, LogOutIcon, SettingsIcon } from "@pongpakbn/icons"
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet"
-import { Button } from "@/components/ui/button"
-import { Kbd, SegmentedControl } from "@pongpakbn/ui"
+import { Kbd, SegmentedControl, Button } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { useTheme } from "@/components/shared/ThemeToggle"
 import { useSpeechRate } from "@/lib/use-speech-rate"
@@ -49,7 +48,7 @@ function Group({ children }: { children: ReactNode }) {
 }
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-b border-border-subtle px-4 py-3.5 last:border-b-0">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-border-subtle not-last:border-b px-4 py-3.5">
       <div className="min-w-40 flex-1">
         <p className="text-body-sm font-semibold">{label}</p>
         {hint && <p className="mt-0.5 text-caption text-text-secondary">{hint}</p>}
@@ -89,7 +88,7 @@ export default function SettingsSheet({ open, onOpenChange, onManageData, onLogo
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="gap-0 overflow-y-auto lg:w-[560px] lg:max-w-[560px]">
+      <SheetContent className="gap-0 overflow-y-auto lg:w-(--wds-size-dialog-md) lg:max-w-(--wds-size-dialog-md)">
         <div className="flex flex-col gap-4 lg:min-h-full">
           <div className="pr-8">
             <div className="flex items-center gap-1.5">
@@ -162,7 +161,7 @@ export default function SettingsSheet({ open, onOpenChange, onManageData, onLogo
             <Button
               type="button"
               variant="secondary"
-              className="justify-start text-feedback-danger-foreground hover:bg-action-danger-default/10 hover:text-feedback-danger-foreground"
+              className="justify-start"
               onClick={onLogout}
             >
               <LogOutIcon size="sm" /> {t("header.logoutAria")}

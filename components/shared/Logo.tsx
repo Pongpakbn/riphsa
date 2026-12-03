@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 export default function Logo({ alt = "", size, className }: { alt?: string; size: number; className?: string }) {
   return (
     <span
+      // wds-allow: padding scales with the logo size (8% of the box), which no spacing token can express
       className={cn("inline-flex shrink-0 items-center justify-center rounded-md bg-surface-card p-[8%] dark:bg-surface-inverse", className)}
       style={{ width: size, height: size }}
     >

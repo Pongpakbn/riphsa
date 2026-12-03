@@ -45,12 +45,12 @@ export default function BookSpine({ item, index, onClick, onRemove }: BookSpineP
       className={cn(
         "group relative flex h-44 sm:h-48 shrink-0 rounded-control-md overflow-hidden cursor-pointer transition-transform hover:-translate-y-1 hover:shadow-overlay border border-border-subtle bg-surface-card animate-rise",
         // คีย์บอร์ด: กระเบื้องเป็นปุ่มเอง (role=button) → ต้องมี focus ring มิฉะนั้น tab ผ่านไปมองไม่เห็น
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1",
+        "wds-focus-ring",
         item.kind === "sentence" ? "w-48 sm:w-56" : "w-32 sm:w-36",
       )}
     >
       {/* เนื้อกระดาษ */}
-      <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-[0.05]" />
+      <div aria-hidden className="paper-grain pointer-events-none absolute inset-0" />
       {/* เนื้อหา */}
       <div className="relative flex-1 flex flex-col gap-1 p-2.5 min-w-0">
         <p className="font-display text-body-sm sm:text-body-md font-semibold tracking-tight leading-snug text-text-primary line-clamp-4 wrap-break-word">
@@ -72,7 +72,7 @@ export default function BookSpine({ item, index, onClick, onRemove }: BookSpineP
             e.stopPropagation()
             onRemove()
           }}
-          className="absolute top-1 right-1 h-5 w-5 inline-flex items-center justify-center rounded-pill text-text-secondary/70 hover:text-text-primary hover:bg-text-primary/10 max-sm:opacity-100 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:ring-2 focus-visible:ring-focus-ring transition-opacity"
+          className="absolute top-1 right-1 h-5 w-5 inline-flex items-center justify-center rounded-pill text-text-secondary/70 hover:text-text-primary hover:bg-text-primary/10 invisible max-sm:visible group-hover:visible group-focus-within:visible wds-focus-ring"
         >
           <XIcon size="sm"  />
         </button>
