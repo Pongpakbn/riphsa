@@ -8,11 +8,12 @@
 
 import Link from "next/link"
 import type { ComponentType, ReactNode } from "react"
-import { ChevronLeftIcon, ChevronRightIcon, HomeIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon } from "@pongpakbn/icons"
+import { ChevronLeftIcon, ChevronRightIcon, HomeIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon, UserIcon } from "@pongpakbn/icons"
 import type { IconProps } from "@pongpakbn/icons"
 import { Badge as WdsBadge, IconButton, Sidebar, SidebarBrand, SidebarGroup, SidebarItem, useSidebarFrame, useWdsI18n } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 import Logo from "@/components/shared/Logo"
+import ThemeToggle from "@/components/shared/ThemeToggle"
 import { cn } from "@/lib/utils"
 
 type NavProps = {
@@ -69,6 +70,38 @@ function BrandHeader() {
   )
 }
 
+/** ท้าย sidebar แบบเดียวกับ vaultessed: อวตาร + ชื่อ (กด = เปิดตั้งค่า) · ปุ่มธีม — ตอนย่อเรียงแนวตั้ง
+ *  ใน drawer มือถือ ปิด drawer ก่อนเปิดแผงตั้งค่า (เหมือนที่ SidebarItem ทำเอง) กันสอง modal ซ้อน */
+function ProfileFooter({ onSettings }: { onSettings?: () => void }) {
+  const { collapsed, closeDrawer } = useSidebarFrame()
+  const { t } = useI18n()
+  return (
+    <div className={cn("flex items-center gap-1 border-t border-border-subtle pt-2", collapsed && "flex-col")}>
+      <button
+        type="button"
+        onClick={() => { closeDrawer(); onSettings?.() }}
+        disabled={!onSettings}
+        aria-label={collapsed ? `${t("nav.profileName")} · ${t("nav.profileHint")}` : undefined}
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-3 rounded-control-md p-2 text-left transition-colors hover:bg-interactive-hover",
+          collapsed && "justify-center px-0",
+        )}
+      >
+        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-background-subtle text-text-secondary">
+          <UserIcon size="sm" />
+        </span>
+        {!collapsed && (
+          <span className="min-w-0">
+            <span className="block truncate text-body-sm font-medium">{t("nav.profileName")}</span>
+            <span className="block truncate text-caption text-text-secondary">{t("nav.profileHint")}</span>
+          </span>
+        )}
+      </button>
+      <ThemeToggle />
+    </div>
+  )
+}
+
 /** แถบนำทางซ้าย — Sidebar ของ design system วางแบบเดียวกับหน้า Workspace และ vaultessed
  *  SidebarBrand แสดงโลโก้แมวขาวคาบการ์ดตัว R (วาดมือ ลงสี บนกล่องขาว rounded-md) แทนไอคอนบนกล่อง · สีตาม token ของ brand
  *  วางโดย SidebarFrame ของ AppShell (prop sidebar): frame วางเป็นคอลัมน์ sticky บน desktop และใน drawer บนมือถือ
@@ -81,6 +114,7 @@ export function AppRail({ current = "library", activeCode, online, dueCount, has
       linkAs={Link}
       label={t("nav.main")}
       header={<BrandHeader />}
+      footer={<ProfileFooter onSettings={onSettings} />}
     >
       <SidebarGroup>
         <SidebarItem label={t("nav.library")} icon={<HomeIcon />} href="/" current={current === "library"} />

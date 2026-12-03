@@ -55,6 +55,8 @@ export const en = {
   "nav.collapseSidebar": "Collapse sidebar",
   "nav.openMenu": "Open menu",
   "nav.drawerDescription": "Library, review, article and AI chat",
+  "nav.profileName": "Learner",
+  "nav.profileHint": "Settings & account",
 
   // ---- library sidebar ----
   "side.aria": "Collections and quick filters",
