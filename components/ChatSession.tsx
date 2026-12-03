@@ -360,6 +360,7 @@ export default function ChatSession({ lang }: { lang: string }) {
             <div className="flex w-full flex-col gap-2">
               <span className="text-label-md text-text-primary">{t("chat.levelTitle")}</span>
               <SegmentedControl
+                variant="solid"
                 aria-label={t("chat.levelTitle")}
                 fullWidth
                 size="sm"

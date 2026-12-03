@@ -3,24 +3,23 @@
 // โครงแอปที่ใช้ร่วมกันของหน้าหลัก (app/(main)/layout.tsx) — sidebar + แถบบน (top bar) mount ครั้งเดียว
 // แล้วอยู่ค้างตลอดการเปลี่ยนหน้า: ทุกหน้ามีโครงเดียวกัน ไม่ใช่แต่ละหน้าวาด header ของตัวเอง
 //
-//   แถบบน (ทุกหน้าเหมือนกัน): [ปุ่มเมนู] ชื่อหน้า ........ [ภาษาที่เรียน] [ธีม] [ไทย/EN]
-//     ปุ่มเมนู (SidebarTrigger ของ design system): มือถือเท่านั้น = เปิด sidebar เป็น drawer · desktop (lg+) ซ่อน
-//     เพราะปุ่มย่อ/ขยายย้ายไปอยู่ใน sidebar ข้างโลโก้แล้ว (AppNav · CollapseButton)
+//   แบบเดียวกับ vaultessed: desktop (lg+) ไม่มีแถบบน — ภาษาที่เรียน ธีม โปรไฟล์ และออกจากระบบอยู่ใน sidebar (AppNav)
+//   มือถือ: แถบบนของแผง = [ปุ่มเมนู เปิด drawer] โลโก้ riphsa ........ [ธีม]
+//   ภาษา UI (ไทย/EN) อยู่ในแผงตั้งค่า
 //   โครง sidebar/แผง/drawer/สถานะย่อ-ขยาย เป็นของ SidebarFrame (design system) — ที่นี่ส่งแค่เนื้อหา
 //   ของเฉพาะหน้า (ค้นหา/หาคำแปล/เพิ่ม ของหน้าคลัง, ปุ่มควบคุมของคุย AI) อยู่ในเนื้อหาของหน้านั้นเอง
 //
 // ค่าที่ขึ้นกับหน้า (ภาษา, ป้ายจำนวนทบทวน, จุดโน้ต, ปุ่มที่หน้าคลังเท่านั้นมี) หน้าส่งขึ้นมาผ่าน
 // useNavConfig() — ค่าแสดงผลเก็บเป็น state (เทียบก่อน set กัน render วน) ส่วน handler เก็บใน ref
 
-import { SidebarFrame, SidebarInset, SidebarInsetHeader, Spinner } from "@pongpakbn/ui"
+import { SidebarFrame, SidebarInset, SidebarInsetHeader } from "@pongpakbn/ui"
 import { usePathname, useRouter } from "next/navigation"
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react"
 import type { ReactNode } from "react"
 import { AppRail, MobileTabBar } from "@/components/layout/AppNav"
 import { useI18n } from "@/components/shared/I18nProvider"
-import LanguageToggle from "@/components/shared/LanguageToggle"
+import Logo from "@/components/shared/Logo"
 import ThemeToggle from "@/components/shared/ThemeToggle"
-import LanguageSelect from "@/components/vault/LanguageSelect"
 import ConfirmDialog from "@/components/shared/ConfirmDialog"
 import ManageDataDialog from "@/components/settings/ManageDataDialog"
 import ScratchpadSheet from "@/components/settings/ScratchpadSheet"
@@ -189,31 +188,26 @@ export function AppShell({ children }: { children: ReactNode }) {
     onSettings,
   }
 
-  const title = t(current === "review" ? "nav.review" : current === "article" ? "nav.article" : current === "chat" ? "nav.chat" : "nav.library")
-
   return (
     <NavContext.Provider value={ctx}>
       {/* โครงแบบ Inset Content ของ design system (SidebarFrame) — ตัวเดียวกับ vaultessed และหน้า Workspace
           desktop (lg+): sidebar sticky บนพื้น subtle · เนื้อหาเป็นแผงมุมโค้ง สูงเท่าจอพอดีแล้ว scroll เอง (scroll="panel")
           มือถือ: sidebar เป็น drawer จากปุ่มเมนู · window scroll เหมือนเดิม
           สถานะย่อ/ขยายจำไว้ที่ localStorage riphsa:sidebar-collapsed (ยังไม่เคยกด = ย่ออัตโนมัติเมื่อจอแคบกว่า xl)
-          หน้าที่ lock สูงใช้ var(--wds-sidebar-inset-height) − var(--wds-sidebar-inset-header-height) */}
+          หน้าที่ lock สูงใช้ h-inset-body (globals.css) — desktop ไม่มีแถบบน จึงตั้งความสูงแถบบนเป็น 0 ตั้งแต่ lg */}
       <SidebarFrame
         variant="inset"
         scroll="panel"
         storageKey={COLLAPSED_KEY}
         drawerTitle={t("nav.main")}
         drawerDescription={t("nav.drawerDescription")}
-        sidebar={<AppRail {...navProps} />}
+        className="lg:[--wds-sidebar-inset-header-height:0px]" // wds-allow: แถบบนซ่อนตั้งแต่ lg ความสูงจึงเป็น 0
+        sidebar={<AppRail {...navProps} onLangChange={onLangChange} langPending={langPending} onLogout={() => setConfirmLogout(true)} />}
       >
         <SidebarInset>
-          {/* ส่วนหัวของแผง (ไม่ใช่แถบเต็มจอ) — เหมือนกันทุกหน้า: ปุ่มเมนู (มือถือ) · ชื่อหน้า ........ ภาษาที่เรียน · ธีม · ไทย/EN */}
-          <SidebarInsetHeader title={title} className="lg:[&>[data-slot=sidebar-trigger]]:hidden">
-            {langPending && <span className="inline-flex shrink-0 text-text-secondary"><Spinner /></span>}
-            <span role="status" className="sr-only">{langPending ? t("header.langSwitching") : ""}</span>
-            <LanguageSelect value={values.activeCode} onChange={onLangChange} disabled={langPending} className="w-36 shrink-0 sm:w-48" />
+          {/* มือถือเท่านั้น (เหมือน vaultessed): ปุ่มเมนู · โลโก้ ........ ธีม — desktop ใช้ sidebar */}
+          <SidebarInsetHeader title={<span className="flex items-center gap-2"><Logo size={28} />riphsa</span>} titleAs="p" className="lg:hidden">
             <ThemeToggle />
-            <LanguageToggle />
           </SidebarInsetHeader>
           {children}
         </SidebarInset>
