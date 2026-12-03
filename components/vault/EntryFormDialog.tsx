@@ -11,7 +11,7 @@
 import { useRef, useState } from "react"
 import { SparklesIcon, Volume2Icon } from "@pongpakbn/icons"
 import { visibleTags } from "@/lib/collections"
-import { IconButton, SegmentedControl, Button, Textarea } from "@pongpakbn/ui"
+import { IconButton, Tabs, TabsContent, TabsList, TabsTrigger, Button, Textarea } from "@pongpakbn/ui"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { VoiceInput } from "@/components/speak/VoiceInput"
@@ -205,22 +205,13 @@ export default function EntryFormDialog({
             {activeLang && <Flag cc={activeLang.cc} className="mr-1.5" />} {activeLang?.label}
           </DialogTitle>
         </DialogHeader>
-        {/* ประโยค/คำศัพท์ = segmented control แบบ solid (ช่องที่เลือกสีดำ) เหมือนตัวเลือกอื่นทั้งแอปและ vaultessed */}
-        <div className="mt-2 w-full">
-          <SegmentedControl
-            variant="solid"
-            fullWidth
-            aria-label={t("entryForm.tabSentence") + " / " + t("entryForm.tabVocab")}
-            value={formTab}
-            onValueChange={(v) => setFormTab(v)}
-            options={[
-              { value: "add-sentence", label: t("entryForm.tabSentence"), disabled: intent?.kind === "edit-vocab" },
-              { value: "add-vocab", label: t("entryForm.tabVocab"), disabled: intent?.kind === "edit-sentence" },
-            ]}
-          />
+        <Tabs variant="pill" value={formTab} onValueChange={(v) => setFormTab(v as "add-sentence" | "add-vocab")} className="w-full mt-2">
+          <TabsList className="grid w-full grid-cols-2 overflow-x-visible">
+            <TabsTrigger value="add-sentence" className="justify-center" disabled={intent?.kind === "edit-vocab"}>{t("entryForm.tabSentence")}</TabsTrigger>
+            <TabsTrigger value="add-vocab" className="justify-center" disabled={intent?.kind === "edit-sentence"}>{t("entryForm.tabVocab")}</TabsTrigger>
+          </TabsList>
 
-          {formTab === "add-sentence" && (
-          <div className="flex flex-col gap-3.5 pt-3">
+          <TabsContent value="add-sentence" className="flex flex-col gap-3.5 pt-3">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="add-sentence-input" className="text-caption font-semibold text-text-secondary">{t("entryForm.sentenceLabel")}</label>
               <VoiceInput id="add-sentence-input" placeholder={t("entryForm.sentencePlaceholder")} className="text-body-sm" lang={activeLang?.tts ?? "en-US"} value={sentenceForm.sentence} onChange={(v) => setSentenceForm({ ...sentenceForm, sentence: v })} />
@@ -255,11 +246,9 @@ export default function EntryFormDialog({
             <Button className="w-full mt-2" onClick={saveSentence} disabled={pending || autoBusy || !sentenceForm.sentence.trim() || !sentenceForm.thai.trim()}>
               {sentenceForm.id ? t("entryForm.submitEdit") : t("entryForm.submitAddSentence")}
             </Button>
-          </div>
-          )}
+          </TabsContent>
 
-          {formTab === "add-vocab" && (
-          <div className="flex flex-col gap-3.5 pt-3">
+          <TabsContent value="add-vocab" className="flex flex-col gap-3.5 pt-3">
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2 flex flex-col gap-1.5">
                 <label htmlFor="add-word" className="text-caption font-semibold text-text-secondary">{t("entryForm.wordLabel")}</label>
@@ -303,9 +292,8 @@ export default function EntryFormDialog({
             <Button className="w-full mt-2" onClick={saveVocab} disabled={pending || autoBusy || !vocabForm.word.trim() || !vocabForm.thai.trim()}>
               {vocabForm.id ? t("entryForm.submitEdit") : t("entryForm.submitAddVocab")}
             </Button>
-          </div>
-          )}
-        </div>
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   )

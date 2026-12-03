@@ -1,22 +1,18 @@
 "use client"
 
 // การนำทางหลักของแอป (ตาม mockup คลังภาษา) — สองรูปจากข้อมูลชุดเดียว:
-//   AppRail      desktop (lg+) และ drawer มือถือ: Sidebar ของ design system วางแบบ vaultessed — ภาษาที่เรียน / คลัง / ทบทวน / บทความ / คุย AI … จดด่วน / ตั้งค่า / โปรไฟล์ + ธีม + ออกจากระบบ
+//   AppRail      desktop (lg+): Sidebar ของ design system (ตัวเดียวกับ vaultessed) — lg = แถบไอคอน / xl+ = เต็ม — คลัง / ทบทวน (ป้ายจำนวนที่รอ) / บทความ / คุย AI … จดด่วน / ตั้งค่า
 //   MobileTabBar มือถือ: แถบเมนูล่าง 5 ช่อง — คลัง / ทบทวน / บทความ / คุย AI / ตั้งค่า
 // ใช้ไอคอนและ token ของ design system เท่านั้น (สีเน้น = text-brand ของแบรนด์ mono)
 // ออฟไลน์: บทความ/คุย AI ใช้ไม่ได้ (ต้องมีเน็ต) → กัน navigation เหมือนเดิม; ทบทวนใช้ hard navigation ผ่าน onReview
 
 import Link from "next/link"
 import type { ComponentType, ReactNode } from "react"
-import { ChevronLeftIcon, ChevronRightIcon, HomeIcon, LogOutIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon, UserIcon } from "@pongpakbn/icons"
+import { ChevronLeftIcon, ChevronRightIcon, HomeIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon } from "@pongpakbn/icons"
 import type { IconProps } from "@pongpakbn/icons"
-import { Badge as WdsBadge, IconButton, Sidebar, SidebarBrand, SidebarGroup, SidebarItem, Spinner, useSidebarFrame, useWdsI18n } from "@pongpakbn/ui"
+import { Badge as WdsBadge, IconButton, Sidebar, SidebarBrand, SidebarGroup, SidebarItem, useSidebarFrame, useWdsI18n } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
-import Flag from "@/components/shared/Flag"
 import Logo from "@/components/shared/Logo"
-import ThemeToggle from "@/components/shared/ThemeToggle"
-import LanguageSelect from "@/components/vault/LanguageSelect"
-import { LANG_BY_CODE } from "@/lib/languages"
 import { cn } from "@/lib/utils"
 
 type NavProps = {
@@ -29,13 +25,6 @@ type NavProps = {
   // จดด่วน/ตั้งค่าเป็น sheet ของหน้าคลัง — หน้าอื่น (เช่น /review) ไม่ส่ง = ไม่แสดงปุ่ม
   onScratchpad?: () => void
   onSettings?: () => void
-}
-
-// เฉพาะ sidebar (AppRail): ภาษาที่เรียน + ออกจากระบบ
-type RailProps = NavProps & {
-  onLangChange: (code: string) => void
-  langPending: boolean
-  onLogout: () => void
 }
 
 const itemBase = "relative flex flex-col items-center gap-1 text-caption leading-none transition-colors"
@@ -80,84 +69,20 @@ function BrandHeader() {
   )
 }
 
-/** ภาษาที่เรียน — ตัวเลือกใต้โลโก้ (slot action ของ Sidebar ซ่อนเองตอนเป็นแถบไอคอน)
- *  ตอนย่อแสดงธงของภาษาเป็นรายการแรกแทน: กด = ขยาย sidebar ให้เลือกภาษาได้ */
-function StudyLang({ activeCode, onLangChange, langPending }: Pick<RailProps, "activeCode" | "onLangChange" | "langPending">) {
-  const { t } = useI18n()
-  return (
-    <div className="flex w-full flex-col gap-1">
-      <span className="flex items-center gap-1.5 px-1 text-caption text-text-secondary">
-        {t("nav.studyLang")}
-        {langPending && <Spinner />}
-      </span>
-      <span role="status" className="sr-only">{langPending ? t("header.langSwitching") : ""}</span>
-      <LanguageSelect value={activeCode} onChange={onLangChange} disabled={langPending} />
-    </div>
-  )
-}
-
-function CollapsedLang({ activeCode }: { activeCode: string }) {
-  const { collapsed, inDrawer, toggle } = useSidebarFrame()
-  const { t } = useI18n()
-  if (!collapsed || inDrawer) return null
-  const lang = LANG_BY_CODE[activeCode]
-  return (
-    <SidebarItem
-      label={`${t("nav.studyLang")}: ${lang?.label ?? activeCode}`}
-      icon={lang ? <Flag cc={lang.cc} /> : undefined}
-      onClick={toggle}
-    />
-  )
-}
-
-/** ท้าย sidebar แบบเดียวกับ vaultessed: ปุ่มโปรไฟล์ (เปิดตั้งค่า) · ธีม · ออกจากระบบ (ยืนยันก่อน) — ตอนย่อเรียงแนวตั้ง */
-function ProfileFooter({ onSettings, onLogout }: Pick<RailProps, "onSettings" | "onLogout">) {
-  const { collapsed, closeDrawer } = useSidebarFrame()
-  const { t } = useI18n()
-  // ใน drawer มือถือ: ปิด drawer ก่อนเปิดแผง/กล่องยืนยัน (เหมือนที่ SidebarItem ทำเอง) กันสอง modal ซ้อน
-  const run = (fn?: () => void) => () => { closeDrawer(); fn?.() }
-  return (
-    <div className={cn("flex items-center gap-1 border-t border-border-subtle pt-2", collapsed && "flex-col")}>
-      <button
-        type="button"
-        onClick={run(onSettings)}
-        aria-label={collapsed ? `${t("nav.profileName")} · ${t("nav.profileHint")}` : undefined}
-        className={cn(
-          "flex min-w-0 flex-1 items-center gap-3 rounded-control-md p-2 text-left transition-colors hover:bg-interactive-hover",
-          collapsed && "justify-center px-0",
-        )}
-      >
-        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-background-subtle text-text-secondary">
-          <UserIcon size="sm" />
-        </span>
-        {!collapsed && (
-          <span className="min-w-0">
-            <span className="block truncate text-body-sm font-medium">{t("nav.profileName")}</span>
-            <span className="block truncate text-caption text-text-secondary">{t("nav.profileHint")}</span>
-          </span>
-        )}
-      </button>
-      <ThemeToggle />
-      <IconButton label={t("header.logoutAria")} icon={<LogOutIcon />} variant="ghost" onClick={run(onLogout)} />
-    </div>
-  )
-}
-
-/** แถบนำทางซ้าย — Sidebar ของ design system วางแบบเดียวกับ vaultessed:
- *  โลโก้ + ปุ่มย่อ/ขยาย · ภาษาที่เรียน · เมนูหลัก · จดด่วน/ตั้งค่าชิดล่าง · ท้ายเป็นโปรไฟล์ + ธีม + ออกจากระบบ
- *  วางโดย SidebarFrame ของ AppShell (prop sidebar): คอลัมน์ sticky บน desktop และ drawer บนมือถือ */
-export function AppRail({ current = "library", activeCode, online, dueCount, hasNote, onReview, onScratchpad, onSettings, onLangChange, langPending, onLogout }: RailProps) {
+/** แถบนำทางซ้าย — Sidebar ของ design system วางแบบเดียวกับหน้า Workspace และ vaultessed
+ *  SidebarBrand แสดงโลโก้แมวขาวคาบการ์ดตัว R (วาดมือ ลงสี บนกล่องขาว rounded-md) แทนไอคอนบนกล่อง · สีตาม token ของ brand
+ *  วางโดย SidebarFrame ของ AppShell (prop sidebar): frame วางเป็นคอลัมน์ sticky บน desktop และใน drawer บนมือถือ
+ *  และคุมสถานะย่อ/ขยายเอง (Sidebar อ่านจาก frame) — ปุ่มย่อ/ขยายอยู่ใน sidebar ข้างโลโก้ (CollapseButton · ตอนย่ออยู่ใต้โลโก้)
+ *  มือถือใช้ปุ่มเมนูบนส่วนหัวของแผงเปิด drawer เหมือนเดิม */
+export function AppRail({ current = "library", activeCode, online, dueCount, hasNote, onReview, onScratchpad, onSettings }: NavProps) {
   const { t } = useI18n()
   return (
     <Sidebar
       linkAs={Link}
       label={t("nav.main")}
       header={<BrandHeader />}
-      action={<StudyLang activeCode={activeCode} onLangChange={onLangChange} langPending={langPending} />}
-      footer={<ProfileFooter onSettings={onSettings} onLogout={onLogout} />}
     >
       <SidebarGroup>
-        <CollapsedLang activeCode={activeCode} />
         <SidebarItem label={t("nav.library")} icon={<HomeIcon />} href="/" current={current === "library"} />
         <SidebarItem
           label={t("nav.review")}

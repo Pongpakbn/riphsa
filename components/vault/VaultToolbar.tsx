@@ -72,7 +72,6 @@ export default function VaultToolbar({
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {/* สถานะ: เลือกได้ทีละอัน → SegmentedControl ของ design system (จุดสีบอกสถานะเป็น icon ของแต่ละตัวเลือก) */}
       <SegmentedControl
-        variant="solid"
         aria-label={t("filters.statusAria")}
         size="sm"
         pill

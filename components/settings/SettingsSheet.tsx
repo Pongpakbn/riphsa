@@ -30,7 +30,6 @@ function Segmented<T extends string | number>({ value, onChange, options, ariaLa
 }) {
   return (
     <SegmentedControl
-      variant="solid"
       aria-label={ariaLabel}
       size="sm"
       value={String(value)}
