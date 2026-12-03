@@ -391,7 +391,7 @@ export default function ChatSession({ lang }: { lang: string }) {
                 <div className="rounded-container-lg rounded-br-control-md bg-text-primary px-4 py-2.5 text-text-inverse whitespace-pre-wrap break-words">
                   {m.text}
                 </div>
-                <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-(--lang-accent)/15 text-caption font-semibold text-(--lang-accent-ink)">{t("chat.me")}</span>
+                <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-background-brand-subtle text-caption font-semibold text-text-brand">{t("chat.me")}</span>
               </div>
               {m.correction && (
                 <div className="max-w-5/6 rounded-container-md border border-border-subtle border-l-(length:--wds-border-width-strong) border-l-label-warning-solid bg-surface-card px-4 py-3 text-body-sm">

@@ -38,7 +38,7 @@ export default function ReviewSidePanel({ reviewLog, todayCount, dailyGoal, newP
   return (
     <aside className={cn("hidden flex-col gap-4 border-l border-border-subtle bg-background-subtle/60 px-5 py-5 lg:flex", className)}>
       <div className={cn(card, "flex items-center gap-3.5 p-4")}>
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-container-md bg-(--lang-accent)/12 text-(--lang-accent-ink)">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-container-md bg-background-brand-subtle text-text-brand">
           <FlameIcon size="lg" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -57,7 +57,7 @@ export default function ReviewSidePanel({ reviewLog, todayCount, dailyGoal, newP
                   aria-hidden
                   className={cn(
                     "mb-1 block h-6.5 rounded-control-sm",
-                    had ? "bg-(--lang-accent)" : isToday ? "border-(length:--wds-border-width-strong) border-dashed border-(--lang-accent)" : "bg-border-subtle",
+                    had ? "bg-text-brand" : isToday ? "border-(length:--wds-border-width-strong) border-dashed border-text-brand" : "bg-border-subtle",
                   )}
                 />
                 {weekdayShort(locale, d)}

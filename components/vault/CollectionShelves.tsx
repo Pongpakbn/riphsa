@@ -14,7 +14,6 @@ import type { TKey } from "@/lib/i18n"
 
 type CollectionShelvesProps = {
   data: LangData
-  accent?: string // oklch ของภาษาปัจจุบัน
   searching?: boolean // true = มีคำค้นใต้มือ → ชั้นว่างคือ "ค้นไม่ตรง" ไม่ใช่ "ชั้นว่างตลอด"
   onDrillIn: (id: CollectionId) => void
   onSpineClick: (item: ShelfItem) => void
@@ -39,7 +38,7 @@ const EMPTY_MESSAGE: Partial<Record<CollectionId, TKey>> = {
   "movie-quotes": "shelves.emptyMovieQuotes",
 }
 
-export default function CollectionShelves({ data, accent, searching, onDrillIn, onSpineClick, onSpineRemove }: CollectionShelvesProps) {
+export default function CollectionShelves({ data, searching, onDrillIn, onSpineClick, onSpineRemove }: CollectionShelvesProps) {
   const { locale, t } = useI18n()
   return (
     <section className="flex flex-col gap-6 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
@@ -60,8 +59,7 @@ export default function CollectionShelves({ data, accent, searching, onDrillIn, 
               <span className="text-caption font-medium tabular-nums text-text-secondary">{items.length}</span>
               <span
                 aria-hidden
-                className="h-px flex-1 rounded-pill transition-colors group-hover:bg-text-primary/25"
-                style={{ background: `color-mix(in oklch, ${accent ?? "var(--lang-accent)"} 40%, transparent)` }}
+                className="h-px flex-1 rounded-pill bg-border-default transition-colors group-hover:bg-border-strong"
               />
               {/* ป้ายบอกว่าหัวชั้นกดได้ — กดแล้วเจาะเข้า list view ดูทั้งหมดของชั้นนี้ */}
               <span className="inline-flex items-center gap-0.5 text-caption font-medium text-text-secondary transition-colors group-hover:text-text-primary">

@@ -81,7 +81,7 @@ export default function EntryDetailSheet({
               )}
               <span className="flex-1" />
               <IconButton label={favorite ? t("cards.removeFavAria") : t("cards.addFavAria")} size="sm" variant="ghost" aria-pressed={favorite} onClick={() => onToggleFavorite(entry)} icon={<StarIcon size="sm" className={cn(favorite ? "fill-feedback-warning-icon text-feedback-warning-foreground" : "text-text-secondary")} />} />
-              <IconButton label={toReview ? t("cards.removeReviewAria") : t("cards.addReviewAria")} size="sm" variant="ghost" aria-pressed={toReview} onClick={() => onToggleToReview(entry)} icon={<BookmarkIcon size="sm" className={cn(toReview ? "fill-(--lang-accent-ink) text-(--lang-accent-ink)" : "text-text-secondary")} />} />
+              <IconButton label={toReview ? t("cards.removeReviewAria") : t("cards.addReviewAria")} size="sm" variant="ghost" aria-pressed={toReview} onClick={() => onToggleToReview(entry)} icon={<BookmarkIcon size="sm" className={cn(toReview ? "fill-current text-text-brand" : "text-text-secondary")} />} />
             </div>
 
             <div className="flex flex-1 flex-col gap-6 px-6 py-5">

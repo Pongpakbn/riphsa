@@ -77,7 +77,7 @@ export default function LookupDialog({ open, onOpenChange, langCode, langLabel, 
       <DialogContent className="sm:max-w-3xl">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 pr-12">
-            <LanguagesIcon size="md" className="text-(--lang-accent)" />
+            <LanguagesIcon size="md" className="text-text-brand" />
             <DialogTitle className="text-heading-sm font-bold">{t("lookup.title")}</DialogTitle>
             <span className="text-caption text-text-secondary">{t("lookup.direction", { lang: langLabel })}</span>
             {/* chip โหมด — โชว์ว่ากำลังแปลเป็นคำหรือประโยค กดสลับได้เมื่อเดาไม่ตรงใจ (outline xs ชุดเดียวกับ chip อื่น) */}

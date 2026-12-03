@@ -3,7 +3,7 @@
 // การนำทางหลักของแอป (ตาม mockup คลังภาษา) — สองรูปจากข้อมูลชุดเดียว:
 //   AppRail      desktop (lg+): Sidebar ของ design system (ตัวเดียวกับ vaultessed) — lg = แถบไอคอน / xl+ = เต็ม — คลัง / ทบทวน (ป้ายจำนวนที่รอ) / บทความ / คุย AI … จดด่วน / ตั้งค่า
 //   MobileTabBar มือถือ: แถบเมนูล่าง 5 ช่อง — คลัง / ทบทวน / บทความ / คุย AI / ตั้งค่า
-// ใช้ไอคอนและ token ของ design system เท่านั้น (สี accent ของแอป = --lang-accent จาก globals.css)
+// ใช้ไอคอนและ token ของ design system เท่านั้น (สีเน้น = text-brand ของแบรนด์ mono)
 // ออฟไลน์: บทความ/คุย AI ใช้ไม่ได้ (ต้องมีเน็ต) → กัน navigation เหมือนเดิม; ทบทวนใช้ hard navigation ผ่าน onReview
 
 import Link from "next/link"
@@ -34,7 +34,7 @@ function Badge({ n }: { n: number }) {
   return (
     <span
       aria-hidden
-      className="absolute -top-1 -right-2 grid h-4 min-w-4 place-items-center rounded-pill bg-(--lang-accent-ink) px-1 text-caption font-semibold text-text-inverse"
+      className="absolute -top-1 -right-2 grid h-4 min-w-4 place-items-center rounded-pill bg-action-primary-default px-1 text-caption font-semibold text-action-primary-foreground"
     >
       {n > 99 ? "99+" : n}
     </span>
@@ -110,7 +110,7 @@ function Tab({ icon: Icon, label, active, onClick, children }: { icon: Component
       type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={cn(itemBase, "py-2", active ? "text-(--lang-accent-ink)" : "text-text-secondary")}
+      className={cn(itemBase, "py-2", active ? "text-text-brand" : "text-text-secondary")}
     >
       <span className="relative">
         <Icon size="md" aria-hidden />

@@ -140,7 +140,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
       <DialogContent className="sm:max-w-lg">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 pr-12">
-            <ShuffleIcon size="md" className="text-(--lang-accent)" />
+            <ShuffleIcon size="md" className="text-text-brand" />
             <DialogTitle className="text-heading-sm font-bold">{t("rephrase.title")}</DialogTitle>
             <span className="text-caption text-text-secondary">→ {langLabel}</span>
           </div>
@@ -168,7 +168,7 @@ export default function RephraseDialog({ open, onOpenChange, text, thai, langCod
                 <AlertCircleIcon size="sm" className="shrink-0" /> {errorMsg}
               </p>
               <Button type="button" variant="secondary" className="gap-1.5" onClick={retryFetch}>
-                <ShuffleIcon size="sm" className="text-(--lang-accent)" /> {t("common.retry")}
+                <ShuffleIcon size="sm" className="text-text-brand" /> {t("common.retry")}
               </Button>
             </div>
           )}

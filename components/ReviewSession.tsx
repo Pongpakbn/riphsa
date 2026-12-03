@@ -516,7 +516,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                   <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-1.5 rounded-pill border border-muted-foreground/60" />{t("review.countNew", { n: rc.fresh })}</span>
                   <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-1.5 rounded-pill bg-text-primary/70" />{t("review.countReview", { n: rc.review })}</span>
                   {rc.again > 0 && (
-                    <span className="inline-flex items-center gap-1.5 text-(--lang-accent-ink)"><span aria-hidden className="h-1.5 w-1.5 rounded-pill bg-(--lang-accent)" />{t("review.countAgain", { n: rc.again })}</span>
+                    <span className="inline-flex items-center gap-1.5 text-text-brand"><span aria-hidden className="h-1.5 w-1.5 rounded-pill bg-text-brand" />{t("review.countAgain", { n: rc.again })}</span>
                   )}
                   <span className="ml-auto hidden sm:inline">{t("review.replayHint")}</span>
                 </div>
@@ -705,7 +705,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                     <p className="text-caption text-text-secondary">{t("review.doneRemembered")}</p>
                   </div>
                   <div>
-                    <p className="font-display text-display-md tabular-nums text-(--lang-accent-ink)">{grades.filter((g) => g.rating === 1).length}</p>
+                    <p className="font-display text-display-md tabular-nums text-text-brand">{grades.filter((g) => g.rating === 1).length}</p>
                     <p className="text-caption text-text-secondary">{t("review.gradeAgain")}</p>
                   </div>
                 </div>
@@ -719,7 +719,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
             {/* streak + เป้าประจำวัน — แรงจูงใจเบาๆ */}
             <p className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-body-sm text-text-secondary">
               <span className="inline-flex items-center gap-1">
-                <FlameIcon size="sm" aria-hidden className="text-streak" /> {t("review.streakDays", { n: streakInfo.streak })}
+                <FlameIcon size="sm" aria-hidden className="text-text-brand" /> {t("review.streakDays", { n: streakInfo.streak })}
               </span>
               <span className={cn(streakInfo.goalMet && "text-feedback-success-foreground")}>
                 {streakInfo.goalMet ? t("review.goalMet") : t("review.todayProgress", { done: streakInfo.todayCount, goal: dailyGoal })}
@@ -729,7 +729,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
             {/* สถานะการส่งคะแนน — ออฟไลน์ก็ถือว่าเก็บสำเร็จ (คิวไว้ในเครื่องแล้ว) */}
             {saveStatus === "saving" && <p className="text-caption text-text-secondary">{t("review.doneSaving")}</p>}
             {saveStatus === "saved" && <p className="text-caption text-feedback-success-foreground">{t("review.doneSaved")}</p>}
-            {saveStatus === "queued" && <p className="text-caption text-(--lang-accent-ink)">{t("review.doneQueued")}</p>}
+            {saveStatus === "queued" && <p className="text-caption text-text-brand">{t("review.doneQueued")}</p>}
             {saveStatus === "error" && <p className="text-caption text-feedback-danger-foreground">{t("review.doneSaveError")}</p>}
 
             <div className="flex w-full max-w-sm flex-col gap-2">

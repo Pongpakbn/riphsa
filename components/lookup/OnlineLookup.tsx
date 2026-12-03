@@ -266,7 +266,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
             <AlertCircleIcon size="sm" className="shrink-0" /> {errorMsg}
           </p>
           <Button type="button" variant="secondary" className="gap-1.5" onClick={handleLookup}>
-            <LanguagesIcon size="sm" className="text-(--lang-accent)" /> {t("lookup.retry")}
+            <LanguagesIcon size="sm" className="text-text-brand" /> {t("lookup.retry")}
           </Button>
         </div>
       )}
@@ -399,7 +399,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
             {t("lookup.noResults")}
           </p>
           <Button type="button" variant="secondary" className="gap-1.5" onClick={handleLookup}>
-            <LanguagesIcon size="sm" className="text-(--lang-accent)" /> {t("lookup.retry")}
+            <LanguagesIcon size="sm" className="text-text-brand" /> {t("lookup.retry")}
           </Button>
         </div>
       ) : null}
