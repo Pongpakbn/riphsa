@@ -4,8 +4,7 @@ import { useEffect, useCallback, useState, useMemo, useRef } from 'react'
 import { rowsThatFit } from "@/lib/vault-query"
 import { useRouter, useSearchParams } from 'next/navigation'
 import { SCRATCHPAD_KEY } from "@/lib/scratchpad"
-import { Button } from "@/components/ui/button"
-import { IconButton } from "@pongpakbn/ui"
+import { IconButton, Button, Pagination } from "@pongpakbn/ui"
 import { BookmarkIcon, LanguagesIcon, PlusIcon, SearchIcon, SignalIcon, StarIcon, TagsIcon, XIcon } from "@pongpakbn/icons"
 import SentenceCard from "@/components/vault/SentenceCard"
 import VocabCard from "@/components/vault/VocabCard"
@@ -19,7 +18,6 @@ import { VaultTabs, ViewToggle } from "@/components/vault/VaultTabs"
 import VaultToolbar from "@/components/vault/VaultToolbar"
 import LibrarySidebar from "@/components/vault/LibrarySidebar"
 import { useNavConfig, useShellPanels } from "@/components/layout/AppShell"
-import Pagination from "@/components/vault/Pagination"
 import SpeakResultPanel from "@/components/speak/SpeakResultPanel"
 import VaultListState from "@/components/vault/VaultListState"
 import OfflineBanner from "@/components/shared/OfflineBanner"
@@ -279,7 +277,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   // (วางหลัง hooks ทั้งหมด — ลำดับ hook ไม่เปลี่ยน / seedFailed มาจาก server คงที่ตลอดชีวิต component)
   if (seedFailed && !usingSnapshot) {
     return (
-      <div className="min-h-screen lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] bg-background-canvas text-text-primary flex items-center justify-center p-4">
+      <div className="min-h-screen lg:min-h-inset-body bg-background-canvas text-text-primary flex items-center justify-center p-4">
         <div className="text-center max-w-sm rounded-container-lg border border-dashed border-feedback-danger-border/40 px-6 py-10">
           <p className="text-body-sm font-semibold">{t("vault.seedFailedTitle")}</p>
           <p className="mt-1.5 text-caption text-text-secondary">{t("vault.seedFailedDesc")}</p>
@@ -311,8 +309,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
 
       {/* ================= เนื้อหาหลัก — desktop 3 คอลัมน์: คอลเลกชัน | รายการ | วันนี้ (ตาม mockup) =================
           มือถือ: ไหลตามธรรมชาติ scroll ทั้งหน้า (pb-28 = เว้นแถบเมนูล่าง + FAB)
-          desktop (lg): lock ความสูงใต้แถบบน (h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))]) แล้ว scroll เฉพาะพื้นที่รายการ/แผงข้าง */}
-      <main className="relative z-10 flex w-full flex-col gap-4 px-4 py-4 pb-28 md:px-6 lg:grid lg:h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] lg:grid-cols-[232px_minmax(0,1fr)_320px] lg:gap-0 lg:overflow-hidden lg:p-0">
+          desktop (lg): lock ความสูงใต้แถบบน (h-inset-body) แล้ว scroll เฉพาะพื้นที่รายการ/แผงข้าง */}
+      <main className="relative z-base flex w-full flex-col gap-4 px-4 py-4 pb-28 md:px-6 lg:grid lg:h-inset-body lg:grid-cols-[232px_minmax(0,1fr)_320px] lg:gap-0 lg:overflow-hidden lg:p-0">
 
         <LibrarySidebar
           corpus={current}
@@ -374,10 +372,11 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
             onClick={() => (activeList === 'vocab' ? openAddVocab() : openAddSentence())}
             aria-label={activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria')}
             title={t('header.fabTitle', { label: activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria') })}
-            className="hidden h-9 shrink-0 gap-1.5 px-3 text-caption font-semibold lg:inline-flex"
+            size="sm"
+            className="hidden shrink-0 gap-1.5 lg:inline-flex"
           >
             <PlusIcon size="sm" /> {t('header.add')}
-            <kbd className="rounded-control-sm border border-current/40 px-1 font-mono text-caption leading-none opacity-80">N</kbd>
+            <kbd className="rounded-control-sm border border-current px-1 font-mono text-caption leading-none">N</kbd>
           </Button>
         </div>
 
@@ -437,11 +436,11 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
                       onClick={c.clear}
                       title={t('filters.clearChipAria', { label: c.label })}
                       aria-label={t('filters.clearChipAria', { label: c.label })}
-                      className="max-w-60 bg-background-subtle/50 text-text-primary/80 hover:border-border-default"
+                      className="max-w-60"
 >
-                      {Icon && <Icon aria-hidden size="sm" className="opacity-70 shrink-0" />}
+                      {Icon && <Icon aria-hidden size="sm" className="shrink-0" />}
                       <span className="truncate min-w-0">{c.label}</span>
-                      <XIcon size="sm" aria-hidden className="opacity-70 shrink-0" />
+                      <XIcon size="sm" aria-hidden className="shrink-0" />
                     </Button>
                   )
                 })}
@@ -449,7 +448,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
                   {t('filters.foundCount', { n: activeList === 'sentences' ? filteredSentences.length : filteredVocab.length })}
                 </span>
                 {filterChips.length >= 2 && (
-                  <Button type="button" variant="ghost" size="sm" onClick={clearAllFilters} className="h-auto px-1 text-caption">
+                  <Button type="button" variant="ghost" size="sm" onClick={clearAllFilters} className="h-auto px-1">
                     {t('filters.clearAll')}
                   </Button>
                 )}
@@ -547,7 +546,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
               return (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-text-secondary">
                   {total > 0 && <span className="tabular-nums">{t('vault.showingRange', { from, to, total })}</span>}
-                  <Pagination current={activePaged.current} pageCount={activePaged.pageCount} onPageChange={setPage} />
+                  {/* sm:pr-18 เว้นโซน FAB ล่างขวาบนจอ sm–md · lg ไม่มี FAB */}
+                  <Pagination page={activePaged.current} pageCount={activePaged.pageCount} onPageChange={setPage} className="sm:pr-18 lg:pr-0" />
                 </div>
               )
             })()}
@@ -608,14 +608,16 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
       {/* ผลฝึกพูดล่าสุด — แผงลอยล่างซ้ายทุกจอ (เดิม desktop อยู่ใน aside ขวา — ยุบแล้ว)
           right-20 เว้นช่องให้ FAB มือถือ / lg ไม่มี FAB เลยชิดขอบ + cap ความกว้างไม่ให้ยืดเต็มจอใหญ่ */}
       {speakResult && (
-        <div className="fixed bottom-20 left-4 right-20 z-40 lg:bottom-4 lg:left-24 lg:right-4 lg:max-w-md">
+        <div className="fixed bottom-20 left-4 right-20 z-sticky lg:bottom-4 lg:left-24 lg:right-4 lg:max-w-md">
           <SpeakResultPanel result={speakResult} onDismiss={() => setSpeakResult(null)} className="rounded-container-md bg-surface-card shadow-overlay" />
         </div>
       )}
 
       {/* Floating Action Button (+) — มือถือ/แท็บเล็ตเท่านั้น (desktop ใช้ปุ่ม "เพิ่ม" ในแถวแท็บ + คีย์ลัด N แทน
           → ไม่มีปุ่มลอยทับ pagination บน desktop อีกต่อไป) */}
-      <IconButton label={activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria')} size="lg" variant="ghost" icon={<PlusIcon size="lg"  />} onClick={() => (activeList === 'vocab' ? openAddVocab() : openAddSentence())} className="fixed bottom-24 right-5 shadow-overlay z-50 lg:hidden" />
+      <div className="fixed bottom-24 right-5 z-sticky rounded-control-lg bg-surface-card shadow-overlay lg:hidden">
+        <IconButton label={activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria')} size="lg" variant="ghost" icon={<PlusIcon size="lg"  />} onClick={() => (activeList === 'vocab' ? openAddVocab() : openAddSentence())} />
+      </div>
 
       {/* แผงรายละเอียด — เปิดจากชื่อรายการ; แก้/ลบ/พูดอีกแบบ ปิดแผงก่อนแล้วเปิด dialog ต่อ (กันสอง modal ซ้อน) */}
       {(() => {

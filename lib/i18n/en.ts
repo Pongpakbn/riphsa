@@ -447,7 +447,6 @@ export const en = {
   "scratchpad.nearLimit": "Almost full — capped at {n} characters",
 
   // ---- pagination ----
-  "pagination.inputAria": "Current page — type a page number and press Enter to jump",
 
   // ---- จัดการข้อมูล ----
   "manageData.title": "Manage data",

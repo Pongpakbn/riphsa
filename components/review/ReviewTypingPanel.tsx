@@ -8,7 +8,7 @@
 // checked = ตรวจแล้ว: input กลายเป็น readOnly + blur คืนคีย์ลัด 1–4 ให้ window handler ของหน้าทบทวน
 
 import { useRef, useState } from "react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@pongpakbn/ui"
 import { Input } from "@/components/ui/input"
 import { speakScoreMeta, SpeakDiff } from "@/components/speak/SpeakButton"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -58,7 +58,7 @@ export default function ReviewTypingPanel({ target, reading, checked, onCheck }:
         aria-label={t("review.typePrompt")}
         // ช่องตอบใหญ่ขึ้นตาม mockup (กรอบหนา 2px) — ตรวจแล้วกรอบเปลี่ยนสีตามคะแนน: ≥80 เขียว · ≥50 เหลือง · ต่ำกว่านั้น แดง
         className={cn(
-          "h-14 rounded-container-lg border-2 text-center text-heading-sm",
+          "h-14 rounded-container-lg border-(length:--wds-border-width-strong) text-center text-heading-sm",
           checked && result && (result.score >= 80 ? "border-label-success-solid" : result.score >= 50 ? "border-label-warning-solid" : "border-label-danger-solid"),
         )}
       />

@@ -5,8 +5,7 @@
 
 import { LanguagesIcon, PlusIcon } from "@pongpakbn/icons"
 import { EmptyBoxIllustration, ErrorIllustration, NoResultsIllustration } from "@pongpakbn/illustrations"
-import { EmptyState, ErrorState, LoadingState } from "@pongpakbn/ui"
-import { Button } from "@/components/ui/button"
+import { EmptyState, ErrorState, LoadingState, Button } from "@pongpakbn/ui"
 import Flag from "@/components/shared/Flag"
 import { useI18n } from "@/components/shared/I18nProvider"
 

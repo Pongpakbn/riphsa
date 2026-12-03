@@ -6,7 +6,7 @@
 // การใช้: parent คุม `open` + `onConfirm` — เปิด → กดยืนยัน → onConfirm() แล้ว parent ปิดเอง
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
+import { Button } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 
 type ConfirmDialogProps = {

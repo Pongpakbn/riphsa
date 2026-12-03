@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils"
 export default function DifficultyBars({ level, label, className }: { level?: Level; label: string; className?: string }) {
   if (!level) return null
   return (
-    <span role="img" aria-label={label} title={label} className={cn("inline-flex gap-[3px]", className)}>
+    <span role="img" aria-label={label} title={label} className={cn("inline-flex gap-0.75", className)}>
       {[1, 2, 3].map((n) => (
-        <i key={n} aria-hidden className={cn("h-3.5 w-1.5 rounded-[2px]", n <= level ? "bg-text-primary" : "bg-border-default")} />
+        <i key={n} aria-hidden className={cn("h-3.5 w-1.5 rounded-pill", n <= level ? "bg-text-primary" : "bg-border-default")} />
       ))}
     </span>
   )

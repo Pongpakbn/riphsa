@@ -6,9 +6,8 @@
 
 import { useRef, useState } from "react"
 import { DatabaseIcon, DownloadIcon, UploadIcon } from "@pongpakbn/icons"
-import { Spinner } from "@pongpakbn/ui"
+import { Spinner, Button } from "@pongpakbn/ui"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
 import { exportAllCorpus, importCorpus } from "@/lib/db/actions"
 import { toast } from "@/lib/toast"
 import { useI18n } from "@/components/shared/I18nProvider"

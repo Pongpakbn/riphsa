@@ -9,10 +9,9 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { AlertCircleIcon, CheckIcon, DownloadIcon, NewspaperIcon, PlusIcon, SparklesIcon, Volume2Icon } from "@pongpakbn/icons"
-import { Spinner } from "@pongpakbn/ui"
+import { Spinner, Button, buttonVariants } from "@pongpakbn/ui"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Card, CardContent } from "@/components/ui/card"
-import { Button, buttonVariants } from "@/components/ui/button"
 import { useNavConfig } from "@/components/layout/AppShell"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { formatDate } from "@/lib/i18n/format"
@@ -278,7 +277,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
           onClick={() => tapWord(tk.word, contextText)}
           className={
             cn(
-              "cursor-pointer rounded-[4px] px-px transition-colors hover:bg-(--lang-accent)/15",
+              "cursor-pointer rounded-control-sm px-px transition-colors hover:bg-(--lang-accent)/15",
               vocabMap.has(searchNorm(tk.word)) &&
                 (savedSet.has(searchNorm(tk.word))
                   ? "underline decoration-2 decoration-label-success-solid underline-offset-4"
@@ -301,7 +300,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
         type="button"
         variant={done ? "secondary" : "secondary"}
         size="sm"
-        className="gap-1 h-7 text-caption"
+        className="gap-1"
         onClick={() => saveWord(e)}
         disabled={done}
 >
@@ -315,12 +314,12 @@ export default function ArticleReader({ lang }: { lang: string }) {
   const typeLabel = typeKey ? t(typeKey) : (article?.type ?? "")
 
   return (
-    <div className="relative min-h-screen lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] bg-background-canvas text-text-primary">
+    <div className="relative min-h-screen lg:min-h-inset-body bg-background-canvas text-text-primary">
       <div>
       {/* แถบบน sticky — กลับ + ชื่อหน้า + วันที่ + สถานะออฟไลน์ + ธีม */}
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px]">
-      <main className="relative z-10 mx-auto w-full max-w-[44rem] px-4 md:px-6 py-6 lg:py-9 flex flex-col gap-4">
+      <main className="relative z-base mx-auto w-full max-w-prose px-4 md:px-6 py-6 lg:py-9 flex flex-col gap-4">
         {/* วันที่ของบทความ + สถานะเก็บไว้อ่านออฟไลน์ (เดิมอยู่บน header ของหน้า — ตอนนี้แถบบนใช้ร่วมทุกหน้า) */}
         {article && (
           <div className="flex flex-wrap items-center gap-2 text-caption text-text-secondary">
@@ -399,7 +398,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
                   type="button"
                   variant="secondary"
                   size="sm"
-                  className="gap-1.5 h-7 text-caption"
+                  className="gap-1.5"
                   onClick={() =>
                     speak([article.title, ...(isDialogue && article.turns ? article.turns.map((tr) => tr.text) : article.paragraphs)].join(" "))
                   }
@@ -489,7 +488,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
 
       {/* แผงข้าง (desktop): คำในบทความนี้ — ฟัง/บันทึกได้ทันที (บันทึกแล้ว = ขีดเส้นใต้เขียวในเนื้อหา) */}
       {status === "done" && article && article.keyVocab.length > 0 && (
-        <aside className="hidden flex-col gap-3 border-l border-border-subtle bg-background-subtle/60 px-5 py-6 lg:flex lg:sticky lg:top-(--wds-sidebar-inset-header-height) lg:h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] lg:overflow-y-auto">
+        <aside className="hidden flex-col gap-3 border-l border-border-subtle bg-background-subtle/60 px-5 py-6 lg:flex lg:sticky lg:top-(--wds-sidebar-inset-header-height) lg:h-inset-body lg:overflow-y-auto">
           <h3 className="flex items-center text-body-sm font-semibold">
             {t("article.sideTitle")}
             <span className="ml-auto text-caption font-normal tabular-nums text-text-secondary">{article.keyVocab.length}</span>

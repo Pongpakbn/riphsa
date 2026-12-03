@@ -47,7 +47,7 @@ export default function VocabCard({ item, tts, register, onSpeak, onEdit, onDele
   }
 
   return (
-    <div className="group grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1 border-b border-border-subtle px-3 py-3.5 transition-colors last:border-b-0 hover:bg-background-subtle/50 @2xl:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] @2xl:items-center @2xl:gap-x-4 @2xl:px-4">
+    <div className="group grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1 border-border-subtle not-last:border-b px-3 py-3.5 transition-colors hover:bg-background-subtle/50 @2xl:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] @2xl:items-center @2xl:gap-x-4 @2xl:px-4">
       <IconButton label={favorite ? t("cards.removeFavAria") : t("cards.addFavAria")} size="sm" variant="ghost" icon={<StarIcon size="sm" className={cn(favorite ? "fill-feedback-warning-icon text-feedback-warning-foreground" : "text-text-secondary")} />} aria-pressed={favorite} onClick={() => onToggleFavorite(item.id)} />
 
       <div className="min-w-0">

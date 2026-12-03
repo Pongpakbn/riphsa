@@ -1,8 +1,7 @@
 "use client"
 
 import { EraserIcon, PlusIcon, StickyNoteIcon } from "@pongpakbn/icons"
-import { Textarea } from "@/components/ui/textarea"
-import { Button } from "@/components/ui/button"
+import { Textarea, Button } from "@pongpakbn/ui"
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { useI18n } from "@/components/shared/I18nProvider"
 
@@ -44,7 +43,7 @@ export default function ScratchpadSheet({ open, onOpenChange, value, onChange, o
         <Textarea
           autoFocus
           placeholder={t("scratchpad.placeholder")}
-          className="resize-none min-h-28 lg:min-h-36 bg-background-canvas focus-visible:ring-1 text-body-sm rounded-container-md p-3 leading-relaxed"
+          className="resize-none min-h-28 lg:min-h-36 p-3 leading-relaxed"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
@@ -76,7 +75,7 @@ export default function ScratchpadSheet({ open, onOpenChange, value, onChange, o
           <Button
             type="button"
             variant="secondary"
-            className="h-9 text-body-sm gap-1.5"
+            className="gap-1.5"
             onClick={onClear}
             disabled={!value}
 >
@@ -84,7 +83,7 @@ export default function ScratchpadSheet({ open, onOpenChange, value, onChange, o
           </Button>
           <Button
             type="button"
-            className="flex-1 h-9 text-body-sm gap-1.5"
+            className="flex-1 gap-1.5"
             onClick={onSend}
             disabled={!value.trim()}
 >

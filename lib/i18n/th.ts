@@ -448,7 +448,6 @@ export const th: Dict = {
   "scratchpad.nearLimit": "ใกล้เต็มแล้ว — จำกัดที่ {n} ตัวอักษร",
 
   // ---- pagination ----
-  "pagination.inputAria": "หน้าปัจจุบัน — พิมพ์เลขหน้าแล้วกด Enter เพื่อกระโดด",
 
   // ---- จัดการข้อมูล ----
   "manageData.title": "จัดการข้อมูล",

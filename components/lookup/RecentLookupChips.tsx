@@ -4,7 +4,7 @@
 // ตอนยังไม่ได้พิมพ์อะไร กดแล้วเติมคำเก่าให้แปลทันที — เหมาะกับการใช้คำเดิมซ้ำตอนคุยจริง
 
 import { HistoryIcon } from "@pongpakbn/icons"
-import { Button } from "@/components/ui/button"
+import { Button } from "@pongpakbn/ui"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { LANG_BY_CODE } from "@/lib/languages"
 import Flag from "@/components/shared/Flag"

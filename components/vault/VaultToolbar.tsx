@@ -6,8 +6,7 @@
 //   - ชิปสถานะใช้สี color.label.* ของ design system คู่กับจุด+ข้อความ ไม่พึ่งสีอย่างเดียว
 
 import { BookmarkIcon, StarIcon } from "@pongpakbn/icons"
-import { Select } from "@pongpakbn/ui"
-import { Button } from "@/components/ui/button"
+import { Select, Button, SegmentedControl } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { cn } from "@/lib/utils"
 import { SORT_MODES, type SortMode } from "@/lib/vault-query"
@@ -71,49 +70,43 @@ export default function VaultToolbar({
 
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
-      <div role="group" aria-label={t("filters.statusAria")} className="flex flex-wrap items-center gap-2">
-        {STATUS_CHIPS.map((c) => {
-          const on = status === c.value
-          return (
-            <button
-              key={c.value}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onStatusChange(c.value)}
-              className={cn(
-                "inline-flex h-[30px] items-center gap-1.5 rounded-pill border px-3 text-caption transition-colors",
-                on ? "border-text-primary bg-text-primary text-text-inverse" : cn("border-border-default bg-surface-card hover:bg-background-subtle", c.tone ?? "text-text-secondary"),
-              )}
-            >
-              {c.tone && <span aria-hidden className="h-1.5 w-1.5 rounded-pill bg-current" />}
-              {t(c.label)}
-            </button>
-          )
-        })}
-      </div>
+      {/* สถานะ: เลือกได้ทีละอัน → SegmentedControl ของ design system (จุดสีบอกสถานะเป็น icon ของแต่ละตัวเลือก) */}
+      <SegmentedControl
+        aria-label={t("filters.statusAria")}
+        size="sm"
+        pill
+        scrollable
+        value={status}
+        onValueChange={onStatusChange}
+        options={STATUS_CHIPS.map((c) => ({
+          value: c.value,
+          label: t(c.label),
+          icon: c.tone ? <span aria-hidden className={cn("h-1.5 w-1.5 rounded-pill bg-current", c.tone)} /> : undefined,
+        }))}
+      />
 
       {/* โปรด/คั่นหน้า — เฉพาะจอที่ไม่มีแถบข้าง (desktop ใช้ LibrarySidebar) */}
       <Button
         type="button"
-        variant="secondary"
+        variant={onlyFavorite ? "primary" : "secondary"}
         size="sm"
         onClick={onToggleFavorite}
         aria-pressed={onlyFavorite}
         title={t("filters.favorite")}
-        className={cn("lg:hidden text-caption", onlyFavorite ? "border-feedback-warning-border bg-feedback-warning-background text-feedback-warning-foreground" : "text-text-secondary")}
+        className="lg:hidden"
       >
-        <StarIcon size="sm" className={cn(onlyFavorite && "fill-feedback-warning-icon text-feedback-warning-foreground")} /> {t("filters.favorite")}
+        <StarIcon size="sm" className={cn(onlyFavorite && "fill-current")} /> {t("filters.favorite")}
       </Button>
       <Button
         type="button"
-        variant="secondary"
+        variant={onlyToReview ? "primary" : "secondary"}
         size="sm"
         onClick={onToggleToReview}
         aria-pressed={onlyToReview}
         title={t("filters.bookmark")}
-        className={cn("lg:hidden text-caption", onlyToReview ? "border-(--lang-accent-ink)/40 bg-(--lang-accent-ink)/10 text-(--lang-accent-ink)" : "text-text-secondary")}
+        className="lg:hidden"
       >
-        <BookmarkIcon size="sm" className={cn(onlyToReview && "fill-(--lang-accent-ink)")} /> {t("filters.bookmark")}
+        <BookmarkIcon size="sm" className={cn(onlyToReview && "fill-current")} /> {t("filters.bookmark")}
       </Button>
 
       {hasLevels && (

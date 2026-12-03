@@ -3,8 +3,7 @@
 
 import Link from "next/link"
 import { NotFoundArt } from "@/components/shared/NotFoundArt"
-import { ErrorState } from "@pongpakbn/ui"
-import { Button } from "@/components/ui/button"
+import { ErrorState, Button } from "@pongpakbn/ui"
 import { getT } from "@/lib/i18n/server"
 
 export async function generateMetadata() {

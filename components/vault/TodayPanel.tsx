@@ -9,7 +9,7 @@ import { useMemo, useState } from "react"
 import { AlertCircleIcon, BedDoubleIcon, BriefcaseIcon, CloudSunIcon, FlameIcon, HandIcon, HeartPulseIcon, PhoneIcon, PlaneIcon, PresentationIcon, ShoppingBagIcon, StickyNoteIcon, SunIcon, TagsIcon, UtensilsIcon, Volume2Icon } from "@pongpakbn/icons"
 import type { ComponentType } from "react"
 import type { IconProps } from "@pongpakbn/icons"
-import { Button } from "@/components/ui/button"
+import { Button } from "@pongpakbn/ui"
 import ShowPhraseDialog from "@/components/shared/ShowPhraseDialog"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { todayBangkok } from "@/lib/article"
@@ -54,7 +54,7 @@ const card = "rounded-container-lg border border-border-subtle bg-surface-card"
 export function GoalRing({ done, goal }: { done: number; goal: number }) {
   const pct = goal > 0 ? Math.min(1, done / goal) : 0
   return (
-    <div className="relative h-[84px] w-[84px] shrink-0" role="img" aria-label={`${done}/${goal}`}>
+    <div className="relative size-21 shrink-0" role="img" aria-label={`${done}/${goal}`}>
       <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90" aria-hidden>
         <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" className="stroke-border-subtle" />
         <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${(pct * 97.4).toFixed(1)} 97.4`} className="stroke-(--lang-accent)" />
@@ -93,17 +93,17 @@ export default function TodayPanel({ corpus, reviewLog, situation, onPickSituati
   return (
     <>
       {/* ===== มือถือ: การ์ดเดียวย่อ ===== */}
-      <section aria-label={t("today.title")} className={cn("flex items-center gap-3 rounded-container-lg bg-text-primary px-4 py-3.5 text-text-inverse lg:hidden", className)}>
+      <section aria-label={t("today.title")} className={cn("flex items-center gap-3 rounded-container-lg bg-surface-inverse px-4 py-3.5 text-text-inverse lg:hidden", className)}>
         <div className="min-w-0">
-          <div className="text-caption opacity-70">{t("today.dueNow")}</div>
-          <div className="text-heading-md font-bold leading-none tabular-nums">{queue} <span className="text-body-sm font-medium opacity-80">{t("today.cardsUnit")}</span></div>
+          <div className="text-caption">{t("today.dueNow")}</div>
+          <div className="text-heading-md font-bold leading-none tabular-nums">{queue} <span className="text-body-sm font-medium">{t("today.cardsUnit")}</span></div>
         </div>
         <span className="flex-1" />
-        <div className="text-right text-caption opacity-80">
+        <div className="text-right text-caption">
           {streak > 0 && <div className="flex items-center justify-end gap-1"><FlameIcon size="sm" aria-hidden />{t("today.streak", { n: streak })}</div>}
           <div className="tabular-nums">{todayCount}/{dailyGoal}</div>
         </div>
-        <Button onClick={onStart} disabled={queue === 0} className="h-9 shrink-0 bg-(--lang-accent) px-3 text-body-sm text-white hover:bg-(--lang-accent) hover:brightness-95">
+        <Button variant="secondary" size="sm" onClick={onStart} disabled={queue === 0} className="shrink-0">
           {t("today.start")}
         </Button>
       </section>
@@ -135,7 +135,7 @@ export default function TodayPanel({ corpus, reviewLog, situation, onPickSituati
                 {queue} <span className="text-body-sm font-medium text-text-secondary">{t("today.cardsUnit")}</span>
               </div>
             </div>
-            <Button onClick={onStart} disabled={queue === 0} className="h-8 px-3 text-caption">
+            <Button size="sm" onClick={onStart} disabled={queue === 0}>
               {t("today.start")}
             </Button>
           </div>
@@ -237,7 +237,7 @@ export default function TodayPanel({ corpus, reviewLog, situation, onPickSituati
 function Legend({ color, label, n }: { color: string; label: string; n: number }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <i aria-hidden className={cn("h-2 w-2 rounded-[2px]", color)} />
+      <i aria-hidden className={cn("h-2 w-2 rounded-pill", color)} />
       {label} <span className="tabular-nums">{n}</span>
     </span>
   )

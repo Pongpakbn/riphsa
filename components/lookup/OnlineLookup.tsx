@@ -9,8 +9,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { AlertCircleIcon, CheckIcon, ChevronDownIcon, ClockIcon, LanguagesIcon, PlusIcon, Volume2Icon } from "@pongpakbn/icons"
-import { Spinner } from "@pongpakbn/ui"
-import { Button } from "@/components/ui/button"
+import { Spinner, Button } from "@pongpakbn/ui"
 import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
 import { lookupOnline, type LookupResult } from "@/lib/gemini"
@@ -213,7 +212,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
       type="button"
       variant={saved(id) ? "secondary" : "secondary"}
       size="sm"
-      className="gap-1 h-7 text-caption"
+      className="gap-1"
       onClick={onClick}
       disabled={saved(id)}
 >
@@ -275,7 +274,8 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
       {/* ผลลัพธ์ */}
       {hero ? (
         <div
-          className={status === "loading" ? "opacity-60 pointer-events-none transition-opacity" : "transition-opacity"}
+          // wds-allow: dims the previous result as a whole while the next one loads; no colour token can dim a subtree
+            className={status === "loading" ? "opacity-60 pointer-events-none transition-opacity" : "transition-opacity"}
           aria-busy={status === "loading"}
         >
           {fromCache && status === "done" && (

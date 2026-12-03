@@ -16,8 +16,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowLeftIcon, BookmarkIcon, CalendarClockIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, EditIcon, EyeIcon, FlameIcon, GraduationCapIcon, HeadphonesIcon, RotateCcwIcon, SlidersHorizontalIcon, StarIcon, TurtleIcon, Undo2Icon, Volume2Icon } from "@pongpakbn/icons"
 import { DoneIllustration } from "@pongpakbn/illustrations"
-import { Checkbox, SegmentedControl, IconButton } from "@pongpakbn/ui"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Checkbox, SegmentedControl, IconButton, Button, buttonVariants } from "@pongpakbn/ui"
 import { Card, CardContent } from "@/components/ui/card"
 import SpeakButton, { SpeakResultContext, speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/speak/SpeakButton"
 import ReviewGradeBar, { GRADE_OPTIONS, useGradeIntervalLabel } from "@/components/review/ReviewGradeBar"
@@ -362,8 +361,8 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   // DB ล่มตอน render — การ์ด error + ลองใหม่ (วางหลัง hooks ทั้งหมด ลำดับ hook ไม่เปลี่ยน)
   if (loadFailed) {
     return (
-      <div className="relative min-h-screen lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] bg-background-canvas text-text-primary">
-        <main className="relative z-10 min-h-[calc(100dvh-3.5rem)] lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] flex items-center justify-center p-4">
+      <div className="relative min-h-screen lg:min-h-inset-body bg-background-canvas text-text-primary">
+        <main className="relative z-base min-h-inset-body flex items-center justify-center p-4">
           <div className="text-center max-w-sm rounded-container-lg border border-dashed border-feedback-danger-border/40 px-6 py-10">
             <p className="text-body-sm font-semibold">{t("vault.seedFailedTitle")}</p>
             <p className="mt-1.5 text-caption text-text-secondary">{t("vault.seedFailedDesc")}</p>
@@ -377,12 +376,12 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   }
 
   return (
-    <div className="relative min-h-screen lg:min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))] bg-background-canvas text-text-primary">
+    <div className="relative min-h-screen lg:min-h-inset-body bg-background-canvas text-text-primary">
       <div>
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px]">
       {/* min-h ตามจอเต็มลบ header — ให้ session/done กางการ์ดเต็มความสูงที่เหลือเหมือนสมัยเป็น dialog เต็มจอ */}
-      <main className="relative z-10 mx-auto w-full max-w-3xl px-4 md:px-6 py-4 sm:py-6 flex flex-col min-h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))]">
+      <main className="relative z-base mx-auto w-full max-w-3xl px-4 md:px-6 py-4 sm:py-6 flex flex-col min-h-inset-body">
 
         {phase === "setup" && (
           // หน้าเริ่มรอบ (โทน clean): เริ่มที่ "ค้างวันนี้" ทันที — ตัวเลือกทั้งหมดซ่อนใต้ "ปรับแต่ง"
@@ -399,7 +398,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
 
             <div className="flex w-full max-w-sm flex-col gap-2">
               {/* จำนวนโชว์ตัวใหญ่ด้านบนแล้ว — ปุ่มไม่ต้องซ้ำตัวเลข */}
-              <Button className="h-12 w-full text-body-md" onClick={start} disabled={available === 0}>
+              <Button size="lg" className="w-full" onClick={start} disabled={available === 0}>
                 {t("today.start")}
                 <kbd className="hidden sm:inline font-mono text-caption text-action-primary-foreground/60">Enter</kbd>
               </Button>
@@ -409,7 +408,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                   {scope !== "all" && totalAll > 0 && (
                     <>
                       {" "}
-                      <Button type="button" variant="link" size="sm" className="h-auto text-caption" onClick={() => setScope("all")}>
+                      <Button type="button" variant="link" size="sm" className="h-auto" onClick={() => setScope("all")}>
                         {t("review.useAllInstead")}
                       </Button>
                     </>
@@ -504,7 +503,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                 <div className="h-full rounded-pill bg-action-primary-default transition-all" style={{ width: `${progress}%` }} />
               </div>
               {grades.length > 0 && index + 1 < deck.length && (
-                <Button variant="ghost" size="sm" className="shrink-0 h-7 px-2 text-caption" onClick={finishEarly} title={t("review.finishEarlyHint")}>
+                <Button variant="ghost" size="sm" className="shrink-0" onClick={finishEarly} title={t("review.finishEarlyHint")}>
                   {t("review.finishEarly")}
                 </Button>
               )}
@@ -532,9 +531,9 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
             {/* เดสก์ท็อป: การ์ดสูงคงที่ วางสูงกว่ากึ่งกลางนิดหน่อย (spacer บน 1 : ล่าง 2) — ไม่ยืดเต็มจอจนโล่ง
                 มือถือ: การ์ดกินพื้นที่ที่เหลือทั้งหมด (flex-1) ให้ปุ่มอยู่ล่างใกล้นิ้ว */}
             <div aria-hidden className="hidden sm:block flex-1" />
-            <div className="relative flex flex-1 flex-col sm:flex-none sm:h-[min(26rem,52dvh)]">
+            <div className="relative flex flex-1 flex-col sm:flex-none sm:h-review-card">
               {stamp && (
-                <div className="pointer-events-none absolute inset-x-0 top-4 z-10 flex justify-center">
+                <div className="pointer-events-none absolute inset-x-0 top-4 z-sticky flex justify-center">
                   <span
                     key={stamp.key}
                     aria-live="polite"
@@ -566,7 +565,8 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                   {listening ? (
                     <Button
                       variant="secondary"
-                      className="h-12 px-6 gap-2 text-body-sm"
+                      size="lg"
+                      className="gap-2"
                       onClick={(e) => { e.stopPropagation(); onSpeak(card.target) }}
                       aria-label={t("review.replayAria")}
                       title={t("review.replayAria")}
@@ -649,7 +649,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
             {revealed ? (
               <ReviewGradeBar onGrade={handleGrade} srs={card.srs} />
             ) : mode === "flip" ? (
-              <Button className="w-full h-12 text-body-md" onClick={reveal}>
+              <Button size="lg" className="w-full" onClick={reveal}>
                 <EyeIcon size="sm"  /> {t("review.reveal")}
                 <kbd className="hidden sm:inline font-mono text-caption text-action-primary-foreground/60">Space</kbd>
               </Button>
@@ -657,29 +657,29 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
             {/* แถวรอง: ย้อน · เลิกทำ (Z) | แก้ไข (E) · ข้าม — ปุ่มเล็กสีจาง ไม่แย่งปุ่มหลัก */}
             <div className="flex items-center justify-between gap-2 -mt-1">
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" className="h-8 px-2 text-caption text-text-secondary" onClick={goPrev} disabled={index === 0}>
+                <Button variant="ghost" size="sm" onClick={goPrev} disabled={index === 0}>
                   <ChevronLeftIcon size="sm"  /> {t("review.prev")}
                 </Button>
                 {session.past.length > 0 && (
-                  <Button variant="ghost" size="sm" className="h-8 px-2 text-caption text-text-secondary" onClick={undo} title={t("review.undoHint")}>
+                  <Button variant="ghost" size="sm" onClick={undo} title={t("review.undoHint")}>
                     <Undo2Icon size="sm"  /> {t("review.undo")}
                     <kbd className="hidden sm:inline font-mono text-caption border border-border-subtle rounded-control-sm px-1">Z</kbd>
                   </Button>
                 )}
               </div>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" className="h-8 px-2 text-caption text-text-secondary" onClick={openEdit} title={t("review.editHint")}>
+                <Button variant="ghost" size="sm" onClick={openEdit} title={t("review.editHint")}>
                   <EditIcon size="sm"  /> {t("review.edit")}
                   <kbd className="hidden sm:inline font-mono text-caption border border-border-subtle rounded-control-sm px-1">E</kbd>
                 </Button>
                 {!revealed && (
-                  <Button variant="ghost" size="sm" className="h-8 px-2 text-caption text-text-secondary" onClick={goNext}>
+                  <Button variant="ghost" size="sm" onClick={goNext}>
                     {t("review.skip")} <ChevronRightIcon size="sm"  />
                   </Button>
                 )}
               </div>
             </div>
-            <div aria-hidden className="hidden sm:block flex-[2]" />
+            <div aria-hidden className="hidden sm:block flex-2" />
           </div>
           </SpeakResultContext.Provider>
         )}
@@ -741,7 +741,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
               <Link href="/" className={cn(buttonVariants({ variant: forgotten.length > 0 ? "secondary" : "primary" }), "h-11 w-full")}>
                 <ArrowLeftIcon size="sm"  /> {t("review.backHome")}
               </Link>
-              <Button variant="ghost" className="w-full text-text-secondary" onClick={reset}>
+              <Button variant="ghost" className="w-full" onClick={reset}>
                 {t("review.again")}
               </Button>
             </div>
@@ -751,7 +751,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
       </main>
 
       {/* แผงข้าง (desktop): streak · สัปดาห์ · เป้ารายวัน · ออฟไลน์ · คีย์ลัด */}
-      <ReviewSidePanel reviewLog={reviewLog} todayCount={todayBase + sessionReviewed} dailyGoal={dailyGoal} newPerDay={newPerDay} online={online} className="lg:sticky lg:top-(--wds-sidebar-inset-header-height) lg:h-[calc(var(--wds-sidebar-inset-height)-var(--wds-sidebar-inset-header-height))]" />
+      <ReviewSidePanel reviewLog={reviewLog} todayCount={todayBase + sessionReviewed} dailyGoal={dailyGoal} newPerDay={newPerDay} online={online} className="lg:sticky lg:top-(--wds-sidebar-inset-header-height) lg:h-inset-body" />
       </div>
       </div>
 

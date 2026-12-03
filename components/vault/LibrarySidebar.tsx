@@ -75,7 +75,7 @@ export default function LibrarySidebar({
       <span className="px-2.5 pb-2 text-caption font-semibold uppercase tracking-wide text-text-secondary">{t("side.collections")}</span>
       {COLLECTIONS.map((c) => (
         <Row key={c.id} active={isActive(c.id)} onClick={() => onPickCollection(c.id)} count={counts[c.id]}>
-          <span aria-hidden className={cn("h-2.5 w-2.5 shrink-0 rounded-[3px]", SWATCH[c.id])} />
+          <span aria-hidden className={cn("h-2.5 w-2.5 shrink-0 rounded-pill", SWATCH[c.id])} />
           <span className="min-w-0 truncate">{locale === "th" ? c.label : c.subtitle ?? c.label}</span>
         </Row>
       ))}

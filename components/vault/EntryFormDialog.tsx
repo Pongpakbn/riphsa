@@ -11,11 +11,8 @@
 import { useRef, useState } from "react"
 import { SparklesIcon, Volume2Icon } from "@pongpakbn/icons"
 import { visibleTags } from "@/lib/collections"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Button } from "@/components/ui/button"
-import { IconButton } from "@pongpakbn/ui"
+import { IconButton, Tabs, TabsContent, TabsList, TabsTrigger, Button, Textarea } from "@pongpakbn/ui"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { VoiceInput } from "@/components/speak/VoiceInput"
 import Flag from "@/components/shared/Flag"
@@ -224,7 +221,7 @@ export default function EntryFormDialog({
               <Input id="add-sentence-reading" placeholder={t("entryForm.readingPlaceholderSentence")} className="text-body-sm" value={sentenceForm.reading} onChange={(e) => setSentenceForm({ ...sentenceForm, reading: e.target.value })} />
               {canAutoRead(activeCode) && (
                 <div className="flex flex-col gap-0.5">
-                  <Button type="button" variant="link" disabled={!sentenceForm.sentence.trim() || readingBusy !== null} onClick={() => handleAutoReading("sentence")} className="self-start h-auto gap-1 p-0 text-caption disabled:opacity-40">
+                  <Button type="button" variant="link" disabled={!sentenceForm.sentence.trim() || readingBusy !== null} onClick={() => handleAutoReading("sentence")} className="self-start h-auto gap-1 p-0">
                     {readingBusy !== "sentence" && <SparklesIcon size="sm" aria-hidden />}
                     {readingBusy === "sentence" ? t("entryForm.generateReadingBusy") : t("entryForm.generateReadingSentence")}
                   </Button>
@@ -240,7 +237,7 @@ export default function EntryFormDialog({
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="add-note" className="text-caption font-semibold text-text-secondary">{t("entryForm.noteLabel")}</label>
-              <Textarea id="add-note" placeholder={t("entryForm.notePlaceholder")} className="resize-none min-h-15 text-body-sm" value={sentenceForm.note} onChange={(e) => setSentenceForm({ ...sentenceForm, note: e.target.value })} />
+              <Textarea id="add-note" placeholder={t("entryForm.notePlaceholder")} className="resize-none min-h-15" value={sentenceForm.note} onChange={(e) => setSentenceForm({ ...sentenceForm, note: e.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="add-sentence-tags" className="text-caption font-semibold text-text-secondary">{t("entryForm.tagsLabel")}</label>
@@ -267,7 +264,7 @@ export default function EntryFormDialog({
               <Input id="add-vocab-reading" placeholder={t("entryForm.readingPlaceholderVocab")} className="text-body-sm" value={vocabForm.reading} onChange={(e) => setVocabForm({ ...vocabForm, reading: e.target.value })} />
               {canAutoRead(activeCode) && (
                 <div className="flex flex-col gap-0.5">
-                  <Button type="button" variant="link" disabled={!vocabForm.word.trim() || readingBusy !== null} onClick={() => handleAutoReading("vocab")} className="self-start h-auto gap-1 p-0 text-caption disabled:opacity-40">
+                  <Button type="button" variant="link" disabled={!vocabForm.word.trim() || readingBusy !== null} onClick={() => handleAutoReading("vocab")} className="self-start h-auto gap-1 p-0">
                     {readingBusy !== "vocab" && <SparklesIcon size="sm" aria-hidden />}
                     {readingBusy === "vocab" ? t("entryForm.generateReadingBusy") : t("entryForm.generateReadingVocab")}
                   </Button>

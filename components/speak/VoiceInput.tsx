@@ -8,9 +8,8 @@
 
 import * as React from 'react'
 import { MicIcon, XIcon } from "@pongpakbn/icons"
-import { IconButton } from "@pongpakbn/ui"
+import { IconButton, Textarea } from "@pongpakbn/ui"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { useSpeechRecognition } from "@/lib/use-speech-recognition"
 import { cn } from "@/lib/utils"
@@ -63,7 +62,7 @@ export function VoiceInput({
   // เว้น padding ขวา "คงที่" เสมอ (ไม่ขึ้นกับว่ามีค่าหรือไม่) → พิมพ์ตัวแรกแล้วตัวอักษรไม่เด้งซ้าย
   // ไมค์ (ถ้ารองรับ) + X (ถ้า onClear) ต่างเป็น absolute อยู่แล้ว จึงแค่จองที่ไว้ล่วงหน้าให้พอดี
   const fieldClassName = cn(
-    supported && (onClear ? "pr-[4.5rem]" : "pr-10"),
+    supported && (onClear ? "pr-18" : "pr-10"),
     !supported && onClear && "pr-10",
     leadingIcon && "pl-10",
     className,
@@ -73,7 +72,7 @@ export function VoiceInput({
     <div className="relative">
       {leadingIcon && (
         <span className={cn(
-          "absolute left-3.5 pointer-events-none flex items-center opacity-60",
+          "absolute left-3.5 pointer-events-none flex items-center text-text-muted",
           multiline ? "top-3" : "top-1/2 -translate-y-1/2",
         )}>
           {leadingIcon}
@@ -86,7 +85,7 @@ export function VoiceInput({
       )}
       {showClear && (
         <IconButton label={t("voice.clearAria")} size="sm" variant="ghost" icon={<XIcon size="sm"  />} type="button" onClick={onClear} className={cn(
-            "absolute h-7 w-7 rounded-pill opacity-70 hover:opacity-100 hover:bg-text-primary/10",
+            "absolute h-7 w-7",
             // มีปุ่มไมค์ → เลื่อน X ไปทางซ้ายให้พ้น; ไม่มี → ติดขอบขวา
             supported ? "right-10" : "right-2",
             multiline ? "top-2" : "top-1/2 -translate-y-1/2",
@@ -104,14 +103,14 @@ export function VoiceInput({
             start()
           }}
           className={cn(
-            "absolute right-2 opacity-70 hover:opacity-100",
+            "absolute right-2",
             // Textarea สูง → วางปุ่มมุมขวาบน; Input → กึ่งกลางแนวตั้ง
             multiline ? "top-2" : "top-1/2 -translate-y-1/2",
           )}
           icon={
             isListening ? (
               <span className="relative flex h-3 w-3">
-                <span className="absolute inline-flex h-full w-full rounded-pill bg-feedback-danger-solid opacity-75 animate-ping" />
+                <span className="absolute inline-flex h-full w-full rounded-pill bg-feedback-danger-solid animate-ping" />
                 <span className="relative inline-flex h-3 w-3 rounded-pill bg-feedback-danger-solid" />
               </span>
             ) : (
