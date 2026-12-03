@@ -3,7 +3,7 @@
 // โครงแอปที่ใช้ร่วมกันของหน้าหลัก (app/(main)/layout.tsx) — sidebar + แถบบน (top bar) mount ครั้งเดียว
 // แล้วอยู่ค้างตลอดการเปลี่ยนหน้า: ทุกหน้ามีโครงเดียวกัน ไม่ใช่แต่ละหน้าวาด header ของตัวเอง
 //
-//   แถบบน (ทุกหน้าเหมือนกัน): [ปุ่มเมนู] ชื่อหน้า ........ [ภาษาที่เรียน] [ธีม] [ไทย/EN]
+//   แถบบน (ทุกหน้าเหมือนกัน): [ปุ่มเมนู] ชื่อหน้า ........ [ภาษาที่เรียน] [ไทย/EN] (ปุ่มธีมอยู่ท้าย sidebar ข้างอวตาร)
 //     ปุ่มเมนู (SidebarTrigger ของ design system): มือถือเท่านั้น = เปิด sidebar เป็น drawer · desktop (lg+) ซ่อน
 //     เพราะปุ่มย่อ/ขยายย้ายไปอยู่ใน sidebar ข้างโลโก้แล้ว (AppNav · CollapseButton)
 //   โครง sidebar/แผง/drawer/สถานะย่อ-ขยาย เป็นของ SidebarFrame (design system) — ที่นี่ส่งแค่เนื้อหา
@@ -19,7 +19,6 @@ import type { ReactNode } from "react"
 import { AppRail, MobileTabBar } from "@/components/layout/AppNav"
 import { useI18n } from "@/components/shared/I18nProvider"
 import LanguageToggle from "@/components/shared/LanguageToggle"
-import ThemeToggle from "@/components/shared/ThemeToggle"
 import LanguageSelect from "@/components/vault/LanguageSelect"
 import ConfirmDialog from "@/components/shared/ConfirmDialog"
 import ManageDataDialog from "@/components/settings/ManageDataDialog"
@@ -207,12 +206,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         sidebar={<AppRail {...navProps} />}
       >
         <SidebarInset>
-          {/* ส่วนหัวของแผง (ไม่ใช่แถบเต็มจอ) — เหมือนกันทุกหน้า: ปุ่มเมนู (มือถือ) · ชื่อหน้า ........ ภาษาที่เรียน · ธีม · ไทย/EN */}
+          {/* ส่วนหัวของแผง (ไม่ใช่แถบเต็มจอ) — เหมือนกันทุกหน้า: ปุ่มเมนู (มือถือ) · ชื่อหน้า ........ ภาษาที่เรียน · ไทย/EN */}
           <SidebarInsetHeader title={title} className="lg:[&>[data-slot=sidebar-trigger]]:hidden">
             {langPending && <span className="inline-flex shrink-0 text-text-secondary"><Spinner /></span>}
             <span role="status" className="sr-only">{langPending ? t("header.langSwitching") : ""}</span>
             <LanguageSelect value={values.activeCode} onChange={onLangChange} disabled={langPending} className="w-36 shrink-0 sm:w-48" />
-            <ThemeToggle />
             <LanguageToggle />
           </SidebarInsetHeader>
           {children}
