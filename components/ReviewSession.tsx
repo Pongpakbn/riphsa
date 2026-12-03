@@ -792,6 +792,7 @@ function Segmented<T extends string>({ value, onChange, options, ariaLabel }: {
 }) {
   return (
     <SegmentedControl
+      variant="solid"
       aria-label={ariaLabel}
       size="sm"
       fullWidth
