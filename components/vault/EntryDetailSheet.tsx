@@ -98,7 +98,6 @@ export default function EntryDetailSheet({
                   {t("detail.thai")}
                   <span className="flex-1" />
                   <SegmentedControl
-                    variant="solid"
                     aria-label={t("header.thaiRegisterLabel")}
                     size="sm"
                     pill
@@ -137,7 +136,6 @@ export default function EntryDetailSheet({
                   />
                   <span className="flex-1 text-caption text-text-secondary">{t("detail.speed")}</span>
                   <SegmentedControl
-                    variant="solid"
                     aria-label={t("detail.speed")}
                     size="sm"
                     pill

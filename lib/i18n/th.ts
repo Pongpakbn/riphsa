@@ -56,9 +56,6 @@ export const th: Dict = {
   "nav.collapseSidebar": "ย่อแถบเมนู",
   "nav.openMenu": "เปิดเมนู",
   "nav.drawerDescription": "คลัง ทบทวน บทความ และคุย AI",
-  "nav.profileName": "ผู้เรียน",
-  "nav.profileHint": "ตั้งค่าและบัญชี",
-  "nav.studyLang": "กำลังเรียน",
 
   // ---- library sidebar ----
   "side.aria": "คอลเลกชันและตัวกรองด่วน",
