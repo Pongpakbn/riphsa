@@ -164,11 +164,11 @@ export default function ArticleReader({ lang }: { lang: string }) {
     [article, isDialogue, cjk],
   )
 
-  // สีชื่อผู้พูดตามลำดับที่เจอครั้งแรก — คนแรกใช้สี accent ของภาษา (dark-safe) คนถัดไปโทนเทา
+  // สีชื่อผู้พูดตามลำดับที่เจอครั้งแรก — คนแรกใช้ text-brand คนถัดไปโทนเทา
   const speakers = useMemo(() => Array.from(new Set(article?.turns?.map((tr) => tr.speaker) ?? [])), [article])
   const speakerClass = (name: string) => {
     const idx = speakers.indexOf(name)
-    return idx === 0 ? "text-(--lang-accent-ink)" : idx === 1 ? "text-text-secondary" : "text-text-primary/70"
+    return idx === 0 ? "text-text-brand" : idx === 1 ? "text-text-secondary" : "text-text-primary/70"
   }
 
   const savedSet = useMemo(() => new Set(savedWords), [savedWords])
@@ -277,7 +277,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
           onClick={() => tapWord(tk.word, contextText)}
           className={
             cn(
-              "cursor-pointer rounded-control-sm px-px transition-colors hover:bg-(--lang-accent)/15",
+              "cursor-pointer rounded-control-sm px-px transition-colors hover:bg-interactive-hover",
               vocabMap.has(searchNorm(tk.word)) &&
                 (savedSet.has(searchNorm(tk.word))
                   ? "underline decoration-2 decoration-label-success-solid underline-offset-4"

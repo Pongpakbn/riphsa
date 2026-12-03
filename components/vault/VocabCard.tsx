@@ -81,7 +81,7 @@ export default function VocabCard({ item, tts, register, onSpeak, onEdit, onDele
       <div className="card-toolbar col-span-full flex items-center justify-end gap-0.5 @2xl:col-span-1">
         <IconButton label={t("cards.speakAria", { text: item.word })} size="sm" variant="ghost" icon={<Volume2Icon size="sm" className="text-text-secondary" />} onClick={() => { if (!lp.didLongPress()) onSpeak(item.word) }} onPointerDown={lp.onPointerDown} onPointerUp={lp.onPointerUp} onPointerLeave={lp.onPointerLeave} />
         <SpeakButton target={item.word} lang={tts} />
-        <IconButton label={toReview ? t("cards.removeReviewAria") : t("cards.addReviewAria")} size="sm" variant="ghost" className="card-keep" icon={<BookmarkIcon size="sm" className={cn(toReview ? "fill-(--lang-accent-ink) text-(--lang-accent-ink)" : "text-text-secondary")} />} aria-pressed={toReview} onClick={() => onToggleToReview(item.id)} />
+        <IconButton label={toReview ? t("cards.removeReviewAria") : t("cards.addReviewAria")} size="sm" variant="ghost" className="card-keep" icon={<BookmarkIcon size="sm" className={cn(toReview ? "fill-current text-text-brand" : "text-text-secondary")} />} aria-pressed={toReview} onClick={() => onToggleToReview(item.id)} />
         <Menu>
           <MenuTrigger asChild>
             <IconButton label={t("cards.moreAria")} size="sm" variant="ghost" icon={<MoreVerticalIcon size="sm" className="text-text-secondary" />} />

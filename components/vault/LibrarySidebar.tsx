@@ -17,7 +17,7 @@ import type { LangData } from "@/lib/types"
 // สีหัวชั้น (presentation ล้วน) — ใช้สีของแอป/สถานะ ไม่ประกาศสีใหม่
 const SWATCH: Record<CollectionId, string> = {
   vocabulary: "bg-label-info-solid",
-  sentences: "bg-(--lang-accent)",
+  sentences: "bg-text-brand",
   "movie-quotes": "bg-text-secondary",
   daily: "bg-label-success-solid",
   "to-review": "bg-label-danger-solid",

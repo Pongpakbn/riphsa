@@ -573,13 +573,12 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
               className="gap-1.5"
               onClick={() => setLookupOpen(true)}
 >
-              <LanguagesIcon size="sm" className="text-(--lang-accent)" /> {t('vault.findCta')}
+              <LanguagesIcon size="sm" className="text-text-brand" /> {t('vault.findCta')}
             </Button>
           </div>
         ) : (
           <CollectionShelves
             data={shelvesData}
-            accent={activeLang?.accent}
             searching={!!q}
             onDrillIn={drillIntoCollection}
             onSpineClick={(item: ShelfItem) => handleSpeak(item.primary)}

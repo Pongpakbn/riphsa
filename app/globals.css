@@ -21,18 +21,6 @@
   --font-heading: var(--wds-typography-family-body);
   --font-mono: var(--wds-typography-family-mono);
   --font-display: var(--font-serif), var(--font-target, var(--wds-typography-family-body)), ui-serif, Georgia, serif;
-  --color-streak: var(--streak);
-}
-
-/* token เฉพาะของ riphsa: สี accent ดินเผา + streak — ที่เดียวในแอปที่มีค่าสีตรง ๆ
-   brand mono ของ design system เป็นโทนเทาล้วน ไม่มีสี accent ให้ใช้ ส่วนอื่นทั้งหมดมาจาก @pongpakbn/tokens
-   (--lang-accent-ink = accent เข้มสำหรับพื้นหลังที่มีตัวอักษรขาวทับ ให้คอนทราสต์ผ่าน AA) */
-/* stylelint-disable color-no-hex, color-named, function-disallowed-list -- riphsa accent, not in the mono brand */
-:root {
-  --streak: #c96442;
-  --lang-accent: #c96442;
-  --lang-accent-ink: color-mix(in oklch, var(--lang-accent) 72%, black);
-  --lang-accent-selection: color-mix(in oklch, var(--lang-accent) 28%, var(--wds-color-background-canvas));
 }
 
 /* ฟอนต์ของ "ภาษาที่เรียน" สำหรับอักษรที่ Source Serif 4 ไม่มี (คันจิ/คานะ/ฮันกึล/ฮั่นจื่อ)
@@ -50,12 +38,6 @@ html[data-target-lang="ko"] {
   --font-target: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", var(--wds-typography-family-body);
 }
 
-.dark {
-  --lang-accent: #d97757;
-  --streak: #d97757;
-  --lang-accent-ink: var(--lang-accent);
-}
-/* stylelint-enable color-no-hex, color-named, function-disallowed-list */
 
 @layer base {
   * {
@@ -101,9 +83,9 @@ html[data-target-lang="ko"] {
   html {
     @apply font-sans;
   }
-  /* ไฮไลต์ข้อความเป็น amber อ่อน — เหมือน marker บนกระดาษ */
+  /* ไฮไลต์ข้อความ = interactive-selected ของ design system */
   ::selection {
-    background: var(--lang-accent-selection);
+    background: var(--wds-color-interactive-selected);
     color: var(--wds-color-text-primary);
   }
 }

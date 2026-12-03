@@ -57,7 +57,7 @@ export function GoalRing({ done, goal }: { done: number; goal: number }) {
     <div className="relative size-21 shrink-0" role="img" aria-label={`${done}/${goal}`}>
       <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90" aria-hidden>
         <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" className="stroke-border-subtle" />
-        <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${(pct * 97.4).toFixed(1)} 97.4`} className="stroke-(--lang-accent)" />
+        <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${(pct * 97.4).toFixed(1)} 97.4`} className="stroke-text-brand" />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center font-bold leading-none">
         <span className="text-heading-sm tabular-nums">
@@ -120,7 +120,7 @@ export default function TodayPanel({ corpus, reviewLog, situation, onPickSituati
             <div className="font-semibold">{t("today.dailyGoal")}</div>
             <div className="mb-2 mt-0.5 text-caption text-text-secondary">{goalMet ? t("today.goalDone") : t("today.goalLeft", { n: Math.max(0, dailyGoal - todayCount) })}</div>
             {streak > 0 && (
-              <span className="inline-flex items-center gap-1.5 text-body-sm font-semibold text-(--lang-accent-ink)">
+              <span className="inline-flex items-center gap-1.5 text-body-sm font-semibold text-text-brand">
                 <FlameIcon size="sm" aria-hidden /> {t("today.streak", { n: streak })}
               </span>
             )}

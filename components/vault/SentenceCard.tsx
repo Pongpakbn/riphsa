@@ -65,7 +65,7 @@ export default function SentenceCard({ item, tts, register, onSpeak, onEdit, onD
         </h3>
         {item.reading && <p className="font-display text-caption text-text-secondary italic wrap-anywhere">{item.reading}</p>}
         <p className="mt-1 text-body-sm text-text-primary wrap-anywhere">{applyThaiRegister(item.thai, register)}</p>
-        {/* โน้ตแกรมม่า = เมตาประกอบ — ไอคอน + ข้อความเล็ก แยกจากคำแปล (โทนกลาง; amber/accent สงวนไว้ให้โปรด/คั่นทบทวน) */}
+        {/* โน้ตแกรมม่า = เมตาประกอบ — ไอคอน + ข้อความเล็ก แยกจากคำแปล (โทนกลาง; สีเน้นสงวนไว้ให้โปรด/คั่นทบทวน) */}
         {item.note && (
           <p className="mt-1 flex items-start gap-1.5 text-caption leading-relaxed text-text-secondary wrap-anywhere">
             <MessageSquareIcon size="sm" aria-hidden className="mt-0.5 shrink-0 text-text-secondary" />
@@ -83,8 +83,8 @@ export default function SentenceCard({ item, tts, register, onSpeak, onEdit, onD
         <IconButton label={t("cards.speakAria", { text: item.sentence })} size="sm" variant="ghost" icon={<Volume2Icon size="sm" className="text-text-secondary" />} onClick={() => { if (!lp.didLongPress()) onSpeak(item.sentence) }} onPointerDown={lp.onPointerDown} onPointerUp={lp.onPointerUp} onPointerLeave={lp.onPointerLeave} />
         {/* ปุ่มพูดตาม: กดแล้วใช้ไมโครโฟนจับเสียงแล้วเทียบกับประโยคนี้ */}
         <SpeakButton target={item.sentence} lang={tts} />
-        {/* คั่นหน้าเพื่อทบทวน — สี accent ของภาษา (ต่างจากดาวโปรดที่เป็น amber) */}
-        <IconButton label={toReview ? t("cards.removeReviewAria") : t("cards.addReviewAria")} size="sm" variant="ghost" className="card-keep" icon={<BookmarkIcon size="sm" className={cn(toReview ? "fill-(--lang-accent-ink) text-(--lang-accent-ink)" : "text-text-secondary")} />} aria-pressed={toReview} onClick={() => onToggleToReview(item.id)} />
+        {/* คั่นหน้าเพื่อทบทวน — text-brand (ต่างจากดาวโปรดที่เป็น amber) */}
+        <IconButton label={toReview ? t("cards.removeReviewAria") : t("cards.addReviewAria")} size="sm" variant="ghost" className="card-keep" icon={<BookmarkIcon size="sm" className={cn(toReview ? "fill-current text-text-brand" : "text-text-secondary")} />} aria-pressed={toReview} onClick={() => onToggleToReview(item.id)} />
         <Menu>
           <MenuTrigger asChild>
             <IconButton label={t("cards.moreAria")} size="sm" variant="ghost" icon={<MoreVerticalIcon size="sm" className="text-text-secondary" />} />

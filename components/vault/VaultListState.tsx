@@ -105,7 +105,7 @@ export default function VaultListState({
             <Button
               type="button"
               variant="secondary"
-              iconStart={<LanguagesIcon size="sm" className="text-(--lang-accent)" />}
+              iconStart={<LanguagesIcon size="sm" className="text-text-brand" />}
               onClick={onFindTranslation}
             >
               {t("vault.findCta")}
@@ -142,7 +142,7 @@ export default function VaultListState({
           <Button
             type="button"
             variant="secondary"
-            iconStart={<LanguagesIcon size="sm" className="text-(--lang-accent)" />}
+            iconStart={<LanguagesIcon size="sm" className="text-text-brand" />}
             onClick={onFindTranslation}
           >
             {t("vault.findCta")}
