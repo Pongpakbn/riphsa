@@ -1,5 +1,6 @@
 "use client"
 
+import PageHeader from "@/components/layout/PageHeader"
 import { useEffect, useCallback, useState, useMemo, useRef } from 'react'
 import { rowsThatFit } from "@/lib/vault-query"
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -384,18 +385,20 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
         {!online && <OfflineBanner kind="offline" />}
         {usingSnapshot && <OfflineBanner kind="stale" savedAt={bootSnapshot?.savedAt} />}
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h2 className="text-heading-md font-semibold tracking-tight">{activeLang?.label ?? ''}</h2>
-          <span className="text-body-sm text-text-secondary tabular-nums">{t('vault.countsLine', { s: current.sentences.length, v: current.vocab.length })}</span>
-          <span className="flex-1" />
-          <ViewToggle viewMode={viewMode} onChange={setViewMode} />
-        </div>
-
-        <VaultTabs
-          activeList={activeList}
-          sentences={current.sentences.length}
-          vocab={current.vocab.length}
-          onPickList={(id) => { setViewMode('list'); setActiveList(id) }}
+        {/* หัวข้อหน้าแบบ vaultessed: ภาษา (h1) + จำนวน · สลับ รายการ/ชั้นหนังสือ ขวา · แท็บ ประโยค/คำศัพท์ ใต้ชื่อ */}
+        <PageHeader
+          className="mb-0"
+          title={activeLang?.label ?? ''}
+          description={<span className="tabular-nums">{t('vault.countsLine', { s: current.sentences.length, v: current.vocab.length })}</span>}
+          action={<ViewToggle viewMode={viewMode} onChange={setViewMode} />}
+          tabs={
+            <VaultTabs
+              activeList={activeList}
+              sentences={current.sentences.length}
+              vocab={current.vocab.length}
+              onPickList={(id) => { setViewMode('list'); setActiveList(id) }}
+            />
+          }
         />
 
         {/* toolbar ตัวกรอง (สถานะ/ระดับ/เรียงลำดับ) — วางเหนือรายการทุกจอ (core loop ต้องเห็นเสมอ) */}

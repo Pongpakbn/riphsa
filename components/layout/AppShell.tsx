@@ -209,6 +209,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SidebarInsetHeader title={<span className="flex items-center gap-2"><Logo size={28} />riphsa</span>} titleAs="p" className="lg:hidden">
             <ThemeToggle />
           </SidebarInsetHeader>
+          {/* หน้าคลังมี h1 ของตัวเอง (PageHeader) — หน้าอื่นออกแบบเต็มพื้นที่ไม่มีหัวข้อที่มองเห็น จึงมี h1 สำหรับ screen reader */}
+          {current !== "library" && (
+            <h1 className="sr-only">{t(current === "review" ? "nav.review" : current === "article" ? "nav.article" : "nav.chat")}</h1>
+          )}
           {children}
         </SidebarInset>
       </SidebarFrame>
