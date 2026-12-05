@@ -27,6 +27,13 @@ describe('media-src', () => {
   })
 })
 
+describe('connect-src', () => {
+  it('allows only this app and the Workspace (changing the profile picture posts there)', () => {
+    const connect = buildCsp('n', false).split('; ').find((d) => d.startsWith('connect-src'))
+    expect(connect).toBe("connect-src 'self' https://wds-workspace.vercel.app")
+  })
+})
+
 describe('makeNonce', () => {
   it('ไม่ซ้ำกันและเป็น base64', () => {
     const a = makeNonce()

@@ -7,14 +7,17 @@
 // ออฟไลน์: บทความ/คุย AI ใช้ไม่ได้ (ต้องมีเน็ต) → กัน navigation เหมือนเดิม; ทบทวนใช้ hard navigation ผ่าน onReview
 
 import Link from "next/link"
-import type { ComponentType, ReactNode } from "react"
-import { ChevronLeftIcon, ChevronRightIcon, HomeIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon, UserIcon } from "@pongpakbn/icons"
+import { useState, type ComponentType, type ReactNode } from "react"
+import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, HomeIcon, LogOutIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon, UserIcon } from "@pongpakbn/icons"
 import type { IconProps } from "@pongpakbn/icons"
-import { Badge as WdsBadge, IconButton, Sidebar, SidebarBrand, SidebarGroup, SidebarItem, useSidebarFrame, useWdsI18n } from "@pongpakbn/ui"
+import { Badge as WdsBadge, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, IconButton, Sidebar, SidebarBrand, SidebarGroup, SidebarItem, useSidebarFrame, useWdsI18n } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 import Logo from "@/components/shared/Logo"
+import AvatarPicker from "@/components/shared/AvatarPicker"
+import ProfileAvatar from "@/components/shared/ProfileAvatar"
 import ThemeToggle from "@/components/shared/ThemeToggle"
 import { cn } from "@/lib/utils"
+import { HUB_ACCOUNT_URL, useWorkspaceUser } from "@/lib/use-workspace-user"
 
 type NavProps = {
   current?: "library" | "review" | "article" | "chat" // หน้าที่เปิดอยู่ (ไฮไลต์เมนู) — ค่าเริ่มต้น library
@@ -26,6 +29,7 @@ type NavProps = {
   // จดด่วน/ตั้งค่าเป็น sheet ของหน้าคลัง — หน้าอื่น (เช่น /review) ไม่ส่ง = ไม่แสดงปุ่ม
   onScratchpad?: () => void
   onSettings?: () => void
+  onLogout?: () => void // เมนูโปรไฟล์ (เปิดหน้ายืนยันออกจากระบบของ shell)
 }
 
 const itemBase = "relative flex flex-col items-center gap-1 text-caption leading-none transition-colors"
@@ -72,32 +76,68 @@ function BrandHeader() {
 
 /** ท้าย sidebar แบบเดียวกับ vaultessed: อวตาร + ชื่อ (กด = เปิดตั้งค่า) · ปุ่มธีม — ตอนย่อเรียงแนวตั้ง
  *  ใน drawer มือถือ ปิด drawer ก่อนเปิดแผงตั้งค่า (เหมือนที่ SidebarItem ทำเอง) กันสอง modal ซ้อน */
-function ProfileFooter({ onSettings }: { onSettings?: () => void }) {
+function ProfileFooter({ onSettings, onLogout }: { onSettings?: () => void; onLogout?: () => void }) {
   const { collapsed, closeDrawer } = useSidebarFrame()
   const { t } = useI18n()
+  const user = useWorkspaceUser()
+  const name = user?.displayName ?? user?.username ?? t("nav.profileName")
+  const [pickerOpen, setPickerOpen] = useState(false)
+
+  const trigger = (
+    <button
+      type="button"
+      // ล็อกอินแล้ว = เปิดเมนูโปรไฟล์ · ยังไม่มีบัญชี (เช่น dev ไม่มี WDS_AUTH_*) = เปิดตั้งค่าเหมือนเดิม
+      onClick={user ? undefined : () => { closeDrawer(); onSettings?.() }}
+      disabled={!user && !onSettings}
+      aria-label={collapsed ? `${name} · ${t("nav.profileHint")}` : undefined}
+      className={cn(
+        "flex min-w-0 flex-1 items-center gap-3 rounded-control-md p-2 text-left transition-colors hover:bg-interactive-hover",
+        collapsed && "justify-center px-0",
+      )}
+    >
+      <ProfileAvatar avatar={user?.avatar} />
+      {!collapsed && (
+        <span className="min-w-0">
+          <span className="block truncate text-body-sm font-medium">{name}</span>
+          <span className="block truncate text-caption text-text-secondary">{t("nav.profileHint")}</span>
+        </span>
+      )}
+    </button>
+  )
+
   return (
     <div className={cn("flex items-center gap-1 border-t border-border-subtle pt-2", collapsed && "flex-col")}>
-      <button
-        type="button"
-        onClick={() => { closeDrawer(); onSettings?.() }}
-        disabled={!onSettings}
-        aria-label={collapsed ? `${t("nav.profileName")} · ${t("nav.profileHint")}` : undefined}
-        className={cn(
-          "flex min-w-0 flex-1 items-center gap-3 rounded-control-md p-2 text-left transition-colors hover:bg-interactive-hover",
-          collapsed && "justify-center px-0",
-        )}
-      >
-        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-background-subtle text-text-secondary">
-          <UserIcon size="sm" />
-        </span>
-        {!collapsed && (
-          <span className="min-w-0">
-            <span className="block truncate text-body-sm font-medium">{t("nav.profileName")}</span>
-            <span className="block truncate text-caption text-text-secondary">{t("nav.profileHint")}</span>
-          </span>
-        )}
-      </button>
+      {user ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+          <DropdownMenuContent align="start" side="top">
+            <DropdownMenuLabel>
+              <span className="block text-text-primary">{name}</span>
+              {user.email && !user.email.endsWith(".invalid") && <span className="block text-caption text-text-secondary" lang="en" dir="ltr">{user.email}</span>}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {/* ไม่ใช้ asChild: DropdownMenuItem ของ design system ใส่ไอคอนกับข้อความเป็นลูกหลายตัว Slot รับได้ตัวเดียว */}
+            <DropdownMenuItem icon={<UserIcon size="sm" />} onSelect={() => { closeDrawer(); setPickerOpen(true) }}>
+              {t("settings.avatarChange")}
+            </DropdownMenuItem>
+            <DropdownMenuItem icon={<ExternalLinkIcon size="sm" />} onSelect={() => { window.open(HUB_ACCOUNT_URL, "_blank", "noopener,noreferrer") }}>
+              {t("settings.accountEdit")}
+            </DropdownMenuItem>
+            {onSettings && (
+              <DropdownMenuItem icon={<SettingsIcon size="sm" />} onSelect={() => { closeDrawer(); onSettings() }}>
+                {t("nav.settings")}
+              </DropdownMenuItem>
+            )}
+            {onLogout && (
+              <DropdownMenuItem icon={<LogOutIcon size="sm" />} onSelect={() => { closeDrawer(); onLogout() }}>
+                {t("header.logoutAria")}
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : trigger}
       <ThemeToggle />
+      {user && <AvatarPicker open={pickerOpen} onOpenChange={setPickerOpen} current={user.avatar} />}
     </div>
   )
 }
@@ -107,14 +147,14 @@ function ProfileFooter({ onSettings }: { onSettings?: () => void }) {
  *  วางโดย SidebarFrame ของ AppShell (prop sidebar): frame วางเป็นคอลัมน์ sticky บน desktop และใน drawer บนมือถือ
  *  และคุมสถานะย่อ/ขยายเอง (Sidebar อ่านจาก frame) — ปุ่มย่อ/ขยายอยู่ใน sidebar ข้างโลโก้ (CollapseButton · ตอนย่ออยู่ใต้โลโก้)
  *  มือถือใช้ปุ่มเมนูบนส่วนหัวของแผงเปิด drawer เหมือนเดิม */
-export function AppRail({ current = "library", activeCode, online, dueCount, hasNote, onReview, onScratchpad, onSettings }: NavProps) {
+export function AppRail({ current = "library", activeCode, online, dueCount, hasNote, onReview, onScratchpad, onSettings, onLogout }: NavProps) {
   const { t } = useI18n()
   return (
     <Sidebar
       linkAs={Link}
       label={t("nav.main")}
       header={<BrandHeader />}
-      footer={<ProfileFooter onSettings={onSettings} />}
+      footer={<ProfileFooter onSettings={onSettings} onLogout={onLogout} />}
     >
       <SidebarGroup>
         <SidebarItem label={t("nav.library")} icon={<HomeIcon />} href="/" current={current === "library"} />
