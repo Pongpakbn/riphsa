@@ -120,11 +120,6 @@ function ProfileFooter({ onSettings, onLogout }: { onSettings?: () => void; onLo
             <DropdownMenuItem icon={<UserIcon size="sm" />} onSelect={() => { closeDrawer(); setPickerOpen(true) }}>
               {t("settings.profileManage")}
             </DropdownMenuItem>
-            {onSettings && (
-              <DropdownMenuItem icon={<SettingsIcon size="sm" />} onSelect={() => { closeDrawer(); onSettings() }}>
-                {t("nav.settings")}
-              </DropdownMenuItem>
-            )}
             {onLogout && (
               <DropdownMenuItem icon={<LogOutIcon size="sm" />} onSelect={() => { closeDrawer(); onLogout() }}>
                 {t("header.logoutAria")}
