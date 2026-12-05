@@ -7,7 +7,9 @@
 // เพราะ useLocalStorage dispatch storage event กลับในแท็บเดียวกัน ค่าใน RiPhSaApp/การ์ดจึง sync ทันที
 
 import { useState, type ReactNode } from "react"
-import { DatabaseIcon, LogOutIcon, SettingsIcon } from "@pongpakbn/icons"
+import { DatabaseIcon, ExternalLinkIcon, LogOutIcon, SettingsIcon } from "@pongpakbn/icons"
+import ProfileAvatar from "@/components/shared/ProfileAvatar"
+import { HUB_ACCOUNT_URL, useWorkspaceUser } from "@/lib/use-workspace-user"
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { Kbd, SegmentedControl, Button } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -85,6 +87,7 @@ export default function SettingsSheet({ open, onOpenChange, onManageData, onLogo
   const [newPerDay, setNewPerDay] = useNewPerDay()
   const [dailyGoal, setDailyGoal] = useDailyGoal()
   const [thaiRegister, setThaiRegister] = useThaiRegister()
+  const user = useWorkspaceUser()
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -97,6 +100,24 @@ export default function SettingsSheet({ open, onOpenChange, onManageData, onLogo
             </div>
             <SheetDescription className="mt-1 text-caption">{t("settings.desc")}</SheetDescription>
           </div>
+
+          {user && (
+            <Group>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3.5">
+                <ProfileAvatar avatar={user.avatar} className="size-12" />
+                <div className="min-w-40 flex-1">
+                  <p className="truncate text-body-sm font-semibold">{user.displayName ?? user.username ?? t("nav.profileName")}</p>
+                  {user.username && <p className="truncate text-caption text-text-secondary" lang="en" translate="no">{user.username}</p>}
+                  <p className="mt-0.5 text-caption text-text-secondary">{t("settings.accountHint")}</p>
+                </div>
+                <Button asChild variant="secondary" size="sm" className="gap-1.5">
+                  <a href={HUB_ACCOUNT_URL} target="_blank" rel="noopener noreferrer">
+                    {t("settings.accountEdit")} <ExternalLinkIcon size="sm" aria-hidden />
+                  </a>
+                </Button>
+              </div>
+            </Group>
+          )}
 
           <Group>
             <Row label={t("settings.theme")} hint={t("settings.themeHint")}>

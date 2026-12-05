@@ -58,6 +58,9 @@ export const th: Dict = {
   "nav.drawerDescription": "คลัง ทบทวน บทความ และคุย AI",
   "nav.profileName": "ผู้เรียน",
   "nav.profileHint": "ตั้งค่าและบัญชี",
+  "settings.account": "บัญชี Workspace",
+  "settings.accountHint": "ชื่อและรูปแมวเหมือนกันทุกโปรเจกต์ แก้ได้ที่ Workspace",
+  "settings.accountEdit": "แก้ไขโปรไฟล์",
 
   // ---- library sidebar ----
   "side.aria": "คอลเลกชันและตัวกรองด่วน",

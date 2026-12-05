@@ -57,6 +57,6 @@ export async function proxy(request: NextRequest) {
 // → หน้า login ได้ HTML แทนรูป = โลโก้แตก (ไฟล์พวกนี้เป็นของสาธารณะอยู่แล้ว ไม่มีข้อมูลผู้ใช้)
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|logo.png|icon.png|maskable-icon.png|apple-icon.png|manifest.webmanifest|wds-workspace.json|sw.js|flags/).*)',
+    '/((?!_next/static|_next/image|favicon.ico|logo.png|icon.png|maskable-icon.png|apple-icon.png|manifest.webmanifest|wds-workspace.json|sw.js|flags/|cat-avatars/).*)',
   ],
 }

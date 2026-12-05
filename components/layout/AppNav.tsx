@@ -8,13 +8,15 @@
 
 import Link from "next/link"
 import type { ComponentType, ReactNode } from "react"
-import { ChevronLeftIcon, ChevronRightIcon, HomeIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon, UserIcon } from "@pongpakbn/icons"
+import { ChevronLeftIcon, ChevronRightIcon, HomeIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon } from "@pongpakbn/icons"
 import type { IconProps } from "@pongpakbn/icons"
 import { Badge as WdsBadge, IconButton, Sidebar, SidebarBrand, SidebarGroup, SidebarItem, useSidebarFrame, useWdsI18n } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 import Logo from "@/components/shared/Logo"
+import ProfileAvatar from "@/components/shared/ProfileAvatar"
 import ThemeToggle from "@/components/shared/ThemeToggle"
 import { cn } from "@/lib/utils"
+import { useWorkspaceUser } from "@/lib/use-workspace-user"
 
 type NavProps = {
   current?: "library" | "review" | "article" | "chat" // หน้าที่เปิดอยู่ (ไฮไลต์เมนู) — ค่าเริ่มต้น library
@@ -75,24 +77,24 @@ function BrandHeader() {
 function ProfileFooter({ onSettings }: { onSettings?: () => void }) {
   const { collapsed, closeDrawer } = useSidebarFrame()
   const { t } = useI18n()
+  const user = useWorkspaceUser()
+  const name = user?.displayName ?? user?.username ?? t("nav.profileName")
   return (
     <div className={cn("flex items-center gap-1 border-t border-border-subtle pt-2", collapsed && "flex-col")}>
       <button
         type="button"
         onClick={() => { closeDrawer(); onSettings?.() }}
         disabled={!onSettings}
-        aria-label={collapsed ? `${t("nav.profileName")} · ${t("nav.profileHint")}` : undefined}
+        aria-label={collapsed ? `${name} · ${t("nav.profileHint")}` : undefined}
         className={cn(
           "flex min-w-0 flex-1 items-center gap-3 rounded-control-md p-2 text-left transition-colors hover:bg-interactive-hover",
           collapsed && "justify-center px-0",
         )}
       >
-        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-background-subtle text-text-secondary">
-          <UserIcon size="sm" />
-        </span>
+        <ProfileAvatar avatar={user?.avatar} />
         {!collapsed && (
           <span className="min-w-0">
-            <span className="block truncate text-body-sm font-medium">{t("nav.profileName")}</span>
+            <span className="block truncate text-body-sm font-medium">{name}</span>
             <span className="block truncate text-caption text-text-secondary">{t("nav.profileHint")}</span>
           </span>
         )}

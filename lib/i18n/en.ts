@@ -57,6 +57,9 @@ export const en = {
   "nav.drawerDescription": "Library, review, article and AI chat",
   "nav.profileName": "Learner",
   "nav.profileHint": "Settings & account",
+  "settings.account": "Workspace account",
+  "settings.accountHint": "Your name and cat picture are the same in every project. Change them in the Workspace.",
+  "settings.accountEdit": "Edit profile",
 
   // ---- library sidebar ----
   "side.aria": "Collections and quick filters",
