@@ -24,7 +24,7 @@ import ConfirmDialog from "@/components/shared/ConfirmDialog"
 import ManageDataDialog from "@/components/settings/ManageDataDialog"
 import ScratchpadSheet from "@/components/settings/ScratchpadSheet"
 import SettingsSheet from "@/components/settings/SettingsSheet"
-import { logout } from "@/app/login/actions"
+import { signOut } from "@pongpakbn/auth/browser"
 import { clearLocalCorpus } from "@/lib/clear-local-data"
 import { toast } from "@/lib/toast"
 import { useActiveLang } from "@/lib/use-lang-corpus"
@@ -245,7 +245,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         onConfirm={() => {
           setConfirmLogout(false)
           void clearLocalCorpus()
-          logout().catch(() => toast(t("toasts.logoutFailed"), { tone: "error" }))
+          void signOut().then((ok) => { if (!ok) toast(t("toasts.logoutFailed"), { tone: "error" }) })
         }}
       />
 

@@ -28,7 +28,7 @@ design system (`@pongpakbn/{fonts,icons,tokens,ui}`) ติดตั้งจา
 
 ```bash
 npm install
-cp .env.example .env          # ใส่ DATABASE_URL (+ GEMINI_API_KEY, APP_PASSWORD ถ้าใช้)
+cp .env.example .env          # ใส่ DATABASE_URL (+ GEMINI_API_KEY; WDS_AUTH_* ถ้าจะทดสอบล็อกอินจริง)
 npm run db:push               # สร้างตารางตามสคีมา
 npm run db:seed               # โหลดคลังเริ่มต้นจาก scripts/data/
 npm run dev
@@ -40,7 +40,8 @@ npm run dev
 |---|---|---|
 | `DATABASE_URL` | ใช่ | Neon Postgres (pooled connection string + `?sslmode=require`) |
 | `GEMINI_API_KEY` | – | แปลออนไลน์ / พูดอีกแบบ / บทความรายวัน / `gen:corpus` — ไม่ตั้ง = ฟีเจอร์ AI แจ้งว่ายังไม่ได้ตั้งคีย์ |
-| `APP_PASSWORD` | – | ล็อกแอปด้วยรหัสผ่าน — ไม่ตั้ง = ไม่มีหน้าล็อกอิน (เหมาะตอน dev ในเครื่อง) |
+| `WDS_AUTH_APP_URL`, `WDS_AUTH_HUB_URL`, `WDS_AUTH_ISSUER_URL`, `WDS_AUTH_CLIENT_ID`, `WDS_AUTH_CLIENT_SECRET` | production | ล็อกอินผ่าน Workspace (SSO) — ไม่ตั้งตอน dev = ไม่ล็อก, ไม่ตั้งบน production = ตอบ 503 |
+| `WDS_AUTH_ALLOWED_USER_IDS` | – | user id ที่เข้าได้ คั่นด้วย comma — ไม่ตั้ง = ทุกบัญชี Workspace เข้าได้ |
 
 ## คำสั่งที่ใช้บ่อย
 

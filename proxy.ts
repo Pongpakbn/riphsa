@@ -1,49 +1,54 @@
-// Proxy (Next 16 เปลี่ยนชื่อจาก middleware) — ตรวจสิทธิ์ทุก request ก่อถึง page + ใส่ CSP
-// ถ้ายังไม่ login → redirect ไป /login
-// ถ้ายังไม่ตั้ง APP_PASSWORD → ข้ามล็อก (ใช้ใน dev ได้โดยไม่ต้องตั้งรหัส)
-// CSP: nonce ใหม่ทุก request (lib/csp.ts) — ส่งทั้งใน request header (Next อ่านไปใส่ nonce ให้ script
-// ของ framework เอง + layout อ่าน x-nonce ไปใส่ inline theme script) และ response header (browser บังคับใช้)
-// ไม่ข้าม prefetch ตามตัวอย่างใน docs โดยตั้งใจ — proxy นี้ตรวจสิทธิ์ด้วย ข้ามแล้ว prefetch จะหลุดการตรวจ
+// Proxy (Next 16 renamed middleware) — checks the Workspace session on every request and adds the CSP
+// Not signed in -> redirect to /auth/login (which sends the person to the Workspace sign-in page).
+// WDS_AUTH_* not set: development stays open, production answers 503 (fail closed).
+// CSP: a fresh nonce per request (lib/csp.ts) — sent in the request header (Next puts it on its own framework scripts and
+// the layout reads x-nonce for the inline theme script) and in the response header (the browser enforces it).
+// Prefetch is not skipped on purpose: this proxy checks access too, so skipping it would let prefetches bypass the check.
 
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { verifyToken, COOKIE_NAME } from './lib/auth'
+import { applyAuthCookies, authProxy, proxyPolicy } from '@pongpakbn/auth/next'
+import type { ProjectAuthConfig } from '@pongpakbn/auth/config'
 import { buildCsp, makeNonce } from './lib/csp'
+import { getAuthConfig } from './lib/workspace-auth'
 
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl
-
   const nonce = makeNonce()
   const csp = buildCsp(nonce, process.env.NODE_ENV === 'development')
+  const withCsp = (res: NextResponse) => {
+    res.headers.set('Content-Security-Policy', csp)
+    return res
+  }
   const pass = () => {
     const requestHeaders = new Headers(request.headers)
     requestHeaders.set('x-nonce', nonce)
     requestHeaders.set('Content-Security-Policy', csp)
-    const res = NextResponse.next({ request: { headers: requestHeaders } })
-    res.headers.set('Content-Security-Policy', csp)
-    return res
+    return withCsp(NextResponse.next({ request: { headers: requestHeaders } }))
+  }
+  const unavailable = (status: 503) => withCsp(new NextResponse('Sign-in is unavailable. Try again in a moment.', { status, headers: { 'Cache-Control': 'no-store' } }))
+
+  let config: ProjectAuthConfig | null = null
+  try {
+    config = getAuthConfig()
+  } catch {
+    return unavailable(503) // set but invalid: never fall back to open
   }
 
-  // หน้า login และ static ไม่ต้องเช็คสิทธิ์ (แต่ยังได้ CSP)
-  if (pathname === '/login' || pathname.startsWith('/_next/') || pathname === '/favicon.ico') {
-    return pass()
+  const mode = proxyPolicy(config, process.env.NODE_ENV)
+  if (mode === 'open') return pass()
+  if (mode === 'misconfigured' || !config) return unavailable(503)
+
+  const result = await authProxy(request, config)
+  switch (result.type) {
+    case 'next':
+      return applyAuthCookies(pass(), result.cookies) as NextResponse
+    case 'redirect':
+      return applyAuthCookies(withCsp(NextResponse.redirect(result.location!)), result.cookies) as NextResponse
+    case 'deny':
+      return applyAuthCookies(withCsp(new NextResponse('This account does not have access to RiPhSa.', { status: 403, headers: { 'Cache-Control': 'no-store' } })), result.cookies) as NextResponse
+    default:
+      return unavailable(503)
   }
-
-  const secret = process.env.APP_PASSWORD
-  if (!secret) return pass() // ไม่ตั้งรหัส → ไม่ล็อก (จะล็อกเมื่อไหร่ตั้ง APP_PASSWORD ใน env ได้ทันที ไม่ต้องแก้โค้ด)
-
-  const token = request.cookies.get(COOKIE_NAME)?.value
-  if (await verifyToken(token, secret)) {
-    return pass()
-  }
-
-  // ยังไม่ login → ไปหน้า login (ส่ง path + query เดิมกลับไปด้วย เช่น /review?lang=ja — ไม่งั้นกลับมาแล้วภาษาหาย)
-  // ล้าง query เดิมออกจาก URL ของหน้า login เหลือแค่ from (login action กรอง from ด้วย safeFrom อีกชั้น)
-  const url = request.nextUrl.clone()
-  url.pathname = '/login'
-  url.search = ''
-  url.searchParams.set('from', pathname + request.nextUrl.search)
-  return NextResponse.redirect(url)
 }
 
 // ไม่รัน proxy บน static assets — ทั้งของ Next และไฟล์ใน public/ (โลโก้/ไอคอน/ธง/manifest/sw.js)
