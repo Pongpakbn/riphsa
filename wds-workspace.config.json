@@ -18,7 +18,7 @@
     "gettingStarted": [
       "ใช้ Node 22 ขึ้นไป แล้ว clone repository",
       "ใส่ token แบบ classic ที่มีสิทธิ์ read:packages ใน ~/.npmrc (design system @pongpakbn/* ติดตั้งจาก GitHub Packages) แล้วรัน npm install",
-      "คัดลอก .env.example เป็น .env แล้วเติม DATABASE_URL (ของ Neon แบบ pooled) และ GEMINI_API_KEY หรือ APP_PASSWORD ถ้าต้องใช้ (ห้าม commit ไฟล์นี้)",
+      "คัดลอก .env.example เป็น .env แล้วเติม DATABASE_URL (ของ Neon แบบ pooled) และ GEMINI_API_KEY (ตัวแปร WDS_AUTH_* ใส่เมื่อจะทดสอบล็อกอินผ่าน Workspace จริง ไม่ใส่ตอน dev = ไม่ล็อก) (ห้าม commit ไฟล์นี้)",
       "รัน npm run db:push เพื่อสร้างตารางในฐานข้อมูลของเครื่องคุณ",
       "รัน npm run db:seed เพื่อโหลดคลังเริ่มต้นจาก scripts/data/ (คำสั่งนี้ล้างตารางก่อน ดูหมายเหตุด้านล่าง)",
       "รัน npm run dev แล้วเปิดแอป"
@@ -29,7 +29,9 @@
     ],
     "envNotes": {
       "DATABASE_URL": "Neon Postgres ใช้ pooled connection string (host มี -pooler) พร้อม sslmode=require อ่านเฉพาะใน lib/db/index.ts",
-      "APP_PASSWORD": "ล็อกแอปด้วยรหัสผ่าน ถ้าไม่ตั้งแอปจะไม่ล็อก",
+      "WDS_AUTH_CLIENT_ID": "OAuth client ของ riphsa ที่ Workspace (public) ตั้งคู่กับ WDS_AUTH_APP_URL, WDS_AUTH_HUB_URL, WDS_AUTH_ISSUER_URL",
+      "WDS_AUTH_CLIENT_SECRET": "secret ของ OAuth client ฝั่งเซิร์ฟเวอร์เท่านั้น ห้าม commit และห้ามขึ้นต้นด้วย NEXT_PUBLIC_",
+      "WDS_AUTH_ALLOWED_USER_IDS": "user id ที่เข้าแอปได้ คั่นด้วย comma ถ้าไม่ตั้งทุกบัญชี Workspace เข้าได้",
       "GEMINI_API_KEY": "ฝั่งเซิร์ฟเวอร์เท่านั้น ถ้าไม่ตั้งจะใช้ฟีเจอร์ออนไลน์ไม่ได้ ส่วนอื่นยังใช้ได้"
     },
     "notes": [
@@ -49,9 +51,9 @@
         "text": "UI ห้ามเรียก API หรือ DB ตรง ๆ business rules อยู่ใน lib/ เท่านั้น fetch() อยู่ใน lib/gemini-client.ts ที่เดียว DATABASE_URL อ่านเฉพาะใน lib/db/index.ts และ server action ที่เขียน DB ต้องเรียก assertAuthed() อ่านครบทั้ง 8 ข้อใน ARCHITECTURE_RULES.md ก่อนแตะโค้ด"
       },
       {
-        "title": "การล็อกด้วยรหัสผ่าน",
+        "title": "ล็อกอินผ่าน Workspace",
         "level": "info",
-        "text": "แอปล็อกด้วยรหัสผ่านเฉพาะเมื่อตั้ง APP_PASSWORD ไว้ ถ้าไม่ตั้งทุกหน้าเปิดได้โดยไม่ต้องล็อกอิน ตั้งค่านี้ใน environment variables ของ Vercel"
+        "text": "ล็อกอินด้วยบัญชี Workspace ผ่าน @pongpakbn/auth (proxy.ts ตรวจทุก request, lib/auth-guard.ts ตรวจใน server action) ตั้ง WDS_AUTH_* ใน environment variables ของ Vercel ถ้าไม่ตั้งบน production แอปตอบ 503 ไม่ปล่อยเปิด หน้า /login เดิม redirect ไป /auth/login"
       },
       {
         "title": "อย่าให้ lockfile เสียรายการ @emnapi",

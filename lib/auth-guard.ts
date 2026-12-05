@@ -1,18 +1,18 @@
-// ตรวจสิทธิ์ในทุก Server Action (defense in depth — ตามคำแนะนำของ Next:
-// "Always verify authentication and authorization inside each Server Function rather than relying on Proxy alone")
-// แยกจาก lib/auth.ts เพราะ auth.ts ถูก import โดย proxy.ts (ซึ่งใช้ next/headers ไม่ได้)
+// Checks the session inside every Server Action (defense in depth — Next's advice:
+// "Always verify authentication and authorization inside each Server Function rather than relying on Proxy alone").
+// Kept apart from proxy.ts because it uses next/headers, which a proxy cannot.
 
 import 'server-only'
 import { cookies } from 'next/headers'
-import { verifyToken, COOKIE_NAME } from './auth'
+import { getSession, proxyPolicy } from '@pongpakbn/auth/next'
+import { getAuthConfig } from './workspace-auth'
 
-// ไม่ตั้ง APP_PASSWORD → ไม่ล็อก (แอปส่วนตัว)
-// จะล็อกเมื่อไหร่: ตั้ง APP_PASSWORD ใน env ของ deployment ได้ทันที ไม่ต้องแก้โค้ด
 export async function assertAuthed(): Promise<void> {
-  const secret = process.env.APP_PASSWORD
-  if (!secret) return
-  const token = (await cookies()).get(COOKIE_NAME)?.value
-  if (!(await verifyToken(token, secret))) {
-    throw new Error('ยังไม่ได้เข้าสู่ระบบ หรือเซสชันหมดอายุ')
-  }
+  const config = getAuthConfig()
+  const mode = proxyPolicy(config, process.env.NODE_ENV)
+  if (mode === 'open') return // development without WDS_AUTH_*: no lock
+  if (!config) throw new Error('Sign-in is not configured')
+  const jar = await cookies()
+  const session = await getSession(new Request(`${config.appUrl}/`, { headers: { cookie: jar.toString() } }), config)
+  if (!session) throw new Error('Not signed in, or the session has expired')
 }

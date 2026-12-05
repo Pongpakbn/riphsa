@@ -9,6 +9,7 @@
 @import "@pongpakbn/tokens/css/locale-th.css";
 @import "@pongpakbn/tokens/tailwind/theme-compat.css";
 @import "@pongpakbn/ui/styles.css";
+@import "@pongpakbn/auth/styles.css";
 @import "@pongpakbn/fonts/styles.css";
 
 @custom-variant dark (&:is(.dark *));
