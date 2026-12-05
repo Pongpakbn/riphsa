@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.1",
-    "@pongpakbn/auth": "0.18.0",
+    "@pongpakbn/auth": "0.18.1",
     "@pongpakbn/cat-avatars": "0.16.0",
     "@pongpakbn/fonts": "0.16.0",
     "@pongpakbn/icons": "0.16.0",
