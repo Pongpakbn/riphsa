@@ -8,16 +8,16 @@
 
 import Link from "next/link"
 import { useState, type ComponentType, type ReactNode } from "react"
-import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, HomeIcon, LogOutIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon, UserIcon } from "@pongpakbn/icons"
+import { ChevronLeftIcon, ChevronRightIcon, HomeIcon, LogOutIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon, UserIcon } from "@pongpakbn/icons"
 import type { IconProps } from "@pongpakbn/icons"
 import { Badge as WdsBadge, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, IconButton, Sidebar, SidebarBrand, SidebarGroup, SidebarItem, useSidebarFrame, useWdsI18n } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 import Logo from "@/components/shared/Logo"
-import AvatarPicker from "@/components/shared/AvatarPicker"
+import ProfileManager from "@/components/shared/ProfileManager"
 import ProfileAvatar from "@/components/shared/ProfileAvatar"
 import ThemeToggle from "@/components/shared/ThemeToggle"
 import { cn } from "@/lib/utils"
-import { HUB_ACCOUNT_URL, useWorkspaceUser } from "@/lib/use-workspace-user"
+import { useWorkspaceUser } from "@/lib/use-workspace-user"
 
 type NavProps = {
   current?: "library" | "review" | "article" | "chat" // หน้าที่เปิดอยู่ (ไฮไลต์เมนู) — ค่าเริ่มต้น library
@@ -118,10 +118,7 @@ function ProfileFooter({ onSettings, onLogout }: { onSettings?: () => void; onLo
             <DropdownMenuSeparator />
             {/* ไม่ใช้ asChild: DropdownMenuItem ของ design system ใส่ไอคอนกับข้อความเป็นลูกหลายตัว Slot รับได้ตัวเดียว */}
             <DropdownMenuItem icon={<UserIcon size="sm" />} onSelect={() => { closeDrawer(); setPickerOpen(true) }}>
-              {t("settings.avatarChange")}
-            </DropdownMenuItem>
-            <DropdownMenuItem icon={<ExternalLinkIcon size="sm" />} onSelect={() => { window.open(HUB_ACCOUNT_URL, "_blank", "noopener,noreferrer") }}>
-              {t("settings.accountEdit")}
+              {t("settings.profileManage")}
             </DropdownMenuItem>
             {onSettings && (
               <DropdownMenuItem icon={<SettingsIcon size="sm" />} onSelect={() => { closeDrawer(); onSettings() }}>
@@ -137,7 +134,7 @@ function ProfileFooter({ onSettings, onLogout }: { onSettings?: () => void; onLo
         </DropdownMenu>
       ) : trigger}
       <ThemeToggle />
-      {user && <AvatarPicker open={pickerOpen} onOpenChange={setPickerOpen} current={user.avatar} />}
+      {user && <ProfileManager open={pickerOpen} onOpenChange={setPickerOpen} user={user} />}
     </div>
   )
 }
