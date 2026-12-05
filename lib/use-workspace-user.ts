@@ -1,11 +1,11 @@
 "use client"
 
 // The signed-in Workspace account (name and chosen cat avatar), read from this app's own /auth/token route.
-// Profile data lives in the Workspace; riphsa shows it, and changes the avatar by asking the Workspace to save it.
+// Profile data lives in the Workspace; riphsa shows it, and changes the name and avatar by asking the Workspace to save it.
 // One token cache for the whole tab.
 
 import { useEffect, useState } from "react"
-import { createTokenCache, saveAvatar } from "@pongpakbn/auth/browser"
+import { createTokenCache, saveProfile } from "@pongpakbn/auth/browser"
 import type { AuthUser } from "@pongpakbn/auth"
 
 export const HUB_URL = "https://wds-workspace.vercel.app"
@@ -16,9 +16,9 @@ const CHANGED = "wds-profile-changed"
 let cache: ReturnType<typeof createTokenCache> | null = null
 const tokenCache = () => (cache ??= createTokenCache())
 
-/** Saves the avatar in the Workspace (null = initials), then tells every useWorkspaceUser to reload. */
-export async function saveWorkspaceAvatar(avatar: string | null): Promise<boolean> {
-  const ok = await saveAvatar(avatar, { cache: tokenCache(), hubUrl: HUB_URL })
+/** Saves the name and/or avatar (null = initials) in the Workspace, then tells every useWorkspaceUser to reload. */
+export async function saveWorkspaceProfile(changes: { displayName?: string; avatar?: string | null }): Promise<boolean> {
+  const ok = await saveProfile(changes, { cache: tokenCache(), hubUrl: HUB_URL })
   if (ok) window.dispatchEvent(new Event(CHANGED))
   return ok
 }
