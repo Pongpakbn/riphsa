@@ -44,7 +44,7 @@
     "wanakana": "^5.3.1"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@pongpakbn/eslint-plugin": "0.2.0",
     "@pongpakbn/stylelint-config": "0.2.0",
     "@tailwindcss/postcss": "^4",
@@ -58,7 +58,7 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "@pongpakbn/icons": "$@pongpakbn/icons"
