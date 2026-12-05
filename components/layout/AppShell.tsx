@@ -186,6 +186,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     onReview,
     onScratchpad,
     onSettings,
+    onLogout: () => setConfirmLogout(true),
   }
 
   const title = t(current === "review" ? "nav.review" : current === "article" ? "nav.article" : current === "chat" ? "nav.chat" : "nav.library")

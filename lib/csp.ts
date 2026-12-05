@@ -18,7 +18,8 @@ export function buildCsp(nonce: string, isDev: boolean): string {
     "font-src 'self'",
     // media: เสียง AI สมจริง (Gemini TTS) เล่นผ่าน blob: URL ที่สร้างจาก WAV ที่ server action คืนมา
     "media-src 'self' blob:",
-    "connect-src 'self'",
+    // + Workspace: เปลี่ยนรูปโปรไฟล์ = ส่ง token ไปให้ Workspace บันทึก (POST /api/profile/)
+    "connect-src 'self' https://wds-workspace.vercel.app",
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",
