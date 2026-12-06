@@ -6,13 +6,16 @@
 // ตัวเลขทั้งหมดคิดใน lib/today.ts และ lib/streak.ts (pure) — ที่นี่แค่จัดวาง
 
 import { useMemo, useState } from "react"
-import { AlertCircleIcon, BedDoubleIcon, BriefcaseIcon, CloudSunIcon, FlameIcon, HandIcon, HeartPulseIcon, PhoneIcon, PlaneIcon, PresentationIcon, ShoppingBagIcon, StickyNoteIcon, SunIcon, TagsIcon, UtensilsIcon, Volume2Icon } from "@pongpakbn/icons"
+import Link from "next/link"
+import { AlertCircleIcon, BedDoubleIcon, BriefcaseIcon, CheckIcon, CloudSunIcon, FlameIcon, HandIcon, HeartPulseIcon, MessageCircleIcon, NewspaperIcon, PhoneIcon, PlaneIcon, PresentationIcon, ShoppingBagIcon, StickyNoteIcon, SunIcon, TagsIcon, UtensilsIcon, Volume2Icon } from "@pongpakbn/icons"
 import type { ComponentType } from "react"
 import type { IconProps } from "@pongpakbn/icons"
 import { Button } from "@pongpakbn/ui"
 import ShowPhraseDialog from "@/components/shared/ShowPhraseDialog"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { todayBangkok } from "@/lib/article"
+import { articleReadKey, isArticleReadToday } from "@/lib/article-read"
+import { useLocalStorage } from "@/lib/use-local-storage"
 import { dayMonthLabel } from "@/lib/date-labels"
 import { computeStreak, type ReviewLogEntry } from "@/lib/streak"
 import {
@@ -38,6 +41,8 @@ const SITUATION_ICONS: Record<string, ComponentType<IconProps>> = {
 
 type TodayPanelProps = {
   corpus: LangData
+  lang: string // ภาษาที่กำลังดู — ลิงก์บทความ/คุย AI ไปภาษาเดียวกัน
+  online: boolean // บทความกับคุย AI ต้องใช้เน็ต → ออฟไลน์ปิดลิงก์
   reviewLog: ReviewLogEntry[]
   situation: string | null
   onPickSituation: (id: string | null) => void
@@ -69,7 +74,7 @@ export function GoalRing({ done, goal }: { done: number; goal: number }) {
   )
 }
 
-export default function TodayPanel({ corpus, reviewLog, situation, onPickSituation, onStart, onSpeak, scratchpad, onOpenScratchpad, className }: TodayPanelProps) {
+export default function TodayPanel({ corpus, lang, online, reviewLog, situation, onPickSituation, onStart, onSpeak, scratchpad, onOpenScratchpad, className }: TodayPanelProps) {
   const { t, locale } = useI18n()
   const [newPerDay] = useNewPerDay()
   const [dailyGoal] = useDailyGoal()
@@ -82,6 +87,8 @@ export default function TodayPanel({ corpus, reviewLog, situation, onPickSituati
   const leeches = useMemo(() => leechCount(corpus), [corpus])
   const { streak, todayCount, goalMet } = computeStreak(reviewLog, today, dailyGoal)
   const [showOpen, setShowOpen] = useState(false)
+  const [readOn] = useLocalStorage<string>(articleReadKey(lang), "")
+  const articleRead = isArticleReadToday(readOn, today)
   const labelOf = (id: string) => {
     const key = situationKey(id)
     return key ? t(key) : id
@@ -93,7 +100,8 @@ export default function TodayPanel({ corpus, reviewLog, situation, onPickSituati
   return (
     <>
       {/* ===== มือถือ: การ์ดเดียวย่อ ===== */}
-      <section aria-label={t("today.title")} className={cn("flex items-center gap-3 rounded-container-lg bg-surface-inverse px-4 py-3.5 text-text-inverse lg:hidden", className)}>
+      <section aria-label={t("today.title")} className={cn("flex flex-col gap-3 rounded-container-lg bg-surface-inverse px-4 py-3.5 text-text-inverse lg:hidden", className)}>
+        <div className="flex items-center gap-3">
         <div className="min-w-0">
           <div className="text-caption">{t("today.dueNow")}</div>
           <div className="text-heading-md font-bold leading-none tabular-nums">{queue} <span className="text-body-sm font-medium">{t("today.cardsUnit")}</span></div>
@@ -106,6 +114,16 @@ export default function TodayPanel({ corpus, reviewLog, situation, onPickSituati
         <Button variant="secondary" size="sm" onClick={onStart} disabled={queue === 0} className="shrink-0">
           {t("today.start")}
         </Button>
+        </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-text-inverse/20 pt-2.5 text-caption">
+          <Link href={`/article?lang=${lang}`} aria-disabled={!online} tabIndex={online ? undefined : -1} className={cn("inline-flex items-center gap-1.5 underline-offset-2 hover:underline", !online && "pointer-events-none text-text-disabled")}>
+            {articleRead ? <CheckIcon size="sm" aria-hidden /> : <NewspaperIcon size="sm" aria-hidden />}
+            {articleRead ? t("today.articleDone") : t("today.readArticle")}
+          </Link>
+          <Link href={`/chat?lang=${lang}`} aria-disabled={!online} tabIndex={online ? undefined : -1} className={cn("inline-flex items-center gap-1.5 underline-offset-2 hover:underline", !online && "pointer-events-none text-text-disabled")}>
+            <MessageCircleIcon size="sm" aria-hidden /> {t("today.practiseChat")}
+          </Link>
+        </div>
       </section>
 
       {/* ===== desktop: แผงขวา ===== */}
@@ -153,6 +171,12 @@ export default function TodayPanel({ corpus, reviewLog, situation, onPickSituati
             <Legend color="bg-label-success-solid" label={t("today.statusKnown")} n={counts.known} />
             {leeches > 0 && <Legend color="bg-label-danger-solid" label={t("today.leech")} n={leeches} />}
           </div>
+        </div>
+
+        <div className={cn(card, "flex flex-col gap-1 p-4")}>
+          <div className="mb-1.5 text-caption font-semibold">{t("today.plan")}</div>
+          <PlanLink href={`/article?lang=${lang}`} disabled={!online} done={articleRead} icon={<NewspaperIcon size="sm" aria-hidden />} label={articleRead ? t("today.articleDone") : t("today.readArticle")} />
+          <PlanLink href={`/chat?lang=${lang}`} disabled={!online} done={false} icon={<MessageCircleIcon size="sm" aria-hidden />} label={t("today.practiseChat")} />
         </div>
 
         {groups.length > 0 && (
@@ -231,6 +255,21 @@ export default function TodayPanel({ corpus, reviewLog, situation, onPickSituati
         )}
       </aside>
     </>
+  )
+}
+
+// แถวในการ์ด "แผนวันนี้" — ลิงก์ไปหน้าบทความ/คุย AI; ทำเสร็จแล้วขึ้นติ๊กเขียว; ออฟไลน์ = กดไม่ได้
+function PlanLink({ href, disabled, done, icon, label }: { href: string; disabled: boolean; done: boolean; icon: React.ReactNode; label: string }) {
+  return (
+    <Link
+      href={href}
+      aria-disabled={disabled}
+      tabIndex={disabled ? -1 : undefined}
+      className={cn("flex items-center gap-2 rounded-control-md px-1.5 py-1.5 text-body-sm transition-colors hover:bg-background-subtle", disabled && "pointer-events-none text-text-disabled", done && "text-text-secondary")}
+    >
+      <span className={cn("text-text-secondary", done && "text-label-success-foreground")}>{done ? <CheckIcon size="sm" aria-hidden /> : icon}</span>
+      {label}
+    </Link>
   )
 }
 

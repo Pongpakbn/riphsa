@@ -18,6 +18,10 @@ import {
   isChatScenario,
   sanitizeHistory,
   toGeminiContents,
+  buildChatHintPrompt,
+  withOpenerIfNeeded,
+  coerceChatHints,
+  type ChatHint,
   type ChatLevel,
   type ChatReply,
   type ChatScenarioId,
@@ -362,8 +366,9 @@ const CHAT_SCHEMA = {
       description: "If the learner's LAST message contains Thai: ALWAYS the way to say it in the target language (never empty). Otherwise ONLY if it has a real mistake or is clearly unnatural: the message rewritten correctly as a native speaker would say it. Empty string if a target-language message was already correct — no stylistic alternatives.",
     },
     correctionNote: { type: 'STRING', description: 'Very short explanation of what was changed and why, written in Thai language only, with no ครับ/ค่ะ particles. Empty string if "correction" is empty.' },
+    correctionThai: { type: 'STRING', description: 'Natural spoken Thai rendering of the meaning of "correction", gender-neutral with no ครับ/ค่ะ particles. Empty string if "correction" is empty.' },
   },
-  required: ['reply', 'reading', 'thai', 'correction', 'correctionNote'],
+  required: ['reply', 'reading', 'thai', 'correction', 'correctionNote', 'correctionThai'],
 } as const
 
 export async function chatReply(
@@ -405,6 +410,66 @@ export async function chatReply(
   if ('error' in out) return out
   const lastUser = turns.length > 0 ? turns[turns.length - 1].text : ''
   return coerceChatReply(out.data, lastUser) ?? { error: t('errors.noResult') }
+}
+
+// ---- บอกใบ้ในแชท: "จะพูดอะไรต่อดี" — คืน 3 ประโยคที่ผู้เรียนพูดตอบได้ ----
+// งบ rate limit เดียวกับ chatReply (1 ครั้งที่กด = 1 ครั้ง) ไม่แตะ DB
+
+const CHAT_HINT_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    hints: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          text: { type: 'STRING', description: 'A short natural spoken sentence the learner could say next, in the target language.' },
+          reading: { type: 'STRING', description: 'Pronunciation guide for the whole sentence (pinyin / kana + romaji / Revised Romanization); empty for Latin-script languages.' },
+          thai: { type: 'STRING', description: 'Natural spoken Thai meaning, gender-neutral: NEVER use ครับ, ค่ะ, คะ, นะคะ, จ้ะ.' },
+        },
+        required: ['text', 'reading', 'thai'],
+      },
+    },
+  },
+  required: ['hints'],
+} as const
+
+export async function chatHint(
+  history: unknown,
+  langCode: string,
+  scenario: string = 'free',
+  level: string = 'intermediate',
+): Promise<{ hints: ChatHint[] } | { error: string }> {
+  const { t } = await getT()
+  const code = String(langCode ?? '')
+  if (!ALLOWED_LANGS.has(code)) return { error: t('errors.invalidLang') }
+  const sc: ChatScenarioId = isChatScenario(scenario) ? scenario : 'free'
+  const lv: ChatLevel = isChatLevel(level) ? level : 'intermediate'
+  const turns = sanitizeHistory(history, { keepLeadingAi: true })
+  // ใบ้มีความหมายก็ต่อเมื่อคู่สนทนา (AI) เพิ่งพูดไว้ — ว่าง/ผู้ใช้พูดล่าสุด = ไม่มีอะไรให้ตอบ กันเผาโควต้า
+  if (turns.length === 0 || turns[turns.length - 1].role !== 'ai') return { error: t('errors.emptyChatMessage') }
+
+  const limit = await checkGeminiBudget(t)
+  if (!limit.ok) return { error: limit.message }
+
+  const auth = await authError(t)
+  if (auth) return { error: auth }
+
+  const lang = LANG_BY_CODE[code]
+  const body = {
+    systemInstruction: { parts: [{ text: buildChatHintPrompt(lang.label, code, sc, lv) }] },
+    contents: toGeminiContents(withOpenerIfNeeded(turns)),
+    generationConfig: {
+      temperature: 0.8,
+      maxOutputTokens: 768,
+      responseMimeType: 'application/json',
+      responseSchema: CHAT_HINT_SCHEMA,
+    },
+  }
+  const out = await callGemini(body, 'errors.blockedChat', t, { timeoutMs: 12_000, retries: 1 })
+  if ('error' in out) return out
+  const hints = coerceChatHints(out.data)
+  return hints.length > 0 ? { hints } : { error: t('errors.noResult') }
 }
 
 // ============================================================================

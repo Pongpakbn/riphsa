@@ -94,5 +94,6 @@ reference feature เพราะเป็นเส้นทางเดีย�
 - **filterKey ใช้คำค้น raw ไม่ใช่ค่า debounce** — พิมพ์ปุ๊บต้อง reset หน้าทันที ไม่รอหน่วง
 - **อย่ากลืน error ใน query ใหม่โดยไม่ตั้งใจ** — "คลังว่าง" กับ "DB ล่ม" ต้องแยกได้ใน UI
 - **อย่าเรียก action เขียน DB ตรงๆ จาก UI** — เสีย optimistic + dedupe + offline latch (feature อื่นที่ยังเบี่ยง:
-  ArticleReader เรียก `upsertVocab` ตรงๆ — ไว้ปรับเข้าแม่แบบในภายหลัง)
+  ArticleReader เรียก `upsertVocab` ตรงๆ และ ChatSession เรียก `upsertSentence` ตรงๆ — สองหน้านี้ไม่ได้ถือคลังจึงใช้ `runWrite` ไม่ได้
+  ชดเชย dedupe ด้วยการถาม server ก่อนเขียน (`vocabWordExists` / `sentenceExists`) — ไว้ปรับเข้าแม่แบบในภายหลัง)
 - **Thai combining marks**: ตัดข้อความยาวด้วย CSS truncate ไม่ใช่ `slice()` ใน JS (ตัดกลางสระ/วรรณยุกต์พัง)

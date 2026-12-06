@@ -241,6 +241,18 @@ export async function vocabWordExists(lang: string, word: string): Promise<boole
   return rows.length > 0
 }
 
+// หน้า chat ไม่ได้ถือคลังเช่นกัน → "ประโยคนี้มีในคลังแล้วหรือยัง" ก่อนเก็บคำแก้/ประโยคของ AI
+// ตาราง sentences ไม่มีคอลัมน์ norm (ต่างจาก vocab) → ดึงเฉพาะคอลัมน์ sentence ของภาษานั้นแล้วเทียบด้วย searchNorm
+// เกณฑ์เดียวกับ isDuplicateSentence ฝั่งหน้าคลัง — คลังส่วนตัวหลักร้อยถึงพันแถว ยังเบา ไม่คุ้มเพิ่ม migration
+export async function sentenceExists(lang: string, sentence: string): Promise<boolean> {
+  await assertAuthed()
+  const lc = langOrThrow(lang)
+  const key = searchNorm(cleanStr(sentence, LIMIT.sentence).trim())
+  if (!key) return false
+  const rows = await getDb().select({ sentence: sentences.sentence }).from(sentences).where(eq(sentences.lang, lc))
+  return rows.some((r) => searchNorm(r.sentence) === key)
+}
+
 // ---- ส่งออก/นำเข้าคลังทั้งหมด (Export/Import JSON) ----
 // exportAllCorpus: อ่านคลังทุกภาษา → ใช้ตอนดาวน์โหลดสำรองข้อมูล
 export async function exportAllCorpus(): Promise<Record<string, LangData>> {

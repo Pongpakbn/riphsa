@@ -591,6 +591,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
         {/* แผง "วันนี้" — desktop คอลัมน์ขวา / มือถือการ์ดย่อบนสุด (max-lg:order-first ดันขึ้นก่อนคอลัมน์กลาง) */}
         <TodayPanel
           corpus={current}
+          lang={activeCode}
+          online={online}
           reviewLog={reviewLog}
           situation={situation}
           onPickSituation={pickSituation}

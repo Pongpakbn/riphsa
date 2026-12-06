@@ -21,6 +21,7 @@ export type ChatReply = {
   thai: string // คำแปลไทยของ reply
   correction: string // ข้อความล่าสุดของผู้ใช้ในแบบที่ถูก/เป็นธรรมชาติ; "" = ดีอยู่แล้ว
   correctionNote: string // อธิบายสั้นภาษาไทยว่าแก้อะไร; "" ได้
+  correctionThai: string // คำแปลไทยของ correction (ใช้ตอนบันทึกเป็นการ์ด); "" ได้
 }
 
 export const CHAT_LIMIT = {
@@ -36,7 +37,9 @@ export const CHAT_LIMIT = {
 // ทำความสะอาดประวัติที่ client ส่งมา: role ต้องเป็น user/ai, ตัดความยาว, ทิ้งข้อความว่าง,
 // เก็บแค่ maxTurns รอบล่าสุด และ "ต้องเริ่มด้วย user" (Gemini ปฏิเสธ contents ที่ขึ้นต้นด้วย model
 // ในบางกรณี — ตัดหัวที่เป็น ai ทิ้ง ส่วนคำทักแรกของ AI จะหายจากบริบทซึ่งรับได้)
-export function sanitizeHistory(raw: unknown): ChatTurn[] {
+// keepLeadingAi: ใช้กับ "บอกใบ้" — บอกใบ้ต้องเห็นคำทักแรกของ AI (ถ้าตัดทิ้ง บทสนทนาที่ AI เพิ่งเปิดจะว่างเปล่า)
+// ผู้เรียกต้องเติม CHAT_OPENER นำหน้าเองให้ contents ขึ้นต้นด้วย user (ดู withOpenerIfNeeded)
+export function sanitizeHistory(raw: unknown, opts: { keepLeadingAi?: boolean } = {}): ChatTurn[] {
   if (!Array.isArray(raw)) return []
   const clean: ChatTurn[] = []
   for (const item of raw as unknown[]) {
@@ -48,8 +51,13 @@ export function sanitizeHistory(raw: unknown): ChatTurn[] {
     clean.push({ role, text })
   }
   const recent = clean.slice(-CHAT_LIMIT.maxTurns)
-  while (recent.length > 0 && recent[0].role === 'ai') recent.shift()
+  if (!opts.keepLeadingAi) while (recent.length > 0 && recent[0].role === 'ai') recent.shift()
   return recent
+}
+
+// contents ต้องขึ้นต้นด้วย user — ถ้าประวัติขึ้นต้นด้วยคำทักของ AI ให้ใส่ข้อความเปิดบทนำหน้า (แบบเดียวกับตอนให้ AI เปิดบท)
+export function withOpenerIfNeeded(turns: ChatTurn[]): ChatTurn[] {
+  return turns.length > 0 && turns[0].role === 'ai' ? [{ role: 'user', text: CHAT_OPENER }, ...turns] : turns
 }
 
 // ข้อความกระตุ้นให้ AI เปิดบทสนทนาก่อน (ใช้ตอนประวัติว่าง — Gemini ต้องมี contents อย่างน้อย 1)
@@ -70,9 +78,11 @@ export function coerceChatReply(raw: unknown, lastUserText: string): ChatReply |
   if (!reply) return null
   let correction = clamp(o.correction, CHAT_LIMIT.correction).trim()
   let correctionNote = clamp(o.correctionNote, CHAT_LIMIT.note).trim()
+  let correctionThai = clamp(o.correctionThai, CHAT_LIMIT.thai).trim()
   if (!correction || correction === lastUserText.trim()) {
     correction = ''
     correctionNote = ''
+    correctionThai = ''
   }
   return {
     reply,
@@ -80,6 +90,7 @@ export function coerceChatReply(raw: unknown, lastUserText: string): ChatReply |
     thai: stripThaiParticles(clamp(o.thai, CHAT_LIMIT.thai)),
     correction,
     correctionNote: stripThaiParticles(correctionNote),
+    correctionThai: stripThaiParticles(correctionThai),
   }
 }
 
@@ -187,9 +198,58 @@ Rules:
   2. Otherwise, ONLY when the message has a real mistake (grammar, wrong word, wrong particle/conjugation) or sounds clearly unnatural to a native speaker, rewrite it correctly in natural, grammatical ${label}, keeping all of their meaning.
   3. If a ${label} message is already correct and natural, return an empty string — do NOT offer stylistic alternatives or paraphrases of correct sentences. Never correct your own messages.
 - "correctionNote": a very short explanation of the fix, written in THAI LANGUAGE ONLY (never in ${label}); empty when no correction.
-- Thai text ("thai", "correctionNote"): polite but gender-neutral — do NOT use ครับ/ค่ะ/คะ/นะคะ particles.
+- "correctionThai": the meaning of "correction" in natural spoken Thai (the learner's intended meaning); empty when no correction.
+- Thai text ("thai", "correctionNote", "correctionThai"): polite but gender-neutral — do NOT use ครับ/ค่ะ/คะ/นะคะ particles.
 - "thai": translate the MEANING into natural spoken Thai, the way a Thai person would actually say it in this situation — not word for word. e.g. "ご注文は決まりましたか？" → "สั่งอะไรดี" (NOT "การสั่งอาหารตัดสินใจได้หรือยัง").
 - "reading": Hanyu Pinyin WITH tone marks (zh); kana + romaji (ja); Revised Romanization (ko); empty string for all Latin-script languages.
 - Stay friendly and safe; politely steer away from harmful topics.
 - No markdown. Output must match the JSON schema exactly.`
+}
+
+// ---- บอกใบ้ "จะพูดอะไรต่อดี" ----
+// ผู้เรียนติด → ขอประโยคตอบที่เหมาะกับบทสนทนาตอนนี้ 3 แบบ (สั้น→ยาว) แตะแล้วใส่ช่องพิมพ์ให้แก้/พูดเองต่อ
+export type ChatHint = {
+  text: string // ประโยคที่แนะนำให้พูด (ภาษาเป้าหมาย)
+  reading: string // คำอ่าน (zh/ja/ko); "" สำหรับภาษาละติน
+  thai: string // คำแปลไทย
+}
+
+export const CHAT_HINT_COUNT = 3
+
+// raw JSON จาก Gemini → รายการใบ้ที่สะอาด: ตัดทอน, ทิ้งแถวที่ text ว่าง/ซ้ำ, ไม่เกิน CHAT_HINT_COUNT
+export function coerceChatHints(raw: unknown): ChatHint[] {
+  const list = (raw as { hints?: unknown } | null)?.hints
+  if (!Array.isArray(list)) return []
+  const seen = new Set<string>()
+  const out: ChatHint[] = []
+  for (const item of list) {
+    const o = (item ?? {}) as Record<string, unknown>
+    const text = clamp(o.text, CHAT_LIMIT.message).trim()
+    const key = text.toLowerCase()
+    if (!text || seen.has(key)) continue
+    seen.add(key)
+    out.push({
+      text,
+      reading: clamp(o.reading, CHAT_LIMIT.reading).trim(),
+      thai: stripThaiParticles(clamp(o.thai, CHAT_LIMIT.thai)),
+    })
+    if (out.length === CHAT_HINT_COUNT) break
+  }
+  return out
+}
+
+export function buildChatHintPrompt(label: string, code: string, scenario: ChatScenarioId, level: ChatLevel): string {
+  const role = CHAT_SCENARIOS.find((s) => s.id === scenario)?.role ?? ''
+  const scene = role ? `The conversation is a role-play. The AI partner's role: ${role} The learner plays the other side.` : 'The conversation is a free chat about everyday life.'
+  return `You help a Thai-speaking learner of ${label} (${code}) who is stuck in a conversation practice inside the app "RiPhSa".
+
+${scene}
+${LEVEL_GUIDE[level]}
+
+Task: read the conversation and suggest ${CHAT_HINT_COUNT} different things the LEARNER could say next, as a direct reply to the partner's last message.
+- Each suggestion is one short, natural spoken sentence in ${label} that fits the situation, from simplest to a bit richer. Match the learner's level.
+- "text": the sentence in ${label}.
+- "reading": Hanyu Pinyin WITH tone marks (zh); kana + romaji in parentheses (ja); Revised Romanization (ko); empty string for Latin-script languages.
+- "thai": natural spoken Thai meaning, gender-neutral — do NOT use ครับ/ค่ะ/คะ/นะคะ particles.
+- Do not repeat what the partner said. No markdown. Output must match the JSON schema exactly.`
 }

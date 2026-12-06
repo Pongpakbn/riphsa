@@ -6,7 +6,7 @@
 // offline: โหลดสำเร็จเก็บลง localStorage (lib/article-cache.ts) — พัง/ออฟไลน์ก็ hydrate ฉบับเดิมได้
 // ตัวหน้าเพจเอง SW เก็บ shell ไว้ให้ (public/sw.js) — SW = โครงหน้า, localStorage = เนื้อบทความ
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { AlertCircleIcon, CheckIcon, DownloadIcon, NewspaperIcon, PlusIcon, SparklesIcon, Volume2Icon } from "@pongpakbn/icons"
 import { Spinner, Button, buttonVariants } from "@pongpakbn/ui"
@@ -17,7 +17,7 @@ import { useI18n } from "@/components/shared/I18nProvider"
 import { formatDate } from "@/lib/i18n/format"
 import { defineWord } from "@/lib/article-actions"
 import { upsertVocab, vocabWordExists } from "@/lib/db/actions"
-import { ARTICLE_TYPE_LABEL_KEY, type WordDefinition } from "@/lib/article"
+import { ARTICLE_TYPE_LABEL_KEY, todayBangkok, type WordDefinition } from "@/lib/article"
 import { uid, nowISO } from "@/lib/data"
 import { cn, searchNorm } from "@/lib/utils"
 import { useSpeak } from "@/lib/use-speech"
@@ -25,6 +25,7 @@ import { useSpeechRate } from "@/lib/use-speech-rate"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
 import { useTodayArticle } from "@/lib/use-today-article"
+import { articleReadKey } from "@/lib/article-read"
 import { toast } from "@/lib/toast"
 import type { ArticleKeyVocab } from "@/lib/types"
 
@@ -136,6 +137,12 @@ export default function ArticleReader({ lang }: { lang: string }) {
   // บทความของวัน + fallback ออฟไลน์ (lib/use-today-article.ts)
   const { status, article, fromCache, errorMsg, retry: retryFetch } = useTodayArticle(lang)
   const [active, setActive] = useState<ActiveWord | null>(null)
+  // ติ๊ก "อ่านบทความวันนี้แล้ว" ให้แผง "วันนี้" — เฉพาะตอนได้บทความสดขึ้นจอ (สำเนาออฟไลน์เก่าไม่นับ)
+  const [, setReadOn] = useLocalStorage<string>(articleReadKey(lang), "")
+  const articleShown = status === "done" && !!article && !fromCache
+  useEffect(() => {
+    if (articleShown) setReadOn(todayBangkok())
+  }, [articleShown, setReadOn])
   // เมนูซ้ายอยู่ที่ layout ร่วม (app/(main)/layout.tsx) — หน้านี้บอกแค่ภาษา (ลิงก์ทบทวน/คุย AI ไปภาษาเดียวกัน)
   useNavConfig({ activeCode: lang })
   const [savedWords, setSavedWords] = useLocalStorage<string[]>(SAVED_WORDS_KEY, [])
