@@ -26,7 +26,7 @@
     "gen:corpus": "tsx --env-file=.env scripts/gen-corpus.ts"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.2.1",
+    "@neondatabase/serverless": "^1.2.2",
     "@pongpakbn/auth": "0.18.1",
     "@pongpakbn/cat-avatars": "0.16.0",
     "@pongpakbn/fonts": "0.16.0",
@@ -37,7 +37,7 @@
     "@pongpakbn/ui": "0.16.0",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "pinyin-pro": "^3.29.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
