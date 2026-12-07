@@ -22,7 +22,7 @@ export const th: Dict = {
     "ฝึกพูดทุกวัน: ทบทวนด้วยการพูด คุยกับ AI และเก็บประโยคที่ต้องใช้",
 
   // ---- header (RiPhSaApp) ----
-  "header.searchPlaceholder": "ค้นหาประโยคหรือคำศัพท์...",
+  "header.searchPlaceholder": "ค้นหาประโยค…",
   "header.searchShortcutTitle": "กด / เพื่อโฟกัสช่องค้นหา",
   "header.lookup": "หาคำแปล",
   "header.lookupTitleOnline": "หาคำแปล — เปิดได้ตลอด",

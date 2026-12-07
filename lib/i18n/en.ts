@@ -21,7 +21,7 @@ export const en = {
     "Daily speaking practice: review out loud, chat with AI, and keep the sentences you need",
 
   // ---- header (RiPhSaApp) ----
-  "header.searchPlaceholder": "Search sentences or vocabulary…",
+  "header.searchPlaceholder": "Search sentences…",
   "header.searchShortcutTitle": "Press / to focus search",
   "header.lookup": "Translate",
   "header.lookupTitleOnline": "Translate — available anytime",
