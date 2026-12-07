@@ -114,11 +114,12 @@ async function main() {
   const items = await loadExisting()
 
   if (!process.argv.includes('--check')) {
-    const createdAt = new Date().toISOString()
     const seen = new Set(items.map((s) => sentenceKey(s.sentence)))
 
     for (let unit = 0; unit < UNIT_IDS.length; unit++) {
       const category = UNIT_IDS[unit]
+      // หน่วยต้นได้เวลาใหม่กว่า คลังที่เรียง "ใหม่สุดก่อน" จึงเริ่มที่หน่วย 1
+      const createdAt = new Date(Date.UTC(2026, 0, 1, 12 - unit)).toISOString()
       const own = items.filter((s) => s.category === category)
       const covered = new Set(own.flatMap((s) => checkSentence(lex, s.sentence, unit).covers))
       let nextId = own.reduce((mx, s) => Math.max(mx, Number(s.id.split('-')[1]) || 0), 0) + 1
