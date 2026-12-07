@@ -27,6 +27,7 @@ import { useSpeechSupported } from "@/lib/use-speech-recognition"
 import ReviewSidePanel from "@/components/review/ReviewSidePanel"
 import MemoryStatusBadge from "@/components/vault/MemoryStatusBadge"
 import { useNavConfig } from "@/components/layout/AppShell"
+import SpeakingStatsCard from "@/components/speak/SpeakingStatsCard"
 import { useOnlineStatus } from "@/lib/use-online-status"
 import EntryFormDialog, { type EntryFormIntent } from "@/components/vault/EntryFormDialog"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -758,6 +759,8 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                 {streakInfo.goalMet ? t("review.goalMet") : t("review.todayProgress", { done: streakInfo.todayCount, goal: dailyGoal })}
               </span>
             </p>
+
+            <SpeakingStatsCard className="w-full max-w-sm" />
 
             {/* สถานะการส่งคะแนน — ออฟไลน์ก็ถือว่าเก็บสำเร็จ (คิวไว้ในเครื่องแล้ว) */}
             {saveStatus === "saving" && <p className="text-caption text-text-secondary">{t("review.doneSaving")}</p>}

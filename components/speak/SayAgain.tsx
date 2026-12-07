@@ -9,11 +9,17 @@ import { SpeakDiff, speakScoreMeta } from "@/components/speak/SpeakButton"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { scoreSpeech } from "@/lib/levenshtein"
 import { useSpeechRecognition } from "@/lib/use-speech-recognition"
+import { useSpeakingStats } from "@/lib/use-speaking-stats"
 import { cn } from "@/lib/utils"
 
 export default function SayAgain({ target, lang, onStart }: { target: string; lang: string; onStart?: () => void }) {
   const { t } = useI18n()
-  const { isListening, finalTranscript, error, supported, start, stop } = useSpeechRecognition(lang)
+  const { record } = useSpeakingStats()
+  const { isListening, finalTranscript, error, supported, start, stop } = useSpeechRecognition(lang, {
+    onResult: (text, isFinal) => {
+      if (isFinal && text) record({ target, score: scoreSpeech(target, text).score })
+    },
+  })
   if (!supported) return null
 
   const result = finalTranscript ? scoreSpeech(target, finalTranscript) : null

@@ -46,6 +46,10 @@ export const th: Dict = {
 
   // ---- navigation (rail / tab bar) ----
   "nav.main": "เมนูหลัก",
+  "speakStats.title": "การพูดวันนี้",
+  "speakStats.attempts": "ครั้งที่พูด",
+  "speakStats.passed": "ประโยคที่ผ่าน",
+  "speakStats.minutes": "นาที (ประมาณ)",
   "nav.practice": "ฝึก",
   "practice.title": "ฝึกวันนี้",
   "practice.progress": "ทำแล้ว {n} จาก 3",

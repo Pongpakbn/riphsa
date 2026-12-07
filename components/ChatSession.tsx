@@ -17,6 +17,7 @@ import SayAgain from "@/components/speak/SayAgain"
 import { buildChatNote } from "@/lib/chat-note"
 import { chatPracticedKey } from "@/lib/chat-practiced"
 import { todayBangkok } from "@/lib/article"
+import { useSpeakingStats } from "@/lib/use-speaking-stats"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { chatHint, chatReply } from "@/lib/gemini"
 import { sentenceExists, upsertSentence } from "@/lib/db/actions"
@@ -212,12 +213,19 @@ export default function ChatSession({ lang }: { lang: string }) {
     void request(next)
   }
 
+  // ข้อความที่พูด (ไม่ใช่พิมพ์) นับเป็นการพูดหนึ่งครั้ง — ไม่มีประโยคเป้าหมายจึงไม่มีคะแนน
+  const { record: recordSpoken } = useSpeakingStats()
+  const sendSpoken = (text: string) => {
+    recordSpoken()
+    sendText(text)
+  }
+
   // ไมค์ของโหมดคุยต่อเนื่อง — instance แยกจากปุ่มไมค์ใน VoiceInput (singleton ใน hook กันฟังซ้อนกันเอง)
   // ผลระหว่างพูดเขียนลงช่องพิมพ์ให้เห็น / จบประโยค → ส่งเลย
   const rec = useSpeechRecognition(language?.tts ?? "en-US", {
     onResult: (text, isFinal) => {
       setDraft(text)
-      if (isFinal && text) sendText(text)
+      if (isFinal && text) sendSpoken(text)
     },
   })
 
@@ -641,7 +649,7 @@ export default function ChatSession({ lang }: { lang: string }) {
               lang={language?.tts ?? "en-US"}
               placeholder={online ? t("chat.placeholder", { lang: language?.label ?? lang }) : t("chat.offline")}
               disabled={!online}
-              onFinalResult={sendText}
+              onFinalResult={sendSpoken}
               onListenStart={stopAllAudio}
             />
           </div>

@@ -45,6 +45,10 @@ export const en = {
 
   // ---- navigation (rail / tab bar) ----
   "nav.main": "Main navigation",
+  "speakStats.title": "Speaking today",
+  "speakStats.attempts": "Times spoken",
+  "speakStats.passed": "Sentences passed",
+  "speakStats.minutes": "Minutes (approx.)",
   "nav.practice": "Practice",
   "practice.title": "Practise today",
   "practice.progress": "{n} of 3 done",

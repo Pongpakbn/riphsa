@@ -18,6 +18,7 @@ import { useI18n } from "@/components/shared/I18nProvider"
 import type { TFunction } from "@/lib/i18n"
 import { useSpeechRecognition } from "@/lib/use-speech-recognition"
 import { scoreSpeech, type DiffToken } from "@/lib/levenshtein"
+import { useSpeakingStats } from "@/lib/use-speaking-stats"
 import { cn } from "@/lib/utils"
 import { toast } from "@/lib/toast"
 
@@ -72,7 +73,12 @@ type SpeakButtonProps = {
 
 export default function SpeakButton({ target, lang, className, buttonClassName }: SpeakButtonProps) {
   const { t } = useI18n()
-  const { isListening, finalTranscript, error, supported, start, reset } = useSpeechRecognition(lang)
+  const { record } = useSpeakingStats()
+  const { isListening, finalTranscript, error, supported, start, reset } = useSpeechRecognition(lang, {
+    onResult: (text, isFinal) => {
+      if (isFinal && text) record({ target, score: scoreSpeech(target, text).score })
+    },
+  })
   const publish = useContext(SpeakResultContext)
 
   const result = finalTranscript ? scoreSpeech(target, finalTranscript) : null

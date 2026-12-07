@@ -8,6 +8,7 @@ import Link from "next/link"
 import { CheckIcon, FlameIcon, HomeIcon, MessageCircleIcon, NewspaperIcon, PresentationIcon, RotateCcwIcon, Volume2Icon } from "@pongpakbn/icons"
 import { Button } from "@pongpakbn/ui"
 import ShowPhraseDialog from "@/components/shared/ShowPhraseDialog"
+import SpeakingStatsCard from "@/components/speak/SpeakingStatsCard"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { GoalRing } from "@/components/vault/TodayPanel"
 import { todayBangkok } from "@/lib/article"
@@ -88,6 +89,8 @@ export default function PracticeView({ corpus, lang, online, reviewLog, onStart,
           <StepLink href={`/article?lang=${lang}`} disabled={!online} label={t("practice.articleGo")} />
         </Step>
       </ol>
+
+      <SpeakingStatsCard />
 
       {phrase && (
         <div className={cn(card, "flex flex-col gap-1.5 p-4")}>

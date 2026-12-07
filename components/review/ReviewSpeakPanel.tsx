@@ -9,14 +9,17 @@ import type { SpeakResult } from "@/components/speak/SpeakButton"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { scoreSpeech } from "@/lib/levenshtein"
 import { useSpeechRecognition } from "@/lib/use-speech-recognition"
+import { useSpeakingStats } from "@/lib/use-speaking-stats"
 import { cn } from "@/lib/utils"
 
 export default function ReviewSpeakPanel({ target, lang, onScored }: { target: string; lang: string; onScored: (r: SpeakResult) => void }) {
   const { t } = useI18n()
+  const { record } = useSpeakingStats()
   const { isListening, error, start, stop } = useSpeechRecognition(lang, {
     onResult: (text, isFinal) => {
       if (!isFinal || !text) return
       const { score, diff } = scoreSpeech(target, text)
+      record({ target, score })
       onScored({ target, score, diff })
     },
   })
