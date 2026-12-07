@@ -53,6 +53,13 @@ describe('buildDeck', () => {
     expect(ids(build('due', 1)).filter((id) => id === 's-1' || id === 'v-1')).toHaveLength(1) // cap การ์ดใหม่ = 1
   })
 
+  it('due เลือกการ์ดใหม่ตามเส้นทางบท: บท intro ก่อน บทที่เลือกเองแซงได้ คำศัพท์มาทีหลัง', () => {
+    const fresh = [sen('w', { category: 'work' }), sen('i', { category: 'intro' })]
+    const pick = (focus?: string) => ids(buildDeck(fresh, [voc('9')], 'due', 1, 'male', { now: NOW, random: noShuffle, focus }))
+    expect(pick()).toEqual(['s-i'])
+    expect(pick('work')).toEqual(['s-w'])
+  })
+
   it('การ์ดเก็บ itemId จริง + คำใบ้ไทย + hint ประเภทคำเฉพาะศัพท์', () => {
     const [s1] = build('favorites')
     expect(s1).toMatchObject({ itemId: '1', type: 'sentence', cue: 'ไทย1', target: 's1' })

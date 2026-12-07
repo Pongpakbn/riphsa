@@ -213,7 +213,7 @@ export function MobileTabBar({ current = "practice", activeCode, online, dueCoun
       className="fixed inset-x-0 bottom-0 z-sticky grid grid-cols-6 border-t border-border-subtle bg-surface-card/95 px-1.5 pb-safe-area pt-1 backdrop-blur lg:hidden"
     >
       <Tab icon={MicIcon} label={t("nav.practice")} active={current === "practice"} onClick={() => onHome("practice")} />
-      <Tab icon={HomeIcon} label={t("nav.library")} active={current === "library"} onClick={() => onHome("library")} />
+      <Tab icon={HomeIcon} label={t("nav.libraryShort")} active={current === "library"} onClick={() => onHome("library")} />
       <Tab icon={RotateCcwIcon} label={t("nav.review")} active={current === "review"} onClick={onReview}>
         <Badge n={dueCount} />
       </Tab>

@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { CheckIcon, FlameIcon, HomeIcon, MessageCircleIcon, NewspaperIcon, PresentationIcon, RotateCcwIcon, Volume2Icon } from "@pongpakbn/icons"
 import { Button } from "@pongpakbn/ui"
+import ChapterRow from "@/components/practice/ChapterRow"
 import ShowPhraseDialog from "@/components/shared/ShowPhraseDialog"
 import SpeakingStatsCard from "@/components/speak/SpeakingStatsCard"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -72,6 +73,8 @@ export default function PracticeView({ corpus, lang, online, reviewLog, onStart,
           )}
         </div>
       </div>
+
+      <ChapterRow sentences={corpus.sentences} lang={lang} />
 
       <ol className="flex flex-col gap-3">
         <Step

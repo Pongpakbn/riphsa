@@ -12,12 +12,17 @@ import { useSpeechRecognition } from "@/lib/use-speech-recognition"
 import { useSpeakingStats } from "@/lib/use-speaking-stats"
 import { cn } from "@/lib/utils"
 
-export default function SayAgain({ target, lang, onStart }: { target: string; lang: string; onStart?: () => void }) {
+type SayAgainProps = { target: string; lang: string; onStart?: () => void; onScored?: (score: number) => void }
+
+export default function SayAgain({ target, lang, onStart, onScored }: SayAgainProps) {
   const { t } = useI18n()
   const { record } = useSpeakingStats()
   const { isListening, finalTranscript, error, supported, start, stop } = useSpeechRecognition(lang, {
     onResult: (text, isFinal) => {
-      if (isFinal && text) record({ target, score: scoreSpeech(target, text).score })
+      if (!isFinal || !text) return
+      const { score } = scoreSpeech(target, text)
+      record({ target, score })
+      onScored?.(score)
     },
   })
   if (!supported) return null

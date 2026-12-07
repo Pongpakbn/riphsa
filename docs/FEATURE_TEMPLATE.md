@@ -51,6 +51,7 @@ reference feature เพราะเป็นเส้นทางเดีย�
 - สถานะรายวันที่หายได้ (ติ๊กขั้นของวัน, ตัวเลขการพูด) เก็บใน localStorage พร้อมวันที่จาก `todayBangkok()` แทนการเพิ่มตาราง ค่าเริ่มต้นที่เป็น object ต้องเป็น reference คงที่ (ดู `lib/use-speaking-stats.ts`)
 - ทุกฟีเจอร์ที่ใช้ไมค์ต้องมีทางสำรองเมื่อไม่มี speech recognition (`useSpeechSupported`) และให้คะแนนในเครื่องด้วย `scoreSpeech`
 - จุดใหม่ที่ผู้เรียนพูด ให้เรียก `record` จาก `useSpeakingStats` ที่จุดเรียก ไม่ใส่ใน `useSpeechRecognition` เพราะช่องค้นหาก็ใช้ hook นั้น
+- ลำดับการ์ดใหม่มาจาก `orderNewPool` (`lib/starter-path.ts`) ที่เดียว ห้ามสุ่มหรือเรียงเองที่อื่น
 
 ## 4) Checklist: สร้าง feature ใหม่บนรางนี้ (12 ขั้น)
 

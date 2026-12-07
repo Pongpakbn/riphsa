@@ -9,6 +9,7 @@ import { BookmarkIcon, LanguagesIcon, PlusIcon, SearchIcon, SignalIcon, StarIcon
 import SentenceCard from "@/components/vault/SentenceCard"
 import VocabCard from "@/components/vault/VocabCard"
 import EntryFormDialog, { type EntryFormIntent } from "@/components/vault/EntryFormDialog"
+import type { SourceTag } from "@/lib/collections"
 import EntryDetailSheet, { type DetailEntry } from "@/components/vault/EntryDetailSheet"
 import ConfirmDialog from "@/components/shared/ConfirmDialog"
 import LookupDialog from "@/components/lookup/LookupDialog"
@@ -329,6 +330,15 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
     }
   }
 
+  // กรองตามที่มาของการ์ด: แชตเก็บเป็นประโยค บทความเก็บเป็นคำศัพท์ — กดซ้ำ = เลิกกรอง
+  const pickSource = (tag: SourceTag) => {
+    const on = activeTag !== tag
+    resetFilters()
+    setViewMode('list')
+    setActiveList(tag === 'chat' ? 'sentences' : 'vocab')
+    setActiveTag(on ? tag : null)
+  }
+
   return (
     // lock-window-scroll = เครื่องหมายให้ globals.css lock html scroll เฉพาะหน้านี้ตั้งแต่ lg
     // (หน้า /article /review ไม่ใส่ → scroll หน้าต่างได้ปกติ — ดู @media lg ใน globals.css)
@@ -352,6 +362,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
           onPickCollection={pickCollection}
           onToggleFavorite={() => setOnlyFavorite(!onlyFavorite)}
           onPickLeech={(on) => pickSituation(on ? LEECH_FILTER : null)}
+          onPickSource={pickSource}
           className="hidden lg:flex lg:overflow-y-auto"
         />
 
@@ -403,6 +414,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
             aria-label={activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria')}
             title={t('header.fabTitle', { label: activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria') })}
             size="sm"
+            variant="secondary"
             className="hidden shrink-0 gap-1.5 lg:inline-flex"
           >
             <PlusIcon size="sm" /> {t('header.add')}

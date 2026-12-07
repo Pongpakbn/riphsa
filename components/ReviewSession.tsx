@@ -28,6 +28,7 @@ import ReviewSidePanel from "@/components/review/ReviewSidePanel"
 import MemoryStatusBadge from "@/components/vault/MemoryStatusBadge"
 import { useNavConfig } from "@/components/layout/AppShell"
 import SpeakingStatsCard from "@/components/speak/SpeakingStatsCard"
+import { useStarterFocus } from "@/lib/use-starter-focus"
 import { useOnlineStatus } from "@/lib/use-online-status"
 import EntryFormDialog, { type EntryFormIntent } from "@/components/vault/EntryFormDialog"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -195,7 +196,8 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
     if (justFinished(session, next)) void submit(next.grades)
   }
 
-  const start = () => act({ type: "start", deck: buildDeck(fSentences, fVocab, scope, newPerDay, register) })
+  const [starterFocus] = useStarterFocus(lang)
+  const start = () => act({ type: "start", deck: buildDeck(fSentences, fVocab, scope, newPerDay, register, { focus: starterFocus }) })
   // ทวนเฉพาะคำที่ตอบ "ลืม" ในรอบที่เพิ่งจบ — สร้างการ์ดจากคลังล่าสุด (สถานะ SRS หลังส่งคะแนน → ระยะบนปุ่มถูก)
   // ให้คะแนน "จำได้" ตอนนี้ไม่ดันระยะออกไป (ยังไม่ถึงนัด 10 นาที → gradeSrs ถือเป็นทบทวนก่อนกำหนด) — เป็นการซ้อมล้วน
   const forgotten = forgottenItems(session)

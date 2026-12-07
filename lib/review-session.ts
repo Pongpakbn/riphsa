@@ -5,6 +5,7 @@
 
 import { applyThaiRegister, type ThaiRegister } from '@/lib/thai-register'
 import { splitByDue } from '@/lib/srs'
+import { orderNewPool } from '@/lib/starter-path'
 import { saidBefore } from '@/lib/chat-note'
 import type { Grade, ReviewGradeInput, Sentence, SrsState, Vocab } from '@/lib/types'
 
@@ -50,7 +51,7 @@ function shuffle<T>(arr: T[], random: () => number): void {
 }
 
 // สร้างสำรับจากคลังตามขอบเขตที่เลือก แล้วสลับลำดับ
-// scope "due" = การ์ดที่ถึงกำหนด (dueAt ผ่านมาแล้ว) + การ์ดใหม่สุ่มไม่เกิน cap —
+// scope "due" = การ์ดที่ถึงกำหนด (dueAt ผ่านมาแล้ว) + การ์ดใหม่ตามลำดับบทไม่เกิน cap —
 // ใช้ splitByDue ของ lib/srs.ts ให้เกณฑ์ due เดียวกับ badge บน toolbar
 // cue (คำแปลไทย) แปลงตามรูปผู้พูดที่ผู้ใช้เลือก — การ์ดกลายเป็นตัวอย่างที่ผู้เรียนใช้ได้จริง
 export function buildDeck(
@@ -59,7 +60,7 @@ export function buildDeck(
   scope: ReviewScope,
   newPerDay: number,
   register: ThaiRegister,
-  opts: { now?: Date; random?: () => number } = {},
+  opts: { now?: Date; random?: () => number; focus?: string } = {},
 ): ReviewCard[] {
   const random = opts.random ?? Math.random
   const cards: ReviewCard[] = []
@@ -68,9 +69,8 @@ export function buildDeck(
 
   if (scope === 'due') {
     const split = splitByDue({ sentences, vocab }, opts.now)
-    // การ์ดค้างทบทวนทั้งหมด + การ์ดใหม่แบบสุ่ม (สับก่อนตัด) ตาม cap
-    const newPool: (Sentence | Vocab)[] = [...split.newSentences, ...split.newVocab]
-    shuffle(newPool, random)
+    // การ์ดค้างทบทวนทั้งหมด + การ์ดใหม่ตามเส้นทางบท (lib/starter-path.ts) ตาม cap
+    const newPool = orderNewPool(split.newSentences, split.newVocab, opts.focus)
     split.dueSentences.forEach(pushSentence)
     split.dueVocab.forEach(pushVocab)
     for (const item of newPool.slice(0, newPerDay)) {

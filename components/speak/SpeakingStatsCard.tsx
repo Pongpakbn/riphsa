@@ -19,7 +19,7 @@ export default function SpeakingStatsCard({ className }: { className?: string })
       <h3 className="text-caption text-text-secondary">{t("speakStats.title")}</h3>
       <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
         {items.map((it) => (
-          <div key={it.label} className="flex flex-col-reverse">
+          <div key={it.label} className="flex flex-col-reverse justify-end">
             <dt className="text-caption text-text-secondary">{it.label}</dt>
             <dd className="font-display text-heading-xl tabular-nums">{it.value}</dd>
           </div>

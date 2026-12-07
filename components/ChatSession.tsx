@@ -18,6 +18,7 @@ import { buildChatNote } from "@/lib/chat-note"
 import { chatPracticedKey } from "@/lib/chat-practiced"
 import { todayBangkok } from "@/lib/article"
 import { useSpeakingStats } from "@/lib/use-speaking-stats"
+import { PASS_SCORE } from "@/lib/speaking-stats"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { chatHint, chatReply } from "@/lib/gemini"
 import { sentenceExists, upsertSentence } from "@/lib/db/actions"
@@ -135,6 +136,15 @@ export default function ChatSession({ lang }: { lang: string }) {
   const [, setChattedOn] = useLocalStorage<string>(chatPracticedKey(lang), "")
   const [savedIds, setSavedIds] = useState<Set<number>>(new Set())
   const [savingId, setSavingId] = useState<number | null>(null)
+  // คำแก้ที่พูดตามแล้วยังไม่ผ่าน → เสนอให้เก็บไว้ซ้อม (เสนอเท่านั้น ไม่เก็บเอง)
+  const [failedIds, setFailedIds] = useState<Set<number>>(new Set())
+  const markSaid = (id: number, score: number) =>
+    setFailedIds((prev) => {
+      const next = new Set(prev)
+      if (score < PASS_SCORE) next.add(id)
+      else next.delete(id)
+      return next
+    })
   // ใบ้ "จะพูดอะไรต่อ" — ผูกกับจำนวนข้อความตอนขอ (forLen) ส่ง/รีเซ็ตแล้วจำนวนเปลี่ยน = ใบ้เก่าหายเอง
   const [hint, setHint] = useState<{ forLen: number; items: ChatHint[] } | null>(null)
   const [hintLoading, setHintLoading] = useState(false)
@@ -496,7 +506,10 @@ export default function ChatSession({ lang }: { lang: string }) {
                       </p>
                       <p className="text-text-primary">{m.correction}</p>
                       {m.correctionNote && <p className="mt-0.5 text-caption text-text-secondary">{m.correctionNote}</p>}
-                      <SayAgain target={m.correction} lang={language?.tts ?? "en-US"} onStart={stopAllAudio} />
+                      <SayAgain target={m.correction} lang={language?.tts ?? "en-US"} onStart={stopAllAudio} onScored={(score) => markSaid(m.id, score)} />
+                      {failedIds.has(m.id) && !savedIds.has(m.id) && correctionThaiOf(m) && (
+                        <p role="status" className="mt-1.5 text-caption font-semibold text-text-brand">{t("chat.offerSave")}</p>
+                      )}
                       {correctionThaiOf(m) && (
                         <Button
                           type="button"
