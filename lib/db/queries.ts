@@ -77,14 +77,9 @@ export async function getAllCorpusStrict(): Promise<Record<string, LangData>> {
 // แกนร่วม: SELECT จริง — โยน error ตรงๆ
 async function queryLangCorpus(lang: string): Promise<LangData> {
   const db = getDb()
-  const [sRows, vRows] = await Promise.all([
-    db.select().from(sentences).where(eq(sentences.lang, lang)),
-    db.select().from(vocab).where(eq(vocab.lang, lang)),
-  ])
-  return {
-    sentences: sRows.map(rowToSentence),
-    vocab: vRows.map(rowToVocab),
-  }
+  const sRows = await db.select().from(sentences).where(eq(sentences.lang, lang))
+  // เลิกใช้การ์ดคำศัพท์เดี่ยวแล้ว — ไม่โหลดเข้าแอป (ตารางยังอยู่ และส่งออกสำรองยังได้ครบ)
+  return { sentences: sRows.map(rowToSentence), vocab: [] }
 }
 
 // แบบเข้ม: ไม่กลืน error — ให้ผู้เรียกแยก "คลังว่าง" ออกจาก "โหลดไม่สำเร็จ"

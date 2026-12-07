@@ -15,10 +15,8 @@ export type ShelfItem = {
 }
 
 export type CollectionId =
-  | "vocabulary"
   | "sentences"
   | "movie-quotes"
-  | "daily"
   | "to-review"
 
 export type Collection = {
@@ -53,14 +51,8 @@ const hasTag = (x: { tags?: string[] }, tag: string) => (x.tags ?? []).includes(
 const HIDDEN_TAGS = new Set(["online"])
 export const visibleTags = (tags?: string[]) => (tags ?? []).filter((t) => !HIDDEN_TAGS.has(t))
 
-// เรียงตามลำดับที่ผู้ใช้ตั้ง: Vocabulary, Sentences, Movie quotes, Daily, Words to review
+// เรียงตามลำดับที่ผู้ใช้ตั้ง: Sentences, Movie quotes, Words to review
 export const COLLECTIONS: Collection[] = [
-  {
-    id: "vocabulary",
-    label: "คำศัพท์",
-    subtitle: "Vocabulary",
-    select: (d) => d.vocab.map(fromVocab),
-  },
   {
     id: "sentences",
     label: "ประโยค",
@@ -75,12 +67,6 @@ export const COLLECTIONS: Collection[] = [
       ...d.sentences.filter((s) => hasTag(s, "movie-quote")).map(fromSentence),
       ...d.vocab.filter((v) => hasTag(v, "movie-quote")).map(fromVocab),
     ],
-  },
-  {
-    id: "daily",
-    label: "ประโยคประจำวัน",
-    subtitle: "Daily expressions",
-    select: (d) => d.sentences.filter((s) => s.category === "daily").map(fromSentence),
   },
   {
     id: "to-review",

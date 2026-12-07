@@ -42,7 +42,8 @@ export function clearOfflineSnapshot() {
 export function useBootSnapshot(langCode: string): OfflineSnapshot | null {
   const [stored] = useLocalStorage<unknown>(SNAPSHOT_KEY, null)
   return useMemo(
-    () => (isUsableSnapshot(stored, langCode) ? stored : null),
+    // สำเนาเก่าอาจยังมีการ์ดคำศัพท์ — ทิ้งตอนอ่าน
+    () => (isUsableSnapshot(stored, langCode) ? { ...stored, data: { ...stored.data, vocab: [] } } : null),
     [stored, langCode],
   )
 }

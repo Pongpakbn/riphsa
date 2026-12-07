@@ -25,10 +25,8 @@ const MAX_TILES = 16
 
 // ชื่อชั้นเก็บเป็น dictionary key — แปลตามภาษา UI ตอน render (subtitle อังกฤษของ lib ใช้เฉพาะตอน UI ไทยเป็นลูกเล่นสองภาษา)
 const SHELF_LABEL: Record<CollectionId, TKey> = {
-  "vocabulary": "shelves.labelVocabulary",
   "sentences": "shelves.labelSentences",
   "movie-quotes": "shelves.labelMovieQuotes",
-  "daily": "shelves.labelDaily",
   "to-review": "shelves.labelToReview",
 }
 

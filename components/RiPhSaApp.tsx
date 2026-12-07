@@ -5,9 +5,8 @@ import { rowsThatFit } from "@/lib/vault-query"
 import { useRouter, useSearchParams } from 'next/navigation'
 import { SCRATCHPAD_KEY } from "@/lib/scratchpad"
 import { IconButton, Button, Pagination } from "@pongpakbn/ui"
-import { BookmarkIcon, LanguagesIcon, PlusIcon, SearchIcon, SignalIcon, StarIcon, TagsIcon, XIcon } from "@pongpakbn/icons"
+import { BookmarkIcon, LanguagesIcon, PlusIcon, SearchIcon, StarIcon, TagsIcon, XIcon } from "@pongpakbn/icons"
 import SentenceCard from "@/components/vault/SentenceCard"
-import VocabCard from "@/components/vault/VocabCard"
 import EntryFormDialog, { type EntryFormIntent } from "@/components/vault/EntryFormDialog"
 import type { SourceTag } from "@/lib/collections"
 import EntryDetailSheet, { type DetailEntry } from "@/components/vault/EntryDetailSheet"
@@ -17,7 +16,7 @@ import PracticeView from "@/components/practice/PracticeView"
 import { homeUrl, homeViewFrom } from "@/lib/home-view"
 import RephraseDialog from "@/components/lookup/RephraseDialog"
 import CollectionShelves from "@/components/vault/CollectionShelves"
-import { VaultTabs, ViewToggle } from "@/components/vault/VaultTabs"
+import { ViewToggle } from "@/components/vault/ViewToggle"
 import VaultToolbar from "@/components/vault/VaultToolbar"
 import LibrarySidebar from "@/components/vault/LibrarySidebar"
 import { useNavConfig, useShellPanels } from "@/components/layout/AppShell"
@@ -42,13 +41,12 @@ import { useThaiRegister } from "@/lib/use-thai-register"
 import { useReviewGrades } from "@/lib/use-review-queue"
 import { useVaultShortcuts } from "@/lib/use-vault-shortcuts"
 import { toast } from "@/lib/toast"
-import type { Sentence, Vocab, LangData } from "@/lib/types"
+import type { Sentence, LangData } from "@/lib/types"
 import { LANG_BY_CODE } from "@/lib/languages"
 import type { ReviewLogEntry } from "@/lib/streak"
 import TodayPanel from "@/components/vault/TodayPanel"
-import { LEECH_FILTER, situationKey, todayQueueCount } from "@/lib/today"
+import { LEECH_FILTER, categoryLabel, todayQueueCount } from "@/lib/today"
 import { useNewPerDay } from "@/lib/use-review-settings"
-import type { CollectionId } from "@/lib/collections"
 import { normalizeLangData } from "@/lib/data"
 
 // ชนิดข้อมูล (Sentence, Vocab, LangData) อยู่ใน lib/types.ts — import มาใช้ร่วมกับ component
@@ -87,8 +85,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   const { base, langLoadFailed, isLoadingThisLang, retryLangLoad, refreshAfterWrite } = useLangCorpus(effSeed, defaultLang, activeCode)
   const {
     optimisticData, pending, confirmDel, setConfirmDel,
-    saveSentence, saveVocab, requestDeleteSentence, requestDeleteVocab, confirmDelete,
-    toggleSentenceFav, toggleVocabFav, toggleSentenceReview, toggleVocabReview,
+    saveSentence, requestDeleteSentence, confirmDelete,
+    toggleSentenceFav, toggleSentenceReview, toggleVocabReview,
   } = useCorpusWrites(base, activeCode, refreshAfterWrite, t)
 
   // Dialog ฟอร์ม (เพิ่ม/แก้) — เปิดด้วย "intent" ที่บอกว่าจะเพิ่ม/แก้อะไร
@@ -102,8 +100,8 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
 
   const [lookupOpen, setLookupOpen] = useState(false) // dialog "หาคำแปล" (การกระทำหลัก)
   const [rephraseTarget, setRephraseTarget] = useState<Sentence | null>(null) // dialog "พูดอีกแบบ"
-  // แผงรายละเอียดของรายการ — เก็บแค่ชนิด+id แล้วอ่านรายการสดจากคลัง (โปรด/คั่นหน้าที่แก้ในแผงสะท้อนทันที)
-  const [detailRef, setDetailRef] = useState<{ kind: 'sentence' | 'vocab'; id: string } | null>(null)
+  // แผงรายละเอียดของรายการ — เก็บแค่ id แล้วอ่านรายการสดจากคลัง (โปรด/คั่นหน้าที่แก้ในแผงสะท้อนทันที)
+  const [detailId, setDetailId] = useState<string | null>(null)
 
   // ผลฝึกพูดล่าสุด — SpeakButton ส่งขึ้นผ่าน SpeakResultContext → แผงลอยล่างซ้ายจอ
   const [speakResult, setSpeakResult] = useState<SpeakResult | null>(null)
@@ -132,20 +130,18 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   const tallestRow = useRef<Record<string, number>>({})
 
   const {
-    activeList, setActiveList,
     sortMode, setSortMode,
     onlyFavorite, setOnlyFavorite,
     onlyToReview, setOnlyToReview,
     activeTag, setActiveTag,
-    levelFilter, changeLevel,
-    situation, pickSituation, hasLevels,
+    situation, pickSituation,
     viewMode, setViewMode,
     status, setStatus,
     pageSize,
     setPage,
-    filteredSentences, filteredVocab,
+    filteredSentences,
     typoSuggestions,
-    pagedSentences, pagedVocab, activePaged,
+    pagedSentences,
     drillIntoCollection, resetFilters,
   } = useVaultQuery({ searchQuery, activeCode, corpus: current, q, index, fitRows })
   useEffect(() => {
@@ -157,7 +153,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
       const box = scroller.querySelector<HTMLElement>('[data-vault-rows]')
       if (!box || box.children.length === 0) return
       // แถวสูงไม่เท่ากัน (บางประโยคมีโน้ต) → จำแถวที่สูงที่สุดที่เคยเห็นที่ความกว้างนี้ กันหน้าถัดไปแถวสูงกว่าแล้วโดนตัด
-      const key = `${activeList}:${Math.round(scroller.clientWidth)}`
+      const key = `${Math.round(scroller.clientWidth)}`
       const tallest = Math.max(...Array.from(box.children, (row) => row.getBoundingClientRect().height))
       tallestRow.current[key] = Math.max(tallestRow.current[key] ?? 0, tallest)
       const n = rowsThatFit(scroller.clientHeight, tallestRow.current[key])
@@ -167,10 +163,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
     const observer = new ResizeObserver(measure)
     observer.observe(scroller)
     return () => observer.disconnect()
-  }, [view, activeList, viewMode, isLoadingThisLang, langLoadFailed])
+  }, [view, viewMode, isLoadingThisLang, langLoadFailed])
 
   // ---- กันบันทึกซ้ำ — ทุกทางเข้าบันทึก (ฟอร์ม/หาคำแปล/พูดอีกแบบ) ผ่าน guard นี้ (แยกเป็น hook — ดู lib/use-guarded-saves.ts) ----
-  const { saveSentenceGuarded, saveVocabGuarded } = useGuardedSaves(current, saveSentence, saveVocab, t)
+  const { saveSentenceGuarded } = useGuardedSaves(current, saveSentence, t)
 
   // ---- เปิด Dialog ฟอร์ม: ตั้ง intent + เพิ่ม nonce (remount) + เปิด ----
   // useCallback เพื่อให้ openAdd* คงตัว → effect คีย์ลัด (ด้านล่าง) ไม่ต้อง re-bind ทุก render
@@ -181,7 +177,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   }, [])
   const openAddSentence = useCallback(() => openForm({ kind: "add-sentence" }), [openForm])
   const openEditSentence = (item: Sentence) => openForm({ kind: "edit-sentence", item })
-  const openAddVocab = useCallback(() => openForm({ kind: "add-vocab" }), [openForm])
   // "ส่งโน้ตเข้าคลัง" จากหน้าอื่น → มาที่ /?panel=compose แล้วเปิดฟอร์มเพิ่มประโยคพร้อมข้อความโน้ต
   // (แผงจดด่วน/ตั้งค่าอยู่ที่ AppShell เปิดได้ทุกหน้าแล้ว — ที่นี่เหลือเฉพาะฟอร์มที่เป็นของหน้าคลัง)
   const [handledPanel, setHandledPanel] = useState<string | null>(null)
@@ -193,14 +188,13 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   useEffect(() => {
     if (panelParam) window.history.replaceState(null, '', homeUrl('library'))
   }, [panelParam])
-  const openEditVocab = (item: Vocab) => openForm({ kind: "edit-vocab", item })
 
 
   // คีย์ลัด "/" ค้นหา, "n" เพิ่มรายการ — ปิดเมื่อมี dialog ใดเปิดอยู่ (lib/use-vault-shortcuts.ts)
   useVaultShortcuts({
     blocked: view === 'practice' || isFormOpen || !!confirmDel || lookupOpen || !!rephraseTarget,
     searchInputId: 'search-input',
-    onAdd: activeList === 'vocab' ? openAddVocab : openAddSentence,
+    onAdd: openAddSentence,
   })
 
 
@@ -233,12 +227,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   if (activeTag) filterChips.push({ key: 'tag', label: `#${activeTag}`, icon: TagsIcon, clear: () => setActiveTag(null) })
   if (onlyFavorite) filterChips.push({ key: 'fav', label: t('filters.favChip'), icon: StarIcon, clear: () => setOnlyFavorite(false) })
   if (onlyToReview) filterChips.push({ key: 'review', label: t('filters.reviewChip'), icon: BookmarkIcon, clear: () => setOnlyToReview(false) })
-  if (levelFilter) filterChips.push({ key: 'level', label: t('filters.levelN', { n: levelFilter }), icon: SignalIcon, clear: () => changeLevel(null) })
   if (situation === LEECH_FILTER) {
     filterChips.push({ key: 'situation', label: t('today.leech'), clear: () => pickSituation(null) })
-  } else if (situation && activeList === 'sentences') {
-    const key = situationKey(situation)
-    filterChips.push({ key: 'situation', label: key ? t(key) : situation, clear: () => pickSituation(null) })
+  } else if (situation) {
+    filterChips.push({ key: 'situation', label: categoryLabel(situation, t), clear: () => pickSituation(null) })
   }
 
   // ล้างทั้งหมด = เคลียร์คำค้นที่ header (state ของหน้านี้) + ตัวกรองของ list view (จาก useVaultQuery)
@@ -320,22 +312,11 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
     )
   }
 
-  // เลือกชั้นจากแถบข้าง — "ประโยคประจำวัน" ใช้ตัวกรองหมวด daily (drillIntoCollection ไม่กรองหมวดแล้ว) ที่เหลือใช้ของเดิม
-  const pickCollection = (id: CollectionId) => {
-    if (id === 'daily') {
-      resetFilters()
-      pickSituation('daily')
-    } else {
-      drillIntoCollection(id)
-    }
-  }
-
-  // กรองตามที่มาของการ์ด: แชตเก็บเป็นประโยค บทความเก็บเป็นคำศัพท์ — กดซ้ำ = เลิกกรอง
+  // กรองตามที่มาของการ์ด (แชต/บทความ) — กดซ้ำ = เลิกกรอง
   const pickSource = (tag: SourceTag) => {
     const on = activeTag !== tag
     resetFilters()
     setViewMode('list')
-    setActiveList(tag === 'chat' ? 'sentences' : 'vocab')
     setActiveTag(on ? tag : null)
   }
 
@@ -354,12 +335,11 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
 
         <LibrarySidebar
           corpus={current}
-          activeList={activeList}
           activeTag={activeTag}
           situation={situation}
           onlyFavorite={onlyFavorite}
           onlyToReview={onlyToReview}
-          onPickCollection={pickCollection}
+          onPickCollection={drillIntoCollection}
           onToggleFavorite={() => setOnlyFavorite(!onlyFavorite)}
           onPickLeech={(on) => pickSituation(on ? LEECH_FILTER : null)}
           onPickSource={pickSource}
@@ -410,9 +390,9 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
           {/* เพิ่มรายการ (desktop) — มือถือใช้ปุ่มลอย + ที่มุมขวาล่าง */}
           <Button
             type="button"
-            onClick={() => (activeList === 'vocab' ? openAddVocab() : openAddSentence())}
-            aria-label={activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria')}
-            title={t('header.fabTitle', { label: activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria') })}
+            onClick={openAddSentence}
+            aria-label={t('header.addSentenceAria')}
+            title={t('header.fabTitle', { label: t('header.addSentenceAria') })}
             size="sm"
             variant="secondary"
             className="hidden shrink-0 gap-1.5 lg:inline-flex"
@@ -428,17 +408,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h2 className="text-heading-md font-semibold tracking-tight">{activeLang?.label ?? ''}</h2>
-          <span className="text-body-sm text-text-secondary tabular-nums">{t('vault.countsLine', { s: current.sentences.length, v: current.vocab.length })}</span>
+          <span className="text-body-sm text-text-secondary tabular-nums">{t('vault.countsLine', { s: current.sentences.length })}</span>
           <span className="flex-1" />
           <ViewToggle viewMode={viewMode} onChange={setViewMode} />
         </div>
-
-        <VaultTabs
-          activeList={activeList}
-          sentences={current.sentences.length}
-          vocab={current.vocab.length}
-          onPickList={(id) => { setViewMode('list'); setActiveList(id) }}
-        />
 
         {/* toolbar ตัวกรอง (สถานะ/ระดับ/เรียงลำดับ) — วางเหนือรายการทุกจอ (core loop ต้องเห็นเสมอ) */}
         {viewMode === 'list' && (
@@ -451,9 +424,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
             onToggleFavorite={() => setOnlyFavorite(!onlyFavorite)}
             onlyToReview={onlyToReview}
             onToggleToReview={() => setOnlyToReview(!onlyToReview)}
-            hasLevels={hasLevels}
-            levelFilter={levelFilter}
-            onLevelChange={changeLevel}
           />
         )}
 
@@ -487,7 +457,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
                   )
                 })}
                 <span className="text-caption text-text-secondary tabular-nums">
-                  {t('filters.foundCount', { n: activeList === 'sentences' ? filteredSentences.length : filteredVocab.length })}
+                  {t('filters.foundCount', { n: filteredSentences.length })}
                 </span>
                 {filterChips.length >= 2 && (
                   <Button type="button" variant="ghost" size="sm" onClick={clearAllFilters} className="h-auto px-1">
@@ -498,7 +468,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
             )}
 
             {/* คลังประโยค */}
-            {activeList === 'sentences' && (
             <div ref={listScrollRef} className="flex flex-col gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
               {langLoadFailed ? (
                 <VaultListState kind="sentences" state="load-failed" langLabel={activeLang?.label ?? ''} onRetry={retryLangLoad} />
@@ -530,66 +499,24 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
                       onDelete={requestDeleteSentence}
                       onToggleFavorite={toggleSentenceFav}
                       onToggleToReview={toggleSentenceReview}
-                      onOpen={(it) => setDetailRef({ kind: 'sentence', id: it.id })}
+                      onOpen={(it) => setDetailId(it.id)}
                       onRephrase={openRephrase}
                     />
                   ))}
                 </div>
               )}
             </div>
-            )}
-
-            {/* คลังคำศัพท์ */}
-            {activeList === 'vocab' && (
-            <div ref={listScrollRef} className="flex flex-col gap-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-faded lg:pr-1">
-              {langLoadFailed ? (
-                <VaultListState kind="vocab" state="load-failed" langLabel={activeLang?.label ?? ''} onRetry={retryLangLoad} />
-              ) : isLoadingThisLang ? (
-                <VaultListState kind="vocab" state="loading" langLabel={activeLang?.label ?? ''} />
-              ) : !q && current.vocab.length === 0 ? (
-                <VaultListState kind="vocab" state="empty-corpus" langLabel={activeLang?.label ?? ''} langCc={activeLang?.cc} onAddFirst={openAddVocab} showCta={online} onFindTranslation={() => setLookupOpen(true)} />
-              ) : filteredVocab.length === 0 ? (
-                <VaultListState
-                  kind="vocab"
-                  state="no-match"
-                  langLabel={activeLang?.label ?? ''}
-                  query={debouncedQuery}
-                  showCta={!!settledQuery.trim() && online}
-                  onFindTranslation={() => setLookupOpen(true)}
-                  suggestions={typoSuggestions}
-                  onPickSuggestion={setSearchQuery}
-                />
-              ) : (
-                <div data-vault-rows className="@container shrink-0 overflow-hidden rounded-container-lg border border-border-subtle bg-surface-card">
-                  {pagedVocab.slice.map((item) => (
-                    <VocabCard
-                      key={item.id}
-                      item={item}
-                      tts={activeLang?.tts ?? 'en-US'}
-                      register={thaiRegister}
-                      onSpeak={handleSpeak}
-                      onEdit={openEditVocab}
-                      onDelete={requestDeleteVocab}
-                      onToggleFavorite={toggleVocabFav}
-                      onToggleToReview={toggleVocabReview}
-                      onOpen={(it) => setDetailRef({ kind: 'vocab', id: it.id })}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-            )}
 
             {/* pagination ล่าง */}
             {(() => {
-              const total = activeList === 'sentences' ? filteredSentences.length : filteredVocab.length
-              const from = total === 0 ? 0 : (activePaged.current - 1) * pageSize + 1
-              const to = from === 0 ? 0 : from + activePaged.slice.length - 1
+              const total = filteredSentences.length
+              const from = total === 0 ? 0 : (pagedSentences.current - 1) * pageSize + 1
+              const to = from === 0 ? 0 : from + pagedSentences.slice.length - 1
               return (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-text-secondary">
                   {total > 0 && <span className="tabular-nums">{t('vault.showingRange', { from, to, total })}</span>}
                   {/* sm:pr-18 เว้นโซน FAB ล่างขวาบนจอ sm–md · lg ไม่มี FAB */}
-                  <Pagination page={activePaged.current} pageCount={activePaged.pageCount} onPageChange={setPage} className="sm:pr-18 lg:pr-0" />
+                  <Pagination page={pagedSentences.current} pageCount={pagedSentences.pageCount} onPageChange={setPage} className="sm:pr-18 lg:pr-0" />
                 </div>
               )
             })()}
@@ -600,10 +527,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
           <VaultListState kind="sentences" scope="all" state="load-failed" langLabel={activeLang?.label ?? ''} onRetry={retryLangLoad} />
         ) : isLoadingThisLang ? (
           <VaultListState kind="sentences" scope="all" state="loading" langLabel={activeLang?.label ?? ''} />
-        ) : !q && current.sentences.length === 0 && current.vocab.length === 0 ? (
+        ) : !q && current.sentences.length === 0 ? (
           // คลังว่างจริงๆ → การ์ดชวนเพิ่มรายการแรก แทนกล่อง dashed 6 ชั้นที่กดอะไรไม่ได้
           <VaultListState kind="sentences" scope="all" state="empty-corpus" langLabel={activeLang?.label ?? ''} langCc={activeLang?.cc} onAddFirst={openAddSentence} showCta={online} onFindTranslation={() => setLookupOpen(true)} />
-        ) : settledQuery.trim() && shelvesData.sentences.length === 0 && shelvesData.vocab.length === 0 ? (
+        ) : settledQuery.trim() && shelvesData.sentences.length === 0 ? (
           // ค้นไม่ตรงเลยทุกชั้น (รอคำค้นนิ่งก่อนสลับ view — กันปุ่มโผล่ใต้นิ้วที่กำลังแตะ) → เหลือแค่การ์ดแนะนำหาคำแปล
           <div className="py-8 px-4 rounded-container-lg border border-dashed border-border-subtle bg-surface-card/60 text-center space-y-4">
             <p className="text-body-sm text-text-secondary">
@@ -657,29 +584,27 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
       {/* Floating Action Button (+) — มือถือ/แท็บเล็ตเท่านั้น (desktop ใช้ปุ่ม "เพิ่ม" ในแถวแท็บ + คีย์ลัด N แทน
           → ไม่มีปุ่มลอยทับ pagination บน desktop อีกต่อไป) */}
       <div className="fixed bottom-24 right-5 z-sticky rounded-control-lg bg-surface-card shadow-overlay lg:hidden">
-        <IconButton label={activeList === 'vocab' ? t('header.addVocabAria') : t('header.addSentenceAria')} size="lg" variant="ghost" icon={<PlusIcon size="lg"  />} onClick={() => (activeList === 'vocab' ? openAddVocab() : openAddSentence())} />
+        <IconButton label={t('header.addSentenceAria')} size="lg" variant="ghost" icon={<PlusIcon size="lg"  />} onClick={openAddSentence} />
       </div>
 
       {/* แผงรายละเอียด — เปิดจากชื่อรายการ; แก้/ลบ/พูดอีกแบบ ปิดแผงก่อนแล้วเปิด dialog ต่อ (กันสอง modal ซ้อน) */}
       {(() => {
-        const entry: DetailEntry | null = !detailRef ? null
-          : detailRef.kind === 'sentence'
-            ? (() => { const it = current.sentences.find((s) => s.id === detailRef.id); return it ? { kind: 'sentence' as const, item: it } : null })()
-            : (() => { const it = current.vocab.find((v) => v.id === detailRef.id); return it ? { kind: 'vocab' as const, item: it } : null })()
+        const item = detailId ? current.sentences.find((s) => s.id === detailId) : undefined
+        const entry: DetailEntry | null = item ? { kind: 'sentence', item } : null
         return (
           <EntryDetailSheet
             entry={entry}
             open={!!entry}
-            onOpenChange={(o) => { if (!o) setDetailRef(null) }}
+            onOpenChange={(o) => { if (!o) setDetailId(null) }}
             tts={activeLang?.tts ?? 'en-US'}
             register={thaiRegister}
             onRegisterChange={setThaiRegister}
             onSpeak={handleSpeak}
-            onToggleFavorite={(e) => (e.kind === 'sentence' ? toggleSentenceFav(e.item.id) : toggleVocabFav(e.item.id))}
-            onToggleToReview={(e) => (e.kind === 'sentence' ? toggleSentenceReview(e.item.id) : toggleVocabReview(e.item.id))}
-            onEdit={(e) => { setDetailRef(null); if (e.kind === 'sentence') openEditSentence(e.item); else openEditVocab(e.item) }}
-            onDelete={(e) => { setDetailRef(null); if (e.kind === 'sentence') requestDeleteSentence(e.item.id); else requestDeleteVocab(e.item.id) }}
-            onRephrase={(it) => { setDetailRef(null); openRephrase(it) }}
+            onToggleFavorite={(e) => toggleSentenceFav(e.item.id)}
+            onToggleToReview={(e) => toggleSentenceReview(e.item.id)}
+            onEdit={(e) => { setDetailId(null); if (e.kind === 'sentence') openEditSentence(e.item) }}
+            onDelete={(e) => { setDetailId(null); requestDeleteSentence(e.item.id) }}
+            onRephrase={(it) => { setDetailId(null); openRephrase(it) }}
           />
         )
       })()}
@@ -695,8 +620,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
         intent={dialogIntent}
         pending={pending}
         onSaveSentence={saveSentenceGuarded}
-        onSaveVocab={saveVocabGuarded}
-        onSpeak={handleSpeak}
         onConsumedScratchpad={() => setScratchpad('')}
       />
 
@@ -713,7 +636,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
         initialQuery={searchQuery}
         register={thaiRegister}
         onSpeak={handleSpeak}
-        onSaveVocab={saveVocabGuarded}
         onSaveSentence={saveSentenceGuarded}
       />
 

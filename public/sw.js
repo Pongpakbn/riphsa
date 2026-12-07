@@ -20,7 +20,7 @@
 // ของอุปกรณ์นี้ (same-origin) — โอเคสำหรับแอป single-user บนเครื่องตัวเอง / ส่วน "/article" เป็น shell
 // เปล่า (ข้อมูลบทความมาจาก action ไม่ได้ฝังในหน้า — เนื้อหา offline อยู่ใน localStorage ที่ logout ลบให้)
 
-const VERSION = 'riphsa-v10'
+const VERSION = 'riphsa-v11'
 const STATIC = `${VERSION}-static` // /_next/static/** + icons — cache-first (prod) / network-first (dev)
 const PAGES = `${VERSION}-pages` // "/" ที่ดีที่สุดล่าสุด — fallback ตอน offline
 const PRECACHE = `${VERSION}-precache` // /offline + icons — ใส่ตอน install
@@ -34,7 +34,7 @@ const IS_DEV = location.hostname === 'localhost' || location.hostname === '127.0
 // ธงของภาษาที่ "เปิดใช้" (lib/languages.ts) — ต้อง precache เพราะเป็น <img loading="lazy">
 // ที่จะถูกดึงก็ต่อเมื่อเปิด dropdown ถึงแถวนั้น ออฟไลน์แล้ว cache-first ไม่เคยมี = broken image ตอนสลับภาษา
 // (เปิดใช้ภาษาใหม่ → เพิ่มธงของภาษานั้นใน list นี้ด้วย ไฟล์อยู่ที่ public/flags/)
-const FLAG_PRECACHE = ['/flags/us.svg', '/flags/jp.svg', '/flags/kr.svg', '/flags/cn.svg', '/flags/id.svg', '/flags/de.svg']
+const FLAG_PRECACHE = ['/flags/us.svg']
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

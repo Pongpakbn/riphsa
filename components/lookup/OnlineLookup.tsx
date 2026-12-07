@@ -3,7 +3,7 @@
 // แผงผล "หาคำแปล" — mount เดี่ยว ๆ ใน LookupDialog (key=langCode จาก parent)
 // autoTranslate: ตอน query/mode เปลี่ยน แปลใหม่โดย result เก่ายังแสดง (dimmed ระหว่างโหลด) — ไม่กระพริบ/ไม่ยุบ dialog
 // โชว์คำแปลหลัก (hero ตัวใหญ่) + ความหมายอื่น/ประโยคตัวอย่างแบบย่อขยายได้ + reading
-// แต่ละรายการมีปุ่ม TTS (ฟังเสียง) และปุ่มบันทึกลงคลัง (reuse saveVocab/saveSentence ของ parent)
+// แต่ละรายการมีปุ่ม TTS (ฟังเสียง) และปุ่มบันทึกลงคลัง (reuse saveSentence ของ parent)
 // Cache: แปลคำเดิมซ้ำ → ดึงจาก localStorage ทันที (ไม่เรียก Gemini) + ประหยัด quota
 // reqId ref ทิ้ง response เก่าที่มาช้ากว่า (พิมพ์ต่อแล้วคำเดิมตอบมาทีหลัง)
 
@@ -18,7 +18,7 @@ import { canAutoRead, generateReading } from "@/lib/reading"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
 import { useI18n } from "@/components/shared/I18nProvider"
-import type { Sentence, Vocab } from "@/lib/types"
+import type { Sentence } from "@/lib/types"
 import { applyThaiRegister, type ThaiRegister } from "@/lib/thai-register"
 
 type Status = "loading" | "done" | "error"
@@ -35,9 +35,6 @@ function isUsableCache(v: LookupResult | undefined): v is LookupResult {
   return !!v && Array.isArray(v.senses) && v.senses.length > 0
 }
 
-// แท็กอัตโนมัติจากผลแปล: ชนิดคำ "adj." → "adj" (pos ว่าง เช่น โหมดประโยค → ไม่มีแท็ก)
-const posTag = (pos: string) => pos.trim().replace(/\.+$/, "").toLowerCase()
-
 type OnlineLookupProps = {
   query: string
   langCode: string
@@ -46,18 +43,17 @@ type OnlineLookupProps = {
   autoFetch?: boolean // true = แปลทันทีที่ query/mode เปลี่ยน (LookupDialog ใช้อยู่เสมอ)
   register: ThaiRegister // รูปผู้พูดของคำแปลไทย — แปลงตอนแสดงผล; ของที่บันทึกลงคลังยังเป็นรูป canonical
   onSpeak: (text: string, opts?: { rate?: number }) => void
-  onSaveVocab: (item: Vocab) => Promise<boolean> // resolve false = ซ้ำ หรือ server บันทึกล้ม → ปุ่มคงเป็น "บันทึก..." ไม่ติ๊ก "บันทึกแล้ว" (ยัง retry ได้)
-  onSaveSentence: (item: Sentence) => Promise<boolean>
+  onSaveSentence: (item: Sentence) => Promise<boolean> // resolve false = ซ้ำ หรือ server บันทึกล้ม → ปุ่มคงเป็น "บันทึก..." ไม่ติ๊ก "บันทึกแล้ว" (ยัง retry ได้)
 }
 
-export default function OnlineLookup({ query, langCode, mode, autoFetch, register, onSpeak, onSaveVocab, onSaveSentence }: OnlineLookupProps) {
+export default function OnlineLookup({ query, langCode, mode, autoFetch, register, onSpeak, onSaveSentence }: OnlineLookupProps) {
   const { t } = useI18n()
   const [status, setStatus] = useState<Status>(autoFetch ? "loading" : "done")
   const [result, setResult] = useState<LookupResult | null>(null)
   const [fromCache, setFromCache] = useState(false)
   const [errorMsg, setErrorMsg] = useState("")
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
-  const [examplesOpen, setExamplesOpen] = useState(false) // ประโยคตัวอย่างของคำแปลหลัก (ย่อไว้ก่อน)
+  const [examplesOpen, setExamplesOpen] = useState(true) // ประโยคตัวอย่างของคำแปลหลัก (ทางเก็บของโหมดคำ จึงเปิดไว้)
   const [othersOpen, setOthersOpen] = useState(false) // ความหมายอื่นถ้าคำมีหลาย sense (ย่อไว้ก่อน)
   const [cache, setCache] = useLocalStorage<Record<string, LookupResult>>(CACHE_KEY, {})
   const [, setRecent] = useLocalStorage<RecentItem[]>(RECENT_KEY, [])
@@ -143,7 +139,7 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
     if (!autoFetch || !query) return
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSavedIds(new Set()) // คำใหม่ = ปุ่มบันทึกกลับมาเป็น "ยังไม่บันทึก"
-    setExamplesOpen(false) // ยุบส่วนขยายของคำเก่า กัน state หลุดมาคำใหม่ (เดิม reset ด้วย remount)
+    setExamplesOpen(true) // คืนค่าเริ่มต้นของคำใหม่ กัน state หลุดมาจากคำเก่า
     setOthersOpen(false)
     runLookup()
   }, [autoFetch, query, mode])
@@ -161,26 +157,22 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
     return ""
   }
 
+  // โหมดประโยค: คำแปลหลักคือประโยคเต็ม เก็บเป็นการ์ดได้ — โหมดคำเก็บผ่านประโยคตัวอย่าง (เลิกใช้การ์ดคำเดี่ยว)
   const saveSense = async (sIdx: number) => {
     if (!result) return
     const sense = result.senses[sIdx]
     if (!sense) return
     const reading = await resolveReading(sense.translation, sense.reading)
-    // แท็กอัตโนมัติตามชนิดคำจากผลแปล (แทน tag "online" เดิมที่ไม่สื่อความหมาย)
-    const pos = posTag(sense.pos)
-    const item: Vocab = {
+    const ok = await onSaveSentence({
       id: uid(),
-      word: sense.translation,
+      sentence: sense.translation,
       reading,
-      pos: sense.pos || "",
       thai: sense.thai,
-      example: sense.examples[0]?.text ?? "",
-      exampleThai: sense.examples[0]?.thai ?? "",
-      // Vocab ไม่มี field note → contextNote ไม่เก็บที่นี่ (เก็บเฉพาะใน Sentence.note ของประโยคตัวอย่าง)
-      tags: pos ? [pos] : [],
+      note: sense.contextNote || "",
+      category: "daily",
+      tags: [],
       createdAt: nowISO(),
-    }
-    const ok = await onSaveVocab(item)
+    })
     if (ok) setSavedIds((s) => new Set(s).add(`sense-${sIdx}`))
   }
 
@@ -303,9 +295,11 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
                 </div>
                 {ttsBtn(hero.translation)}
               </div>
-              <div className="mt-3 flex justify-end">
-                {saveBtn("sense-0", () => saveSense(0), t("common.saveAsVocab"))}
-              </div>
+              {mode === "sentence" && (
+                <div className="mt-3 flex justify-end">
+                  {saveBtn("sense-0", () => saveSense(0), t("lookup.saveSentence"))}
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -369,9 +363,11 @@ export default function OnlineLookup({ query, langCode, mode, autoFetch, registe
                             </div>
                             {ttsBtn(sense.translation)}
                           </div>
-                          <div className="mt-2 flex justify-end">
-                            {saveBtn(`sense-${sIdx}`, () => saveSense(sIdx), t("common.saveAsVocab"))}
-                          </div>
+                          {mode === "sentence" && (
+                            <div className="mt-2 flex justify-end">
+                              {saveBtn(`sense-${sIdx}`, () => saveSense(sIdx), t("lookup.saveSentence"))}
+                            </div>
+                          )}
                           {sense.examples.length > 0 && (
                             <div className="mt-2 flex flex-col gap-2">
                               {sense.examples.map((ex, eIdx) => (

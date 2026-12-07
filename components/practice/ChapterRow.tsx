@@ -5,7 +5,7 @@
 import { Select } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { chapters, currentChapter } from "@/lib/starter-path"
-import { situationKey } from "@/lib/today"
+import { categoryLabel } from "@/lib/today"
 import { useStarterFocus } from "@/lib/use-starter-focus"
 import type { Sentence } from "@/lib/types"
 
@@ -16,10 +16,7 @@ export default function ChapterRow({ sentences, lang }: { sentences: Sentence[];
   if (list.length === 0) return null
 
   const current = currentChapter(list, focus)
-  const name = (id: string) => {
-    const key = situationKey(id)
-    return key ? t(key) : id
-  }
+  const name = (id: string) => categoryLabel(id, t)
   const open = list.filter((c) => c.learned < c.total)
   const chosen = current && current.id === focus ? focus : "auto"
 

@@ -2,7 +2,7 @@
 
 // หน้าอ่านบทความรายวัน — ย้ายมาจาก ArticleDialog (เดิมเปิดเป็น dialog บนหน้าหลัก)
 // แยกเป็นหน้าเพื่อ: พื้นที่อ่านเต็มจอ + ความหมายคำเปิดเป็น dialog กลางจอได้โดยไม่มี dialog ซ้อน
-// แตะคำ → ดูความหมาย (keyVocab ของเรื่อง = ฟรีจาก DB, คำอื่น = defineWord + cache) → บันทึกเป็นคำศัพท์ (tag "reading")
+// แตะคำ → ดูความหมาย (keyVocab ของเรื่อง = ฟรีจาก DB, คำอื่น = defineWord + cache) → เก็บประโยคตัวอย่างของคำ (tag "reading")
 // offline: โหลดสำเร็จเก็บลง localStorage (lib/article-cache.ts) — พัง/ออฟไลน์ก็ hydrate ฉบับเดิมได้
 // ตัวหน้าเพจเอง SW เก็บ shell ไว้ให้ (public/sw.js) — SW = โครงหน้า, localStorage = เนื้อบทความ
 
@@ -16,7 +16,7 @@ import { useNavConfig } from "@/components/layout/AppShell"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { formatDate } from "@/lib/i18n/format"
 import { defineWord } from "@/lib/article-actions"
-import { upsertVocab, vocabWordExists } from "@/lib/db/actions"
+import { sentenceExists, upsertSentence } from "@/lib/db/actions"
 import { ARTICLE_TYPE_LABEL_KEY, todayBangkok, type WordDefinition } from "@/lib/article"
 import { uid, nowISO } from "@/lib/data"
 import { cn, searchNorm } from "@/lib/utils"
@@ -57,8 +57,8 @@ function writeDefineCache(key: string, def: WordDefinition) {
 }
 
 // คำที่เคยบันทึกจากบทความ (key = searchNorm) — ให้ปุ่มเป็น "บันทึกแล้ว" ข้าม session
-// (หน้านี้ไม่มีคลังในมือจะเช็คซ้ำแบบ saveVocabGuarded ของหน้าหลัก — marker ครอบเฉพาะคำที่เคยบันทึกจากบทความเท่านั้น)
-const SAVED_WORDS_KEY = "riphsa:saved-words"
+// (หน้านี้ไม่มีคลังในมือจะเช็คซ้ำแบบหน้าหลัก — marker ครอบเฉพาะคำที่เคยบันทึกจากบทความเท่านั้น)
+const SAVED_WORDS_KEY = "riphsa:saved-examples"
 
 // แยกย่อหน้าเป็นคำ/ช่วงเฉยๆ — อักษรละตินจับทั้ง don't และ well-known (อักขระคำ + ' และ - ภายในคำ)
 const WORD_RE = /[\p{L}'][\p{L}'-]*/gu
@@ -235,27 +235,26 @@ export default function ArticleReader({ lang }: { lang: string }) {
     })
   }
 
-  // บันทึกเข้าคลังตรง ๆ ผ่าน action เดิม (validate + auth ฝั่ง server) — ไม่มี optimistic ของหน้าหลัก
-  // เพราะหน้านี้ไม่ได้ถือคลัง ผลลัพธ์แจ้งด้วย toast แทน
-  // (เดิมหลุดทั้ง reading และ exampleThai — คำจากบทความ ja/zh/ko เลยเข้าคลังโดยไม่มีคำอ่าน)
-  const saveWord = async (e: { word: string; reading?: string; pos: string; thai: string; example: string; exampleThai?: string }) => {
+  // เลิกใช้การ์ดคำเดี่ยว: เก็บประโยคตัวอย่างของคำนั้นเป็นการ์ดประโยค (แท็ก reading)
+  // บันทึกตรงผ่าน action (validate + auth ฝั่ง server) — หน้านี้ไม่ได้ถือคลัง ผลลัพธ์แจ้งด้วย toast
+  const saveWord = async (e: { word: string; thai: string; example: string; exampleThai?: string }) => {
+    const sentence = e.example.trim()
+    const thai = e.exampleThai?.trim() ?? ""
+    if (!sentence || !thai) return
     try {
-      // guard ซ้ำก่อนบันทึก — คำอาจอยู่ในคลังแล้วจากทางอื่น (ฟอร์ม/หาคำแปล) ที่ marker ในเครื่องนี้ไม่รู้จัก
-      // เช็คไม่ได้ (offline) → ไปบันทึกเลย ให้ upsert เป็นตัวตัดสินตามเดิม
-      const dup = await vocabWordExists(lang, e.word).catch(() => false)
+      // เช็คไม่ได้ (offline) → ไปบันทึกเลย ให้ upsert เป็นตัวตัดสิน
+      const dup = await sentenceExists(lang, sentence).catch(() => false)
       if (dup) {
-        markSaved(searchNorm(e.word)) // อยู่ในคลังแล้ว → ปุ่มเป็น "บันทึกแล้ว" ถูกต้อง
-        toast(t("toasts.dupVocab", { word: e.word }))
+        markSaved(searchNorm(e.word))
+        toast(t("toasts.dupSentence"))
         return
       }
-      await upsertVocab(lang, {
+      await upsertSentence(lang, {
         id: uid(),
-        word: e.word,
-        reading: e.reading || undefined,
-        pos: e.pos,
-        thai: e.thai,
-        example: e.example,
-        exampleThai: e.exampleThai || undefined,
+        sentence,
+        thai,
+        note: `${e.word}: ${e.thai}`,
+        category: "daily",
         tags: ["reading"],
         createdAt: nowISO(),
       })
@@ -316,9 +315,9 @@ export default function ArticleReader({ lang }: { lang: string }) {
         size="sm"
         className="gap-1"
         onClick={() => saveWord(e)}
-        disabled={done}
+        disabled={done || !e.example.trim() || !e.exampleThai?.trim()}
 >
-        {done ? <><CheckIcon size="sm"  /> {t("common.saved")}</> : <><PlusIcon size="sm"  /> {t("common.saveAsVocab")}</>}
+        {done ? <><CheckIcon size="sm"  /> {t("common.saved")}</> : <><PlusIcon size="sm"  /> {t("article.saveExample")}</>}
       </Button>
     )
   }
@@ -525,6 +524,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
                 </div>
                 {ttsBtn(v.word)}
               </div>
+              {v.example && <p className="text-caption italic text-text-secondary wrap-anywhere">{v.example}</p>}
               <div className="flex justify-end">{saveBtn(v)}</div>
             </div>
           ))}
