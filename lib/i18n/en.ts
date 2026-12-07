@@ -582,6 +582,7 @@ export const en = {
   "chat.hint": "Stuck? Show what I could say",
   "chat.hintTitle": "Suggested replies — tap one to put it in the box",
   "chat.saveReply": "Save this sentence to review",
+  "chat.sayAgain": "Say it again",
   "chat.saveCorrection": "Save to review",
   "chat.savedToast": "Saved — it will show up in your reviews",
   "chat.saveFailed": "Couldn’t save this sentence",

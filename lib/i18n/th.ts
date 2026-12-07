@@ -583,6 +583,7 @@ export const th: Dict = {
   "chat.hint": "ติดอยู่? ดูว่าพูดอะไรได้บ้าง",
   "chat.hintTitle": "ประโยคที่แนะนำ — แตะเพื่อใส่ในช่องพิมพ์",
   "chat.saveReply": "เก็บประโยคนี้ไว้ทบทวน",
+  "chat.sayAgain": "พูดใหม่",
   "chat.saveCorrection": "เก็บไว้ทบทวน",
   "chat.savedToast": "บันทึกแล้ว จะโผล่ในการทบทวน",
   "chat.saveFailed": "บันทึกประโยคนี้ไม่ได้",

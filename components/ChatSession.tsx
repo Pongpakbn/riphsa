@@ -13,6 +13,8 @@ import { Spinner, IconButton, Button } from "@pongpakbn/ui"
 import { Radio, RadioGroup, SegmentedControl } from "@pongpakbn/ui"
 import { useNavConfig } from "@/components/layout/AppShell"
 import { VoiceInput } from "@/components/speak/VoiceInput"
+import SayAgain from "@/components/speak/SayAgain"
+import { buildChatNote } from "@/lib/chat-note"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { chatHint, chatReply } from "@/lib/gemini"
 import { sentenceExists, upsertSentence } from "@/lib/db/actions"
@@ -290,7 +292,7 @@ export default function ChatSession({ lang }: { lang: string }) {
   }
 
   const saveCorrection = (m: UserMsg) =>
-    saveCard(m.id, { sentence: m.correction ?? "", thai: correctionThaiOf(m), note: m.correctionNote })
+    saveCard(m.id, { sentence: m.correction ?? "", thai: correctionThaiOf(m), note: buildChatNote(m.text, m.correctionNote ?? "") })
   // ประโยคที่ AI พูด (ประโยคที่ผู้เรียนได้ยินและอยากเก็บไว้ใช้) — มีคำอ่านและคำแปลไทยมาพร้อมแล้ว
   const saveAiReply = (m: AiMsg) => saveCard(m.id, { sentence: m.text, thai: m.thai, reading: m.reading })
 
@@ -481,6 +483,7 @@ export default function ChatSession({ lang }: { lang: string }) {
                       </p>
                       <p className="text-text-primary">{m.correction}</p>
                       {m.correctionNote && <p className="mt-0.5 text-caption text-text-secondary">{m.correctionNote}</p>}
+                      <SayAgain target={m.correction} lang={language?.tts ?? "en-US"} onStart={stopAllAudio} />
                       {correctionThaiOf(m) && (
                         <Button
                           type="button"
