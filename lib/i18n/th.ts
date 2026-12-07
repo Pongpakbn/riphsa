@@ -125,7 +125,7 @@ export const th: Dict = {
   "header.speechSpeedLabel": "ความเร็วเสียงอ่าน",
   "header.newPerDayLabel": "การ์ดใหม่ต่อวัน",
   "header.dailyGoalLabel": "เป้าทบทวนต่อวัน",
-  "header.thaiRegisterLabel": "รูปผู้พูดของคำแปล",
+  "header.thaiRegisterLabel": "ผู้พูด (เสียงและคำแปล)",
   "header.thaiRegisterMale": "ผู้ชาย (ผม/ครับ)",
   "header.thaiRegisterFemale": "ผู้หญิง (ฉัน/คะ)",
 
@@ -135,7 +135,7 @@ export const th: Dict = {
   "settings.speechSpeedHint": "ใช้กับปุ่มฟังทุกปุ่ม รวมถึงฟังช้า",
   "settings.newPerDayHint": "โหมดทบทวนเพิ่มการ์ดใหม่วันละเท่าไหร่",
   "settings.dailyGoalHint": "เป้าประจำวัน โชว์ตอนจบรอบทบทวน",
-  "settings.registerHint": "คำแปลไทยจะใช้สรรพนามแบบไหน",
+  "settings.registerHint": "เสียงอ่าน และสรรพนามในคำแปลไทย",
   "settings.theme": "ธีม",
   "settings.themeHint": "โหมดสว่างหรือมืด",
   "settings.themeLight": "สว่าง",

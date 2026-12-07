@@ -478,11 +478,11 @@ export async function chatHint(
 // client cache ผลไว้ในหน่วยความจำ (lib/use-ai-voice.ts) — กดฟังข้อความเดิมซ้ำไม่เรียกซ้ำ
 // ============================================================================
 
-const TTS_VOICE = 'Kore' // prebuilt voice — ชัด เป็นกลาง ใช้ได้ทุกภาษา
+const TTS_VOICES = { male: 'Charon', female: 'Kore' } as const // prebuilt voices ของ Gemini TTS
 const TTS_STYLE = 'Speak naturally and clearly, like a friendly native speaker, at a slightly slower pace for a language learner.'
 const TTS_MAX_CHARS = 1500
 
-export async function speakRealistic(text: string, langCode: string): Promise<{ audio: string } | { error: string; rateLimited?: boolean }> {
+export async function speakRealistic(text: string, langCode: string, gender?: string): Promise<{ audio: string } | { error: string; rateLimited?: boolean }> {
   const { t } = await getT()
   const src = String(text ?? '').trim().slice(0, TTS_MAX_CHARS)
   if (!src) return { error: t('errors.emptySentence') }
@@ -495,5 +495,5 @@ export async function speakRealistic(text: string, langCode: string): Promise<{ 
   const auth = await authError(t)
   if (auth) return { error: auth }
 
-  return callGeminiTts(src, TTS_VOICE, TTS_STYLE, t)
+  return callGeminiTts(src, TTS_VOICES[gender === 'female' ? 'female' : 'male'], TTS_STYLE, t)
 }

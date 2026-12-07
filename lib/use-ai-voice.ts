@@ -1,7 +1,7 @@
 "use client"
 
 // เล่นเสียง AI สมจริง (Gemini TTS ผ่าน server action speakRealistic) — ใช้ในหน้าแชท
-// - cache ระดับ module (text+lang → blob URL) กันเรียกซ้ำตอนกดฟังข้อความเดิม (cap จำนวน, revoke ตัวเก่า)
+// - cache ระดับ module (text+lang+เพศเสียง → blob URL) กันเรียกซ้ำตอนกดฟังข้อความเดิม (cap จำนวน, revoke ตัวเก่า)
 // - เล่นได้ทีละเสียง: เริ่มเสียงใหม่ = หยุดเสียงเดิม + speechSynthesis ของเครื่อง
 // - พัง (งบหมด/เน็ต/API) → คืน false ให้ผู้เรียก fallback ไปเสียงของเครื่อง (useSpeak)
 //   ชนโควต้า/งบ (rateLimited) → ติด limited:true ให้ผู้เรียกปิดเสียง AI ไปเลย (free tier ของ TTS ~10 ครั้ง/วัน)
@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { speakRealistic } from "@/lib/gemini"
 import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
 import type { TFunction } from "@/lib/i18n"
+import { useThaiRegister } from "@/lib/use-thai-register"
 
 const CACHE_CAP = 30
 const cache = new Map<string, string>() // key → blob URL
@@ -34,6 +35,7 @@ function remember(key: string, url: string) {
 }
 
 export function useAiVoice(lang: string, t: TFunction) {
+  const [gender] = useThaiRegister()
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const reqId = useRef(0)
   const [loadingText, setLoadingText] = useState<string | null>(null)
@@ -54,7 +56,7 @@ export function useAiVoice(lang: string, t: TFunction) {
       stop()
       if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel()
       const id = reqId.current
-      const key = `${lang}\u0000${text}`
+      const key = `${lang}\u0000${gender}\u0000${text}`
       let url = cache.get(key)
       if (!url) {
         const budget = checkAiBudget(t)
@@ -62,7 +64,7 @@ export function useAiVoice(lang: string, t: TFunction) {
         setLoadingText(text)
         let out: Awaited<ReturnType<typeof speakRealistic>>
         try {
-          out = await speakRealistic(text, lang)
+          out = await speakRealistic(text, lang, gender)
         } catch {
           if (id === reqId.current) setLoadingText(null)
           return { ok: false, error: t("errors.networkTimeout") }
@@ -88,7 +90,7 @@ export function useAiVoice(lang: string, t: TFunction) {
       }
       return { ok: true }
     },
-    [lang, t, stop],
+    [lang, gender, t, stop],
   )
 
   return { play, stop, loadingText }
