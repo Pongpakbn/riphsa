@@ -124,7 +124,7 @@ export const en = {
   "header.speechSpeedLabel": "Speech speed",
   "header.newPerDayLabel": "New cards per day",
   "header.dailyGoalLabel": "Daily review goal",
-  "header.thaiRegisterLabel": "Thai speaker form",
+  "header.thaiRegisterLabel": "Speaker (voice and translation)",
   "header.thaiRegisterMale": "Male (ผม/ครับ)",
   "header.thaiRegisterFemale": "Female (ฉัน/คะ)",
 
@@ -134,7 +134,7 @@ export const en = {
   "settings.speechSpeedHint": "Used by every listen button, including slow listen",
   "settings.newPerDayHint": "How many new cards review mode adds each day",
   "settings.dailyGoalHint": "Your daily target, shown when you finish a review round",
-  "settings.registerHint": "How Thai translations address you",
+  "settings.registerHint": "Reading voice and Thai pronouns",
   "settings.theme": "Theme",
   "settings.themeHint": "Light or dark appearance",
   "settings.themeLight": "Light",
