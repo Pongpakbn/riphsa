@@ -23,7 +23,8 @@
     "db:backfill-norm": "tsx --env-file=.env scripts/backfill-word-norm.ts",
     "db:levels": "tsx --env-file=.env scripts/apply-levels.ts",
     "csv:import": "tsx scripts/csv-to-json.ts",
-    "gen:corpus": "tsx --env-file=.env scripts/gen-corpus.ts"
+    "gen:corpus": "tsx --env-file=.env scripts/gen-corpus.ts",
+    "gen:units": "tsx --env-file=.env scripts/gen-units.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.1",
