@@ -25,6 +25,8 @@ import { useSpeechRate } from "@/lib/use-speech-rate"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { checkAiBudget, recordAiCall } from "@/lib/ai-budget"
 import { useTodayArticle } from "@/lib/use-today-article"
+import { useArticleArchive } from "@/lib/use-article-archive"
+import ArticleArchive from "@/components/article/ArticleArchive"
 import { articleReadKey } from "@/lib/article-read"
 import { toast } from "@/lib/toast"
 import type { ArticleKeyVocab } from "@/lib/types"
@@ -135,11 +137,16 @@ type ActiveWord = {
 export default function ArticleReader({ lang }: { lang: string }) {
   const { locale, t } = useI18n()
   // บทความของวัน + fallback ออฟไลน์ (lib/use-today-article.ts)
-  const { status, article, fromCache, errorMsg, retry: retryFetch } = useTodayArticle(lang)
+  const { status: todayStatus, article: todayArticle, fromCache: todayFromCache, errorMsg, retry: retryFetch } = useTodayArticle(lang)
+  // เลือกเรื่องย้อนหลัง → แสดงแทนของวันนี้ (ของวันนี้ยังอยู่ กดกลับได้ทันที)
+  const archive = useArticleArchive(lang, todayStatus !== "loading")
+  const article = archive.past ?? todayArticle
+  const status = archive.past ? "done" : todayStatus
+  const fromCache = !archive.past && todayFromCache
   const [active, setActive] = useState<ActiveWord | null>(null)
   // ติ๊ก "อ่านบทความวันนี้แล้ว" ให้แผง "วันนี้" — เฉพาะตอนได้บทความสดขึ้นจอ (สำเนาออฟไลน์เก่าไม่นับ)
   const [, setReadOn] = useLocalStorage<string>(articleReadKey(lang), "")
-  const articleShown = status === "done" && !!article && !fromCache
+  const articleShown = todayStatus === "done" && !!todayArticle && !todayFromCache
   useEffect(() => {
     if (articleShown) setReadOn(todayBangkok())
   }, [articleShown, setReadOn])
@@ -331,13 +338,21 @@ export default function ArticleReader({ lang }: { lang: string }) {
         {article && (
           <div className="flex flex-wrap items-center gap-2 text-caption text-text-secondary">
             <span>{formatDate(locale, `${article.date}T00:00:00+07:00`)}</span>
-            {status === "done" && !fromCache && (
+            {status === "done" && !fromCache && !archive.past && (
               <span className="inline-flex items-center gap-1.5 rounded-control-sm bg-label-success-background px-2 py-1 text-label-success-foreground">
                 <DownloadIcon size="sm" aria-hidden /> {t("article.savedOffline")}
               </span>
             )}
           </div>
         )}
+        <ArticleArchive
+          list={archive.list}
+          today={todayBangkok()}
+          selectedDate={article && status === "done" ? article.date : todayBangkok()}
+          loadingId={archive.loadingId}
+          failed={archive.failed}
+          onSelect={archive.select}
+        />
         {status === "loading" && (
           // skeleton ลอยแบบ done-state (animate-pulse แบบเดียวกับ app/loading.tsx) —
           // เจนครั้งแรกของวันใช้ 10-20 วิ spinner เปล่าๆ ทำให้เหมือนหน้าค้าง
@@ -501,13 +516,16 @@ export default function ArticleReader({ lang }: { lang: string }) {
             <span className="ml-auto text-caption font-normal tabular-nums text-text-secondary">{article.keyVocab.length}</span>
           </h3>
           {article.keyVocab.map((v, i) => (
-            <div key={i} className="flex items-center gap-2 rounded-container-md border border-border-subtle bg-surface-card px-3 py-2.5">
-              <div className="min-w-0 flex-1">
-                <div className="font-display text-heading-sm leading-snug wrap-anywhere">{v.word}</div>
-                <div className="text-caption text-text-secondary wrap-anywhere">{v.reading ? `${v.reading} · ` : ""}{v.thai}</div>
+            // ปุ่มบันทึกอยู่บรรทัดล่าง — วางแถวเดียวกับคำแล้วคำถูกบีบจนแตกกลางคำ
+            <div key={i} className="flex shrink-0 flex-col gap-2 rounded-container-md border border-border-subtle bg-surface-card px-3 py-2.5">
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="font-display text-heading-sm leading-snug wrap-break-word">{v.word}</div>
+                  <div className="text-caption text-text-secondary wrap-anywhere">{v.reading ? `${v.reading} · ` : ""}{v.thai}</div>
+                </div>
+                {ttsBtn(v.word)}
               </div>
-              {ttsBtn(v.word)}
-              {saveBtn(v)}
+              <div className="flex justify-end">{saveBtn(v)}</div>
             </div>
           ))}
         </aside>
