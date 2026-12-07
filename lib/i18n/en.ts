@@ -19,7 +19,7 @@ export const en = {
 
   // ---- metadata ของทั้งแอป (root layout) ----
   "meta.description":
-    "A multilingual sentence and vocabulary vault for remembering, reviewing, and practicing pronunciation",
+    "Daily speaking practice: review out loud, chat with AI, and keep the sentences you need",
 
   // ---- header (RiPhSaApp) ----
   "header.searchPlaceholder": "Search sentences or vocabulary…",

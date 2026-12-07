@@ -8,9 +8,9 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     // คำอธิบายเป็นอังกฤษเฉยๆ (ไม่ localize ตาม cookie) — OS ดึง manifest ใน context ที่ cookie ไม่รับประกัน
     // และถูก cache ไว้ตอนติดตั้ง แปลตามภาษาแล้วจะได้ผลลัพธ์ไม่สม่ำเสมอ
-    name: "riphsa — vocabulary vault",
+    name: "riphsa — speaking practice",
     short_name: "riphsa",
-    description: "A sentence and vocabulary vault for real conversations, with pronunciation practice",
+    description: "Daily speaking practice: review out loud, chat with AI, and keep the sentences you need",
     start_url: "/",
     scope: "/",
     display: "standalone",
