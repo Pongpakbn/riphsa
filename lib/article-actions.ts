@@ -13,7 +13,8 @@ import { getT } from '@/lib/i18n/server'
 import type { TFunction } from '@/lib/i18n'
 import { getDb } from '@/lib/db'
 import { articles } from '@/lib/db/schema'
-import { getArticleStrict, getRecentArticleMetaStrict } from '@/lib/db/queries'
+import { getArticleListStrict, getArticleStrict, getRecentArticleMetaStrict } from '@/lib/db/queries'
+import { archiveSince, isArchiveId, type ArticleSummary } from '@/lib/article-archive'
 import type { Article } from '@/lib/types'
 import {
   ARTICLE_LEVEL,
@@ -133,6 +134,19 @@ export async function ensureTodayArticle(lang: string): Promise<TodayArticleResu
 
   // หมายเหตุ: ไม่เรียก revalidatePath — บทความไม่ได้ render ใน app/page.tsx (ต่างจาก lib/db/actions.ts)
   // dialog ดึงใหม่ผ่าน action นี้ทุกครั้งที่เปิด ข้อมูลจึงสดอยู่แล้ว
+}
+
+// ย้อนอ่าน: รายการ 7 วันล่าสุด และเนื้อหาของเรื่องที่เลือก — อ่าน DB อย่างเดียว ไม่เจนและไม่ใช้ quota
+export async function listRecentArticles(lang: string): Promise<ArticleSummary[]> {
+  await assertAuthed()
+  if (!isArticleLang(lang)) return []
+  return getArticleListStrict(lang, ARTICLE_LEVEL, archiveSince(todayBangkok()))
+}
+
+export async function loadRecentArticle(lang: string, id: string): Promise<Article | null> {
+  await assertAuthed()
+  if (!isArticleLang(lang) || !isArchiveId(String(id), todayBangkok(), ARTICLE_LEVEL)) return null
+  return getArticleStrict(lang, id)
 }
 
 // ให้ความหมายคำภาษาเป้าหมายตามบริบทประโยค (เป้าหมาย→ไทย — ต่างทิศกับ lookupOnline ที่เป็นไทย→เป้าหมาย)

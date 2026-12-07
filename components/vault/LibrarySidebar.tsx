@@ -6,9 +6,9 @@
 // desktop (lg+) เป็นคอลัมน์ · มือถือซ่อน (ตัวกรองโปรด/คั่นหน้าอยู่ในแถบตัวกรองของรายการแทน)
 
 import { useMemo } from "react"
-import { AlertCircleIcon, StarIcon } from "@pongpakbn/icons"
+import { AlertCircleIcon, MessageCircleIcon, NewspaperIcon, StarIcon } from "@pongpakbn/icons"
 import { useI18n } from "@/components/shared/I18nProvider"
-import { COLLECTIONS, type CollectionId } from "@/lib/collections"
+import { COLLECTIONS, countTag, type CollectionId, type SourceTag } from "@/lib/collections"
 import { LEECH_FILTER, leechCount } from "@/lib/today"
 import { cn } from "@/lib/utils"
 import type { ActiveList } from "@/lib/use-vault-query"
@@ -23,6 +23,11 @@ const SWATCH: Record<CollectionId, string> = {
   "to-review": "bg-label-danger-solid",
 }
 
+const SOURCES = [
+  { tag: "chat", icon: MessageCircleIcon, label: "side.fromChat" },
+  { tag: "reading", icon: NewspaperIcon, label: "side.fromArticle" },
+] as const
+
 type LibrarySidebarProps = {
   corpus: LangData
   activeList: ActiveList
@@ -33,6 +38,7 @@ type LibrarySidebarProps = {
   onPickCollection: (id: CollectionId) => void
   onToggleFavorite: () => void
   onPickLeech: (on: boolean) => void
+  onPickSource: (tag: SourceTag) => void
   className?: string
 }
 
@@ -55,7 +61,7 @@ function Row({ active, onClick, children, count }: { active: boolean; onClick: (
 
 export default function LibrarySidebar({
   corpus, activeList, activeTag, situation, onlyFavorite, onlyToReview,
-  onPickCollection, onToggleFavorite, onPickLeech, className,
+  onPickCollection, onToggleFavorite, onPickLeech, onPickSource, className,
 }: LibrarySidebarProps) {
   const { t, locale } = useI18n()
   const counts = useMemo(() => Object.fromEntries(COLLECTIONS.map((c) => [c.id, c.select(corpus).length])) as Record<CollectionId, number>, [corpus])
@@ -86,6 +92,12 @@ export default function LibrarySidebar({
         <StarIcon size="sm" aria-hidden className={cn("shrink-0", onlyFavorite ? "fill-feedback-warning-icon text-feedback-warning-foreground" : "text-feedback-warning-foreground")} />
         {t("filters.favChip")}
       </Row>
+      {SOURCES.map(({ tag, icon: Icon, label }) => (
+        <Row key={tag} active={activeTag === tag} onClick={() => onPickSource(tag)} count={countTag(corpus, tag)}>
+          <Icon size="sm" aria-hidden className="shrink-0 text-text-secondary" />
+          {t(label)}
+        </Row>
+      ))}
       {leeches > 0 && (
         <Row active={situation === LEECH_FILTER} onClick={() => onPickLeech(situation !== LEECH_FILTER)} count={leeches}>
           <AlertCircleIcon size="sm" aria-hidden className="shrink-0 text-label-danger-foreground" />

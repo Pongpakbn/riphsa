@@ -92,3 +92,10 @@ export const COLLECTIONS: Collection[] = [
     ],
   },
 ]
+
+// ที่มาของการ์ดที่เก็บระหว่างฝึก (แชต / บทความ)
+export type SourceTag = 'chat' | 'reading'
+
+export function countTag(data: { sentences: { tags?: string[] }[]; vocab: { tags?: string[] }[] }, tag: SourceTag): number {
+  return [...data.sentences, ...data.vocab].filter((x) => x.tags?.includes(tag)).length
+}

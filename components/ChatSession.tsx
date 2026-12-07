@@ -6,16 +6,24 @@
 // เรียก AI ผ่าน server action chatReply (lib/gemini.ts) เท่านั้น — budget ฝั่ง client เหมือน lookup
 
 import { useEffect, useRef, useState, type ComponentType } from "react"
-import { AlertCircleIcon, BedDoubleIcon, BriefcaseIcon, GlobeIcon, HandIcon, HeadphonesIcon, HeartPulseIcon, LanguagesIcon, MessageCircleIcon, MicIcon, PlaneIcon, RotateCcwIcon, SendIcon, ShoppingBagIcon, SparklesIcon, SunIcon, UtensilsIcon, Volume2Icon, VolumeXIcon } from "@pongpakbn/icons"
+import { AlertCircleIcon, BedDoubleIcon, CheckIcon, PlusIcon, BriefcaseIcon, GlobeIcon, HandIcon, HeadphonesIcon, HeartPulseIcon, LanguagesIcon, MessageCircleIcon, MicIcon, PlaneIcon, RotateCcwIcon, SendIcon, ShoppingBagIcon, SparklesIcon, SunIcon, UtensilsIcon, Volume2Icon, VolumeXIcon } from "@pongpakbn/icons"
 import { ConversationIllustration } from "@pongpakbn/illustrations"
 import type { IconProps } from "@pongpakbn/icons"
 import { Spinner, IconButton, Button } from "@pongpakbn/ui"
 import { Radio, RadioGroup, SegmentedControl } from "@pongpakbn/ui"
 import { useNavConfig } from "@/components/layout/AppShell"
 import { VoiceInput } from "@/components/speak/VoiceInput"
+import SayAgain from "@/components/speak/SayAgain"
+import { buildChatNote } from "@/lib/chat-note"
+import { chatPracticedKey } from "@/lib/chat-practiced"
+import { todayBangkok } from "@/lib/article"
+import { useSpeakingStats } from "@/lib/use-speaking-stats"
+import { PASS_SCORE } from "@/lib/speaking-stats"
 import { useI18n } from "@/components/shared/I18nProvider"
-import { chatReply } from "@/lib/gemini"
-import type { ChatLevel, ChatScenarioId, ChatTurn } from "@/lib/chat"
+import { chatHint, chatReply } from "@/lib/gemini"
+import { sentenceExists, upsertSentence } from "@/lib/db/actions"
+import { nowISO, uid } from "@/lib/data"
+import type { ChatHint, ChatLevel, ChatScenarioId, ChatTurn } from "@/lib/chat"
 import {
   CHAT_LEVELS,
   CHAT_LEVEL_LABEL_KEY,
@@ -36,11 +44,17 @@ import { useLocalStorage } from "@/lib/use-local-storage"
 import { markEffectivelyOffline, markOnline, useOnlineStatus } from "@/lib/use-online-status"
 import { cn } from "@/lib/utils"
 
-type UserMsg = { id: number; role: "user"; text: string; correction?: string; correctionNote?: string }
+type UserMsg = { id: number; role: "user"; text: string; correction?: string; correctionNote?: string; correctionThai?: string }
 type AiMsg = { id: number; role: "ai"; text: string; reading: string; thai: string }
 type Msg = UserMsg | AiMsg
 
 // ไอคอนประจำสถานการณ์ — ใช้ icon ของ design system แทน emoji (กฎ workspace: ห้าม emoji)
+// สถานการณ์แชต → หมวดของคลัง (ให้ติดแผง "ตามสถานการณ์" ที่หน้าคลัง) — ไม่มีคู่ตรงใช้ daily
+const SCENARIO_CATEGORY: Record<ChatScenarioId, string> = {
+  free: "daily", cafe: "restaurant", restaurant: "restaurant", directions: "travel", hotel: "hotel",
+  shopping: "shopping", airport: "travel", pharmacy: "health", interview: "work", friend: "intro",
+}
+
 const SCENARIO_ICON: Record<ChatScenarioId, ComponentType<IconProps>> = {
   free: MessageCircleIcon,
   cafe: SunIcon,
@@ -117,6 +131,23 @@ export default function ChatSession({ lang }: { lang: string }) {
   const [scenario, setScenario] = useState<ChatScenarioId>("free")
   const [storedLevel, setLevel] = useLocalStorage<ChatLevel>("riphsa:chat-level", "intermediate")
   const level: ChatLevel = isChatLevel(storedLevel) ? storedLevel : "intermediate"
+  // ข้อความที่บันทึกคำแก้เป็นการ์ดแล้ว (กันกดซ้ำ) — เคลียร์พร้อมแชตใหม่เพราะ id เริ่มนับใหม่
+  // ติ๊กขั้น "คุย" ของหน้าฝึก เมื่อผู้เรียนส่งข้อความเอง
+  const [, setChattedOn] = useLocalStorage<string>(chatPracticedKey(lang), "")
+  const [savedIds, setSavedIds] = useState<Set<number>>(new Set())
+  const [savingId, setSavingId] = useState<number | null>(null)
+  // คำแก้ที่พูดตามแล้วยังไม่ผ่าน → เสนอให้เก็บไว้ซ้อม (เสนอเท่านั้น ไม่เก็บเอง)
+  const [failedIds, setFailedIds] = useState<Set<number>>(new Set())
+  const markSaid = (id: number, score: number) =>
+    setFailedIds((prev) => {
+      const next = new Set(prev)
+      if (score < PASS_SCORE) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  // ใบ้ "จะพูดอะไรต่อ" — ผูกกับจำนวนข้อความตอนขอ (forLen) ส่ง/รีเซ็ตแล้วจำนวนเปลี่ยน = ใบ้เก่าหายเอง
+  const [hint, setHint] = useState<{ forLen: number; items: ChatHint[] } | null>(null)
+  const [hintLoading, setHintLoading] = useState(false)
   const scenarioInfo = CHAT_SCENARIOS.find((sc) => sc.id === scenario) ?? CHAT_SCENARIOS[0]
   const ScenarioIcon = SCENARIO_ICON[scenarioInfo.id]
 
@@ -171,7 +202,7 @@ export default function ChatSession({ lang }: { lang: string }) {
       // แนบ correction เข้ากับข้อความผู้ใช้ล่าสุด (แสดงใต้ bubble ของเขา)
       const last = next[next.length - 1]
       if (last?.role === "user" && reply.correction) {
-        next[next.length - 1] = { ...last, correction: reply.correction, correctionNote: reply.correctionNote }
+        next[next.length - 1] = { ...last, correction: reply.correction, correctionNote: reply.correctionNote, correctionThai: reply.correctionThai }
       }
       next.push({ id: nextId.current++, role: "ai", text: reply.reply, reading: reply.reading, thai: reply.thai })
       return next
@@ -188,7 +219,15 @@ export default function ChatSession({ lang }: { lang: string }) {
     const next: Msg[] = [...msgs, { id: nextId.current++, role: "user", text }]
     setMsgs(next)
     setDraft("")
+    setChattedOn(todayBangkok())
     void request(next)
+  }
+
+  // ข้อความที่พูด (ไม่ใช่พิมพ์) นับเป็นการพูดหนึ่งครั้ง — ไม่มีประโยคเป้าหมายจึงไม่มีคะแนน
+  const { record: recordSpoken } = useSpeakingStats()
+  const sendSpoken = (text: string) => {
+    recordSpoken()
+    sendText(text)
   }
 
   // ไมค์ของโหมดคุยต่อเนื่อง — instance แยกจากปุ่มไมค์ใน VoiceInput (singleton ใน hook กันฟังซ้อนกันเอง)
@@ -196,7 +235,7 @@ export default function ChatSession({ lang }: { lang: string }) {
   const rec = useSpeechRecognition(language?.tts ?? "en-US", {
     onResult: (text, isFinal) => {
       setDraft(text)
-      if (isFinal && text) sendText(text)
+      if (isFinal && text) sendSpoken(text)
     },
   })
 
@@ -218,8 +257,72 @@ export default function ChatSession({ lang }: { lang: string }) {
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel()
   }
 
+  // คำแปลไทยของประโยคที่แก้: ใช้จาก AI ก่อน; ถ้าผู้ใช้พิมพ์ไทยมาเอง ข้อความนั้นก็คือคำแปล; ไม่มีทั้งคู่ = บันทึกไม่ได้ (การ์ดต้องมีคำแปล)
+  const correctionThaiOf = (m: UserMsg) => m.correctionThai?.trim() || (hasThai(m.text) ? m.text.trim() : "")
+
+  // บันทึกประโยคที่แก้แล้วเข้าคลัง → เป็นการ์ดใหม่ในคิวทบทวน (SRS) ของภาษานี้
+  const saveCard = async (msgId: number, card: { sentence: string; thai: string; reading?: string; note?: string }) => {
+    if (!card.sentence || !card.thai || savingId !== null || savedIds.has(msgId)) return
+    setSavingId(msgId)
+    try {
+      // เช็คซ้ำก่อนเก็บ (หน้านี้ไม่ได้ถือคลัง) — เช็คไม่ได้ (ออฟไลน์/ล่ม) ให้ไปเก็บเลย เหมือน saveWord ของหน้าบทความ
+      const dup = await sentenceExists(lang, card.sentence).catch(() => false)
+      if (dup) {
+        setSavedIds((prev) => new Set(prev).add(msgId))
+        toast(t("toasts.dupSentence"))
+        return
+      }
+      await upsertSentence(lang, {
+        id: uid(),
+        sentence: card.sentence,
+        reading: card.reading || undefined,
+        thai: card.thai,
+        note: card.note ?? "",
+        category: SCENARIO_CATEGORY[scenario],
+        tags: ["chat"],
+        createdAt: nowISO(),
+      })
+      setSavedIds((prev) => new Set(prev).add(msgId))
+      toast(t("chat.savedToast"))
+    } catch {
+      toast(t("chat.saveFailed"), { tone: "error" })
+    } finally {
+      setSavingId(null)
+    }
+  }
+
+  const askHint = async () => {
+    if (hintLoading || pending) return
+    const budget = checkAiBudget(t)
+    if (!budget.ok) {
+      toast(budget.message, { tone: "error" })
+      return
+    }
+    const forLen = msgs.length
+    setHintLoading(true)
+    try {
+      const out = await chatHint(msgs.map((m) => ({ role: m.role, text: m.text })), lang, scenario, level)
+      markOnline()
+      if (!("error" in out)) recordAiCall()
+      if ("error" in out) toast(out.error, { tone: "error" })
+      else setHint({ forLen, items: out.hints })
+    } catch {
+      markEffectivelyOffline()
+      toast(t("errors.networkTimeout"), { tone: "error" })
+    } finally {
+      setHintLoading(false)
+    }
+  }
+
+  const saveCorrection = (m: UserMsg) =>
+    saveCard(m.id, { sentence: m.correction ?? "", thai: correctionThaiOf(m), note: buildChatNote(m.text, m.correctionNote ?? "") })
+  // ประโยคที่ AI พูด (ประโยคที่ผู้เรียนได้ยินและอยากเก็บไว้ใช้) — มีคำอ่านและคำแปลไทยมาพร้อมแล้ว
+  const saveAiReply = (m: AiMsg) => saveCard(m.id, { sentence: m.text, thai: m.thai, reading: m.reading })
+
   const reset = () => {
+    setHint(null)
     reqId.current++
+    setSavedIds(new Set())
     setMsgs([])
     setDraft("")
     setPending(false)
@@ -403,6 +506,26 @@ export default function ChatSession({ lang }: { lang: string }) {
                       </p>
                       <p className="text-text-primary">{m.correction}</p>
                       {m.correctionNote && <p className="mt-0.5 text-caption text-text-secondary">{m.correctionNote}</p>}
+                      <SayAgain target={m.correction} lang={language?.tts ?? "en-US"} onStart={stopAllAudio} onScored={(score) => markSaid(m.id, score)} />
+                      {failedIds.has(m.id) && !savedIds.has(m.id) && correctionThaiOf(m) && (
+                        <p role="status" className="mt-1.5 text-caption font-semibold text-text-brand">{t("chat.offerSave")}</p>
+                      )}
+                      {correctionThaiOf(m) && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="mt-1.5 h-7 px-2"
+                          disabled={savedIds.has(m.id) || savingId === m.id}
+                          onClick={() => void saveCorrection(m)}
+                        >
+                          {savedIds.has(m.id)
+                            ? <><CheckIcon size="sm" aria-hidden /> {t("common.saved")}</>
+                            : savingId === m.id
+                              ? <Spinner />
+                              : <><PlusIcon size="sm" aria-hidden /> {t("chat.saveCorrection")}</>}
+                        </Button>
+                      )}
                     </div>
                     <Button
                       type="button"
@@ -436,6 +559,19 @@ export default function ChatSession({ lang }: { lang: string }) {
               >
                 {voice.loadingText === m.text ? <Spinner  /> : <Volume2Icon size="sm"  />}
               </Button>
+              {m.thai && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-7 p-0 shrink-0 mt-1"
+                  onClick={() => void saveAiReply(m)}
+                  disabled={savedIds.has(m.id) || savingId === m.id}
+                  aria-label={savedIds.has(m.id) ? t("common.saved") : t("chat.saveReply")}
+                >
+                  {savedIds.has(m.id) ? <CheckIcon size="sm" /> : savingId === m.id ? <Spinner /> : <PlusIcon size="sm" />}
+                </Button>
+              )}
             </div>
           ),
         )}
@@ -490,6 +626,34 @@ export default function ChatSession({ lang }: { lang: string }) {
             )}
           </div>
         )}
+        {msgs.length > 0 && msgs[msgs.length - 1].role === "ai" && !pending && online && (
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 pt-3 md:px-6">
+            {hint && hint.forLen === msgs.length ? (
+              <ul aria-label={t("chat.hintTitle")} className="flex flex-col gap-1.5">
+                {hint.items.map((h) => (
+                  <li key={h.text}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraft(h.text.slice(0, CHAT_LIMIT.message))
+                        setHint(null)
+                      }}
+                      className="w-full rounded-container-md border border-border-subtle bg-surface-card px-3 py-2 text-left transition-colors hover:bg-background-subtle"
+                    >
+                      <span className="block text-body-sm text-text-primary">{h.text}</span>
+                      {h.reading && <span className="block text-caption text-text-secondary">{h.reading}</span>}
+                      {h.thai && <span className="block text-caption text-text-secondary">{h.thai}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Button type="button" variant="ghost" size="sm" className="w-fit gap-1.5" onClick={() => void askHint()} disabled={hintLoading}>
+                {hintLoading ? <Spinner /> : <SparklesIcon size="sm" aria-hidden />} {t("chat.hint")}
+              </Button>
+            )}
+          </div>
+        )}
         <form onSubmit={send} className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4 md:px-6 py-3">
           <div className="flex-1">
             <VoiceInput
@@ -498,7 +662,7 @@ export default function ChatSession({ lang }: { lang: string }) {
               lang={language?.tts ?? "en-US"}
               placeholder={online ? t("chat.placeholder", { lang: language?.label ?? lang }) : t("chat.offline")}
               disabled={!online}
-              onFinalResult={sendText}
+              onFinalResult={sendSpoken}
               onListenStart={stopAllAudio}
             />
           </div>

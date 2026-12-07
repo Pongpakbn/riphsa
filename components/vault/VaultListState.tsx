@@ -124,7 +124,8 @@ export default function VaultListState({
       size="sm"
       headingLevel={3}
       className="col-span-full"
-      title={t("vault.noMatch", { kind: noun ?? "", query: query ?? "" })}
+      // ไม่มีคำค้น = ว่างเพราะตัวกรอง (เช่น ยังไม่มีการ์ดจากแชต) อย่าขึ้นข้อความค้นหาที่คำค้นว่าง
+      title={query?.trim() ? t("vault.noMatch", { kind: noun ?? "", query }) : t("vault.noFiltered", { kind: noun ?? "" })}
       description={
         suggestions && suggestions.length > 0 ? (
           <span className="flex flex-wrap items-center justify-center gap-1.5">

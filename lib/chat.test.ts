@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import {
+  CHAT_HINT_COUNT,
   CHAT_LIMIT,
   CHAT_OPENER,
   CHAT_SCENARIOS,
   CHAT_SCENARIO_LABEL_KEY,
   buildChatSystemPrompt,
+  coerceChatHints,
   coerceChatReply,
   dedupeReading,
   hasThai,
@@ -13,6 +15,7 @@ import {
   sanitizeHistory,
   stripThaiParticles,
   toGeminiContents,
+  withOpenerIfNeeded,
 } from '@/lib/chat'
 
 describe('sanitizeHistory', () => {
@@ -56,6 +59,43 @@ describe('toGeminiContents', () => {
   })
 })
 
+describe('hint history (keepLeadingAi)', () => {
+  const h = [{ role: 'ai', text: 'Hi!' }, { role: 'user', text: 'Hello' }, { role: 'ai', text: 'How are you?' }]
+  it('ปกติตัดคำทักแรกของ AI ทิ้ง', () => {
+    expect(sanitizeHistory(h).map((t) => t.role)).toEqual(['user', 'ai'])
+    expect(sanitizeHistory([{ role: 'ai', text: 'Hi!' }])).toEqual([])
+  })
+  it('keepLeadingAi เก็บไว้ และเติมข้อความเปิดบทให้ขึ้นต้นด้วย user', () => {
+    const only = sanitizeHistory([{ role: 'ai', text: 'Hi!' }], { keepLeadingAi: true })
+    expect(only).toEqual([{ role: 'ai', text: 'Hi!' }])
+    const wrapped = withOpenerIfNeeded(only)
+    expect(wrapped.map((t) => t.role)).toEqual(['user', 'ai'])
+    expect(wrapped[0].text).toBe(CHAT_OPENER)
+    expect(withOpenerIfNeeded(sanitizeHistory(h))).toEqual(sanitizeHistory(h))
+  })
+})
+
+describe('coerceChatHints', () => {
+  it('คืนว่างเมื่อรูปร่างผิด', () => {
+    expect(coerceChatHints(null)).toEqual([])
+    expect(coerceChatHints({ hints: 'x' })).toEqual([])
+  })
+  it('ทิ้งแถวว่าง/ซ้ำ ตัดเหลือไม่เกินจำนวนที่กำหนด และตัดคำลงท้ายไทย', () => {
+    const hints = [
+      { text: 'Yes, please.', reading: '', thai: 'ได้เลยค่ะ' },
+      { text: '  ', thai: 'ว่าง' },
+      { text: 'yes, please.', thai: 'ซ้ำ' },
+      { text: 'A latte.', thai: 'ลาเต้' },
+      { text: 'Water, please.', thai: 'น้ำ' },
+      { text: 'Extra.', thai: 'เกิน' },
+    ]
+    const out = coerceChatHints({ hints })
+    expect(out.map((h) => h.text)).toEqual(['Yes, please.', 'A latte.', 'Water, please.'])
+    expect(out).toHaveLength(CHAT_HINT_COUNT)
+    expect(out[0].thai).toBe('ได้เลย')
+  })
+})
+
 describe('coerceChatReply', () => {
   it('reply ว่าง → null', () => {
     expect(coerceChatReply({ reply: '  ' }, 'hi')).toBeNull()
@@ -75,6 +115,7 @@ describe('coerceChatReply', () => {
       thai: '',
       correction: 'I like cats.',
       correctionNote: 'เติมจุด',
+      correctionThai: '',
     })
   })
 })

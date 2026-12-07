@@ -18,6 +18,7 @@ type ReviewGradeBarProps = {
   onGrade: (rating: Grade) => void
   srs?: SrsState // สถานะของการ์ดตอนนี้ — ใช้พรีวิวระยะ (ไม่มี = การ์ดใหม่)
   className?: string
+  suggested?: Grade // เกรดที่แนะนำจากคะแนนพูด — ย้ายวงแหวนเด่นไปที่ปุ่มนั้น (ไม่มี = "จำได้")
 }
 
 // ink = สีชื่อปุ่ม + ตราประทับ "เจออีก …" หลังกด (ใช้ใน ReviewSession); dot คงไว้ให้ผู้เรียกเดิม (ใช้ bg ของสีเดียวกัน)
@@ -37,7 +38,7 @@ export function useGradeIntervalLabel() {
   }
 }
 
-export default function ReviewGradeBar({ onGrade, srs, className }: ReviewGradeBarProps) {
+export default function ReviewGradeBar({ onGrade, srs, className, suggested }: ReviewGradeBarProps) {
   const { t } = useI18n()
   const label = useGradeIntervalLabel()
   // now เดียวทั้งแถว — 4 ปุ่มคิดจากเวลาเดียวกัน
@@ -45,17 +46,20 @@ export default function ReviewGradeBar({ onGrade, srs, className }: ReviewGradeB
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <p className="text-caption text-center text-text-secondary">{t("review.gradePrompt")}</p>
+      <p className="text-caption text-center text-text-secondary">
+        {suggested ? t("review.gradeSuggested", { grade: t(GRADE_OPTIONS[suggested - 1].labelKey) }) : t("review.gradePrompt")}
+      </p>
       <div className="grid grid-cols-4 gap-2 sm:gap-3" role="group" aria-label={t("review.gradePrompt")}>
         {GRADE_OPTIONS.map((opt) => {
           const when = label(srs, opt.rating, now)
-          const primary = opt.rating === 3
+          const primary = opt.rating === (suggested ?? 3)
           return (
             <button
               key={opt.rating}
               type="button"
               onClick={() => onGrade(opt.rating)}
               aria-label={`${t(opt.labelKey)} — ${t("review.seeAgainIn", { when })}`}
+              data-suggested={suggested === opt.rating || undefined}
               className={cn(
                 "relative flex h-17 flex-col items-center justify-center gap-1 rounded-container-lg border bg-surface-card px-1 text-body-sm font-semibold transition-colors hover:bg-background-subtle sm:h-19 sm:text-body-md",
                 primary ? "border-label-success-solid ring-(length:--wds-border-width-strong) ring-label-success-background" : "border-border-default",

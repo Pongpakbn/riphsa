@@ -1,20 +1,20 @@
 {
   "id": "riphsa",
   "name": "RiPhSa",
-  "description": "Language learning: read articles, chat, review and look up phrases.",
+  "description": "Speaking practice: review out loud, chat with AI, read daily articles.",
   "accent": 4,
   "icon": "languages",
   "brand": "mono",
   "appUrl": "https://riphsa.vercel.app/",
   "pages": [
-    { "id": "home", "title": "Home", "path": "/" },
+    { "id": "home", "title": "Practice", "path": "/" },
     { "id": "article", "title": "Article", "path": "/article" },
     { "id": "chat", "title": "Chat", "path": "/chat" },
     { "id": "review", "title": "Review", "path": "/review" }
   ],
   "project": {
     "lang": "th",
-    "summary": "แอปคลังประโยคและคำศัพท์สำหรับใช้ตอนคุยจริง: ค้นหา ฟังเสียง ทบทวนแบบ SRS อ่านบทความรายวัน คุยกับ AI และค้นออนไลน์ด้วย Gemini",
+    "summary": "แอปฝึกพูดภาษาประจำวัน: ซ้อมพูดการ์ดแบบ SRS คุยกับ AI อ่านบทความรายวัน และเก็บประโยคไว้ค้นกับฟังเสียงตอนคุยจริง",
     "gettingStarted": [
       "ใช้ Node 22 ขึ้นไป แล้ว clone repository",
       "ใส่ token แบบ classic ที่มีสิทธิ์ read:packages ใน ~/.npmrc (design system @pongpakbn/* ติดตั้งจาก GitHub Packages) แล้วรัน npm install",

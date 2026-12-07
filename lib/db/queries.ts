@@ -3,7 +3,7 @@
 // ว่าจะโชว์การ์ด error + ปุ่มลองใหม่ หรือ toast ไม่ใช่กลืนเงียบๆ กลายเป็น "คลังว่าง" ปลอม
 
 import 'server-only'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, gte } from 'drizzle-orm'
 import { getDb } from './index'
 import { articles, reviewLog, sentences, vocab } from './schema'
 import { srsFromRow } from './srs-rows'
@@ -121,6 +121,16 @@ export async function getArticleStrict(lang: string, id: string): Promise<Articl
     .where(and(eq(articles.lang, lang), eq(articles.id, id)))
     .limit(1)
   return rows[0] ? rowToArticle(rows[0]) : null
+}
+
+// หัวเรื่องของบทความตั้งแต่วันที่ since (ใหม่สุดก่อน) — ใช้ทำรายการย้อนอ่าน
+export async function getArticleListStrict(lang: string, level: string, since: string): Promise<{ id: string; date: string; title: string }[]> {
+  const db = getDb()
+  return db
+    .select({ id: articles.id, date: articles.date, title: articles.title })
+    .from(articles)
+    .where(and(eq(articles.lang, lang), eq(articles.level, level), gte(articles.date, since)))
+    .orderBy(desc(articles.date))
 }
 
 // ชื่อ+หัวข้อของบทความล่าสุด — สำหรับแปะเข้า prompt กัน Gemini เขียนเรื่องซ้ำ (ดู lib/article-actions.ts)

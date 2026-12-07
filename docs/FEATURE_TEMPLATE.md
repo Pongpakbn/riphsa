@@ -45,6 +45,14 @@ reference feature เพราะเป็นเส้นทางเดีย�
 - **debounce ของหนัก**: ค้นหา 250ms + คำค้น "นิ่ง" (ซ้อนอีกชั้น 300ms) สำหรับ gate ปุ่ม CTA
 - **คอมเมนต์อธิบาย "ทำไม" เป็นภาษาไทย** — เหตุผล/ข้อจำกัด/edge case ที่โค้ดมองไม่เห็น ตามสไตล์ repo
 
+### ธรรมเนียมจากงานฝึกพูด (หน้า `/` สองมุมมอง)
+
+- `/` มีมุมมอง `practice` (เริ่มต้น) และ `library` (`/?view=library`) ผ่าน `lib/home-view.ts` — สลับด้วย history API ไม่เพิ่ม route เพื่อให้ออฟไลน์ยังเปิดคลังได้
+- สถานะรายวันที่หายได้ (ติ๊กขั้นของวัน, ตัวเลขการพูด) เก็บใน localStorage พร้อมวันที่จาก `todayBangkok()` แทนการเพิ่มตาราง ค่าเริ่มต้นที่เป็น object ต้องเป็น reference คงที่ (ดู `lib/use-speaking-stats.ts`)
+- ทุกฟีเจอร์ที่ใช้ไมค์ต้องมีทางสำรองเมื่อไม่มี speech recognition (`useSpeechSupported`) และให้คะแนนในเครื่องด้วย `scoreSpeech`
+- จุดใหม่ที่ผู้เรียนพูด ให้เรียก `record` จาก `useSpeakingStats` ที่จุดเรียก ไม่ใส่ใน `useSpeechRecognition` เพราะช่องค้นหาก็ใช้ hook นั้น
+- ลำดับการ์ดใหม่มาจาก `orderNewPool` (`lib/starter-path.ts`) ที่เดียว ห้ามสุ่มหรือเรียงเองที่อื่น
+
 ## 4) Checklist: สร้าง feature ใหม่บนรางนี้ (12 ขั้น)
 
 1. นิยามข้อมูล: เพิ่ม type ใน `lib/types.ts` (field ใหม่ทำเป็น optional + มี normalizer เติม default)
@@ -94,5 +102,6 @@ reference feature เพราะเป็นเส้นทางเดีย�
 - **filterKey ใช้คำค้น raw ไม่ใช่ค่า debounce** — พิมพ์ปุ๊บต้อง reset หน้าทันที ไม่รอหน่วง
 - **อย่ากลืน error ใน query ใหม่โดยไม่ตั้งใจ** — "คลังว่าง" กับ "DB ล่ม" ต้องแยกได้ใน UI
 - **อย่าเรียก action เขียน DB ตรงๆ จาก UI** — เสีย optimistic + dedupe + offline latch (feature อื่นที่ยังเบี่ยง:
-  ArticleReader เรียก `upsertVocab` ตรงๆ — ไว้ปรับเข้าแม่แบบในภายหลัง)
+  ArticleReader เรียก `upsertVocab` ตรงๆ และ ChatSession เรียก `upsertSentence` ตรงๆ — สองหน้านี้ไม่ได้ถือคลังจึงใช้ `runWrite` ไม่ได้
+  ชดเชย dedupe ด้วยการถาม server ก่อนเขียน (`vocabWordExists` / `sentenceExists`) — ไว้ปรับเข้าแม่แบบในภายหลัง)
 - **Thai combining marks**: ตัดข้อความยาวด้วย CSS truncate ไม่ใช่ `slice()` ใน JS (ตัดกลางสระ/วรรณยุกต์พัง)

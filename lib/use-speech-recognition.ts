@@ -75,6 +75,12 @@ function useHydrated() {
   )
 }
 
+// เครื่องนี้มี speech recognition ไหม (hydrate-safe) — ใช้ตัดสินว่าจะเสนอโหมดพูดหรือไม่ โดยไม่สร้าง instance
+export function useSpeechSupported(): boolean {
+  const hydrated = useHydrated()
+  return hydrated && !!getRecognitionCtor()
+}
+
 /**
  * ห่อ Web Speech API สำหรับจับเสียงพูด (speech-to-text)
  *

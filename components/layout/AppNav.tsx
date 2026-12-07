@@ -1,14 +1,14 @@
 "use client"
 
 // การนำทางหลักของแอป (ตาม mockup คลังภาษา) — สองรูปจากข้อมูลชุดเดียว:
-//   AppRail      desktop (lg+): Sidebar ของ design system (ตัวเดียวกับ vaultessed) — lg = แถบไอคอน / xl+ = เต็ม — คลัง / ทบทวน (ป้ายจำนวนที่รอ) / บทความ / คุย AI … จดด่วน / ตั้งค่า
-//   MobileTabBar มือถือ: แถบเมนูล่าง 5 ช่อง — คลัง / ทบทวน / บทความ / คุย AI / ตั้งค่า
+//   AppRail      desktop (lg+): Sidebar ของ design system (ตัวเดียวกับ vaultessed) — lg = แถบไอคอน / xl+ = เต็ม — ฝึก / คลัง / ทบทวน (ป้ายจำนวนที่รอ) / บทความ / คุย AI … จดด่วน / ตั้งค่า
+//   MobileTabBar มือถือ: แถบเมนูล่าง 6 ช่อง — ฝึก / คลัง / ทบทวน / บทความ / คุย AI / ตั้งค่า
 // ใช้ไอคอนและ token ของ design system เท่านั้น (สีเน้น = text-brand ของแบรนด์ mono)
 // ออฟไลน์: บทความ/คุย AI ใช้ไม่ได้ (ต้องมีเน็ต) → กัน navigation เหมือนเดิม; ทบทวนใช้ hard navigation ผ่าน onReview
 
 import Link from "next/link"
 import { useState, type ComponentType, type ReactNode } from "react"
-import { ChevronLeftIcon, ChevronRightIcon, HomeIcon, LogOutIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon, UserIcon } from "@pongpakbn/icons"
+import { ChevronLeftIcon, ChevronRightIcon, HomeIcon, MicIcon, LogOutIcon, MessageCircleIcon, NewspaperIcon, RotateCcwIcon, SettingsIcon, StickyNoteIcon, UserIcon } from "@pongpakbn/icons"
 import type { IconProps } from "@pongpakbn/icons"
 import { Badge as WdsBadge, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, IconButton, Sidebar, SidebarBrand, SidebarGroup, SidebarItem, useSidebarFrame, useWdsI18n } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -17,10 +17,12 @@ import ProfileManager from "@/components/shared/ProfileManager"
 import ProfileAvatar from "@/components/shared/ProfileAvatar"
 import ThemeToggle from "@/components/shared/ThemeToggle"
 import { cn } from "@/lib/utils"
+import type { HomeView } from "@/lib/home-view"
 import { useWorkspaceUser } from "@/lib/use-workspace-user"
 
 type NavProps = {
-  current?: "library" | "review" | "article" | "chat" // หน้าที่เปิดอยู่ (ไฮไลต์เมนู) — ค่าเริ่มต้น library
+  current?: "practice" | "library" | "review" | "article" | "chat" // หน้าที่เปิดอยู่ (ไฮไลต์เมนู) — ค่าเริ่มต้น practice
+  onHome: (view: HomeView) => void // สลับ/ไปมุมมองของหน้า "/" (ฝึก · คลัง)
   activeCode: string
   online: boolean
   dueCount: number // ป้ายจำนวนบนเมนู "ทบทวน" (0 = ไม่แสดง)
@@ -139,7 +141,7 @@ function ProfileFooter({ onSettings, onLogout }: { onSettings?: () => void; onLo
  *  วางโดย SidebarFrame ของ AppShell (prop sidebar): frame วางเป็นคอลัมน์ sticky บน desktop และใน drawer บนมือถือ
  *  และคุมสถานะย่อ/ขยายเอง (Sidebar อ่านจาก frame) — ปุ่มย่อ/ขยายอยู่ใน sidebar ข้างโลโก้ (CollapseButton · ตอนย่ออยู่ใต้โลโก้)
  *  มือถือใช้ปุ่มเมนูบนส่วนหัวของแผงเปิด drawer เหมือนเดิม */
-export function AppRail({ current = "library", activeCode, online, dueCount, hasNote, onReview, onScratchpad, onSettings, onLogout }: NavProps) {
+export function AppRail({ current = "practice", activeCode, online, dueCount, hasNote, onHome, onReview, onScratchpad, onSettings, onLogout }: NavProps) {
   const { t } = useI18n()
   return (
     <Sidebar
@@ -149,7 +151,8 @@ export function AppRail({ current = "library", activeCode, online, dueCount, has
       footer={<ProfileFooter onSettings={onSettings} onLogout={onLogout} />}
     >
       <SidebarGroup>
-        <SidebarItem label={t("nav.library")} icon={<HomeIcon />} href="/" current={current === "library"} />
+        <SidebarItem label={t("nav.practice")} icon={<MicIcon />} onClick={() => onHome("practice")} current={current === "practice"} />
+        <SidebarItem label={t("nav.library")} icon={<HomeIcon />} onClick={() => onHome("library")} current={current === "library"} />
         <SidebarItem
           label={t("nav.review")}
           icon={<RotateCcwIcon />}
@@ -187,7 +190,7 @@ function Tab({ icon: Icon, label, active, onClick, children }: { icon: Component
   )
 }
 
-export function MobileTabBar({ current = "library", activeCode, online, dueCount, onReview, onSettings }: NavProps) {
+export function MobileTabBar({ current = "practice", activeCode, online, dueCount, onHome, onReview, onSettings }: NavProps) {
   const { t } = useI18n()
   const linkTab = (href: string, icon: ComponentType<IconProps>, label: string, always = false) => {
     const Icon = icon
@@ -207,9 +210,10 @@ export function MobileTabBar({ current = "library", activeCode, online, dueCount
   return (
     <nav
       aria-label={t("nav.main")}
-      className="fixed inset-x-0 bottom-0 z-sticky grid grid-cols-5 border-t border-border-subtle bg-surface-card/95 px-1.5 pb-safe-area pt-1 backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-sticky grid grid-cols-6 border-t border-border-subtle bg-surface-card/95 px-1.5 pb-safe-area pt-1 backdrop-blur lg:hidden"
     >
-      {current === "library" ? <Tab icon={HomeIcon} label={t("nav.library")} active /> : linkTab("/", HomeIcon, t("nav.library"), true)}
+      <Tab icon={MicIcon} label={t("nav.practice")} active={current === "practice"} onClick={() => onHome("practice")} />
+      <Tab icon={HomeIcon} label={t("nav.libraryShort")} active={current === "library"} onClick={() => onHome("library")} />
       <Tab icon={RotateCcwIcon} label={t("nav.review")} active={current === "review"} onClick={onReview}>
         <Badge n={dueCount} />
       </Tab>
