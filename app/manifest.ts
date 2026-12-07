@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next"
 
 // Web App Manifest — ทำให้ติดตั้งเป็น PWA บนมือถือได้ (ตอบ identity "ใช้ตอนคุยจริง")
 // Next 16 ฝัง <link rel="manifest"> ให้อัตโนมัติเมื่อมี app/manifest.ts
-// ไอคอน PNG = โลโก้การ์ด 3 ใบล้วน (พื้นโปร่งใส ไม่มี tile) — แยก any (เต็มเฟรม)
+// ไอคอน PNG = โลโก้แมวบนพื้นขาวทึบ (มาตรฐานเดียวกับ workspace/clovork/vaultessed) — แยก any (เต็มเฟรม)
 // กับ maskable (ย่อ ~80% เข้า safe zone กัน launcher crop เป็นวงกลมแล้วโดนการ์ด)
 export default function manifest(): MetadataRoute.Manifest {
   return {
