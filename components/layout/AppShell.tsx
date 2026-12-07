@@ -13,7 +13,7 @@
 // useNavConfig() — ค่าแสดงผลเก็บเป็น state (เทียบก่อน set กัน render วน) ส่วน handler เก็บใน ref
 
 import { SidebarFrame, SidebarInset, SidebarInsetHeader, Spinner } from "@pongpakbn/ui"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react"
 import type { ReactNode } from "react"
 import { AppRail, MobileTabBar } from "@/components/layout/AppNav"
@@ -28,6 +28,7 @@ import { signOut } from "@pongpakbn/auth/browser"
 import { clearLocalCorpus } from "@/lib/clear-local-data"
 import { toast } from "@/lib/toast"
 import { useActiveLang } from "@/lib/use-lang-corpus"
+import { homeUrl, homeViewFrom, type HomeView } from "@/lib/home-view"
 import { libraryPanelUrl, SCRATCHPAD_KEY, SCRATCHPAD_MAX } from "@/lib/scratchpad"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import { useOnlineStatus } from "@/lib/use-online-status"
@@ -101,11 +102,11 @@ export function useShellPanels() {
   return { openNote: ctx.openNote }
 }
 
-function currentFromPath(pathname: string): "library" | "review" | "article" | "chat" {
+function currentFromPath(pathname: string, homeView: HomeView): "practice" | "library" | "review" | "article" | "chat" {
   if (pathname.startsWith("/review")) return "review"
   if (pathname.startsWith("/article")) return "article"
   if (pathname.startsWith("/chat")) return "chat"
-  return "library"
+  return homeView
 }
 
 const COLLAPSED_KEY = "riphsa:sidebar-collapsed"
@@ -115,7 +116,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const online = useOnlineStatus()
-  const current = currentFromPath(pathname)
+  const searchParams = useSearchParams()
+  const current = currentFromPath(pathname, homeViewFrom(searchParams.get("view"), searchParams.get("panel")))
 
   const [values, setValuesState] = useState<NavValues>(DEFAULT_VALUES)
   const setValues = useCallback((v: NavValues) => setValuesState((prev) => (sameValues(prev, v) ? prev : v)), [])
@@ -144,6 +146,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (online) router.push(url)
     else window.location.assign(url)
   }, [current, online, router, values.activeCode])
+
+  // ฝึก/คลัง อยู่หน้า "/" เดียวกัน: อยู่หน้านั้นแล้ว = สลับด้วย history (ไม่ขอ server ใช้ออฟไลน์ได้)
+  // มาจากหน้าอื่น = client navigation / ออฟไลน์ใช้ hard navigation ให้ SW เสิร์ฟ "/" ที่เก็บไว้
+  const onHome = useCallback((view: HomeView) => {
+    const url = homeUrl(view)
+    if (pathname === "/") window.history.pushState(null, "", url)
+    else if (online) router.push(url)
+    else window.location.assign(url)
+  }, [pathname, online, router])
 
   // ---- แผงที่ใช้ได้ทุกหน้า: จดด่วน · ตั้งค่า (→ จัดการข้อมูล / ออกจากระบบ) ----
   // เปิดตรงหน้าที่อยู่เลย ไม่พาไปหน้าคลัง (เดิมพาไป /?panel= แล้วรอหน้าคลังโหลดคลังจาก DB — ดูเหมือนรีโหลดทั้งหน้า)
@@ -183,13 +194,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     online,
     dueCount: values.dueCount,
     hasNote: !!note.trim(),
+    onHome,
     onReview,
     onScratchpad,
     onSettings,
     onLogout: () => setConfirmLogout(true),
   }
 
-  const title = t(current === "review" ? "nav.review" : current === "article" ? "nav.article" : current === "chat" ? "nav.chat" : "nav.library")
+  const title = t(current === "review" ? "nav.review" : current === "article" ? "nav.article" : current === "chat" ? "nav.chat" : current === "library" ? "nav.library" : "nav.practice")
 
   return (
     <NavContext.Provider value={ctx}>
@@ -251,7 +263,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       />
 
       {/* แถบล่างมือถือ — เฉพาะหน้าคลัง (หน้าอื่นมีแถบควบคุมด้านล่างของตัวเอง เช่นปุ่มให้คะแนนของ /review) */}
-      {current === "library" && <MobileTabBar {...navProps} />}
+      {(current === "practice" || current === "library") && <MobileTabBar {...navProps} />}
     </NavContext.Provider>
   )
 }

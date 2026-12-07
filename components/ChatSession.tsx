@@ -15,6 +15,8 @@ import { useNavConfig } from "@/components/layout/AppShell"
 import { VoiceInput } from "@/components/speak/VoiceInput"
 import SayAgain from "@/components/speak/SayAgain"
 import { buildChatNote } from "@/lib/chat-note"
+import { chatPracticedKey } from "@/lib/chat-practiced"
+import { todayBangkok } from "@/lib/article"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { chatHint, chatReply } from "@/lib/gemini"
 import { sentenceExists, upsertSentence } from "@/lib/db/actions"
@@ -128,6 +130,8 @@ export default function ChatSession({ lang }: { lang: string }) {
   const [storedLevel, setLevel] = useLocalStorage<ChatLevel>("riphsa:chat-level", "intermediate")
   const level: ChatLevel = isChatLevel(storedLevel) ? storedLevel : "intermediate"
   // ข้อความที่บันทึกคำแก้เป็นการ์ดแล้ว (กันกดซ้ำ) — เคลียร์พร้อมแชตใหม่เพราะ id เริ่มนับใหม่
+  // ติ๊กขั้น "คุย" ของหน้าฝึก เมื่อผู้เรียนส่งข้อความเอง
+  const [, setChattedOn] = useLocalStorage<string>(chatPracticedKey(lang), "")
   const [savedIds, setSavedIds] = useState<Set<number>>(new Set())
   const [savingId, setSavingId] = useState<number | null>(null)
   // ใบ้ "จะพูดอะไรต่อ" — ผูกกับจำนวนข้อความตอนขอ (forLen) ส่ง/รีเซ็ตแล้วจำนวนเปลี่ยน = ใบ้เก่าหายเอง
@@ -204,6 +208,7 @@ export default function ChatSession({ lang }: { lang: string }) {
     const next: Msg[] = [...msgs, { id: nextId.current++, role: "user", text }]
     setMsgs(next)
     setDraft("")
+    setChattedOn(todayBangkok())
     void request(next)
   }
 

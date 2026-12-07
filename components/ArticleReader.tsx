@@ -379,7 +379,7 @@ export default function ArticleReader({ lang }: { lang: string }) {
               <Button type="button"  onClick={retryFetch}>
                 {t("common.retry")}
               </Button>
-              <Link href="/" className={cn(buttonVariants({ variant: "secondary" }),)}>
+              <Link href="/?view=library" className={cn(buttonVariants({ variant: "secondary" }),)}>
                 {t("article.backToVault")}
               </Link>
             </div>

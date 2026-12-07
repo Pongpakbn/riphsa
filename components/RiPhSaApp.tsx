@@ -12,6 +12,8 @@ import EntryFormDialog, { type EntryFormIntent } from "@/components/vault/EntryF
 import EntryDetailSheet, { type DetailEntry } from "@/components/vault/EntryDetailSheet"
 import ConfirmDialog from "@/components/shared/ConfirmDialog"
 import LookupDialog from "@/components/lookup/LookupDialog"
+import PracticeView from "@/components/practice/PracticeView"
+import { homeUrl, homeViewFrom } from "@/lib/home-view"
 import RephraseDialog from "@/components/lookup/RephraseDialog"
 import CollectionShelves from "@/components/vault/CollectionShelves"
 import { VaultTabs, ViewToggle } from "@/components/vault/VaultTabs"
@@ -67,6 +69,10 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   // state ค้นหา + ภาษาปัจจุบัน (persist ภาษาล่าสุด — กลับจาก /review, /article แล้วได้ภาษาเดิม)
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCode, setActiveCode] = useActiveLang(defaultLang)
+  // มุมมองของ "/": ฝึก (เริ่มต้น) หรือคลัง — สลับด้วย history API ไม่ขอหน้าจาก server ซ้ำ (ใช้ออฟไลน์ได้)
+  const searchParams = useSearchParams()
+  const panelParam = searchParams.get('panel')
+  const view = homeViewFrom(searchParams.get('view'), panelParam)
 
   // ---- offline bootstrap ----
   // snapshot คลังล่าสุด — อ่านแบบ hydration-safe (server เห็น null ก่อน ผ่าน useSyncExternalStore)
@@ -160,7 +166,7 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
     const observer = new ResizeObserver(measure)
     observer.observe(scroller)
     return () => observer.disconnect()
-  }, [activeList, viewMode, isLoadingThisLang, langLoadFailed])
+  }, [view, activeList, viewMode, isLoadingThisLang, langLoadFailed])
 
   // ---- กันบันทึกซ้ำ — ทุกทางเข้าบันทึก (ฟอร์ม/หาคำแปล/พูดอีกแบบ) ผ่าน guard นี้ (แยกเป็น hook — ดู lib/use-guarded-saves.ts) ----
   const { saveSentenceGuarded, saveVocabGuarded } = useGuardedSaves(current, saveSentence, saveVocab, t)
@@ -177,8 +183,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   const openAddVocab = useCallback(() => openForm({ kind: "add-vocab" }), [openForm])
   // "ส่งโน้ตเข้าคลัง" จากหน้าอื่น → มาที่ /?panel=compose แล้วเปิดฟอร์มเพิ่มประโยคพร้อมข้อความโน้ต
   // (แผงจดด่วน/ตั้งค่าอยู่ที่ AppShell เปิดได้ทุกหน้าแล้ว — ที่นี่เหลือเฉพาะฟอร์มที่เป็นของหน้าคลัง)
-  const searchParams = useSearchParams()
-  const panelParam = searchParams.get('panel')
   const [handledPanel, setHandledPanel] = useState<string | null>(null)
   if (panelParam && panelParam !== handledPanel) {
     setHandledPanel(panelParam)
@@ -186,14 +190,14 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
   }
   // ลบ ?panel= ออกจาก URL โดยไม่ขอหน้าจาก server ซ้ำ (router.replace จะดึงหน้า "/" ใหม่ทั้งรอบ)
   useEffect(() => {
-    if (panelParam) window.history.replaceState(null, '', '/')
+    if (panelParam) window.history.replaceState(null, '', homeUrl('library'))
   }, [panelParam])
   const openEditVocab = (item: Vocab) => openForm({ kind: "edit-vocab", item })
 
 
   // คีย์ลัด "/" ค้นหา, "n" เพิ่มรายการ — ปิดเมื่อมี dialog ใดเปิดอยู่ (lib/use-vault-shortcuts.ts)
   useVaultShortcuts({
-    blocked: isFormOpen || !!confirmDel || lookupOpen || !!rephraseTarget,
+    blocked: view === 'practice' || isFormOpen || !!confirmDel || lookupOpen || !!rephraseTarget,
     searchInputId: 'search-input',
     onAdd: activeList === 'vocab' ? openAddVocab : openAddSentence,
   })
@@ -266,7 +270,11 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
     activeCode, dueCount,
     onReview: openReview,
     // ส่งโน้ตเข้าคลัง (จากแผงจดด่วนของ AppShell) → ฟอร์มเพิ่มประโยคของหน้านี้ / นำเข้าข้อมูลเสร็จ → โหลดคลังใหม่
-    onSendNote: (text: string) => openForm({ kind: "add-sentence", prefill: text, fromScratchpad: true }),
+    onSendNote: (text: string) => {
+      // ฟอร์มอยู่ในมุมมองคลังเท่านั้น — ส่งจากหน้าฝึกต้องสลับไปก่อน
+      if (view === 'practice') window.history.pushState(null, '', homeUrl('library'))
+      openForm({ kind: "add-sentence", prefill: text, fromScratchpad: true })
+    },
     onDataChanged: () => { void refreshAfterWrite() },
     // ตัวเลือกภาษาบนแถบบน → หน้าคลังเปลี่ยนเอง (โหลดคลังภาษาใหม่ + ล้างคำค้นของภาษาเก่า)
     onLangChange: (code: string) => { setActiveCode(code); setSearchQuery('') },
@@ -285,6 +293,28 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
             {t("common.retry")}
           </Button>
         </div>
+      </div>
+    )
+  }
+
+  if (view === 'practice') {
+    return (
+      <div className="min-h-screen bg-background-canvas text-text-primary lg:min-h-0">
+        {(!online || usingSnapshot) && (
+          <div className="mx-auto w-full max-w-2xl px-4 pt-4 md:px-6">
+            {!online && <OfflineBanner kind="offline" />}
+            {usingSnapshot && <OfflineBanner kind="stale" savedAt={bootSnapshot?.savedAt} />}
+          </div>
+        )}
+        <PracticeView
+          corpus={current}
+          lang={activeCode}
+          online={online}
+          reviewLog={reviewLog}
+          onStart={openReview}
+          onSpeak={handleSpeak}
+          onOpenLibrary={() => window.history.pushState(null, '', homeUrl('library'))}
+        />
       </div>
     )
   }
@@ -591,8 +621,6 @@ export default function RiPhSaApp({ seed, defaultLang, seedFailed, reviewLog = [
         {/* แผง "วันนี้" — desktop คอลัมน์ขวา / มือถือการ์ดย่อบนสุด (max-lg:order-first ดันขึ้นก่อนคอลัมน์กลาง) */}
         <TodayPanel
           corpus={current}
-          lang={activeCode}
-          online={online}
           reviewLog={reviewLog}
           situation={situation}
           onPickSituation={pickSituation}
