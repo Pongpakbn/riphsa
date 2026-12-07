@@ -5,6 +5,7 @@
 
 import { applyThaiRegister, type ThaiRegister } from '@/lib/thai-register'
 import { splitByDue } from '@/lib/srs'
+import { saidBefore } from '@/lib/chat-note'
 import type { Grade, ReviewGradeInput, Sentence, SrsState, Vocab } from '@/lib/types'
 
 // การ์ดทบทวน 1 ใบ — รวมประโยค/คำศัพท์เป็นรูปแบบเดียวกัน
@@ -17,12 +18,21 @@ export type ReviewCard = {
   reading?: string
   hint?: string // ป้ายเล็ก (ประเภทคำ) — เฉพาะคำศัพท์
   srs?: SrsState // สถานะ SRS ตอนสร้าง deck — ใช้พรีวิวระยะบนปุ่มให้คะแนน (ไม่มี = การ์ดใหม่)
+  fromChat?: boolean // เก็บมาจากคุยกับ AI (tag "chat") — หน้าเริ่มรอบแนะนำให้ใช้โหมดพูด
+  said?: string // สิ่งที่ผู้เรียนเคยพูดก่อนถูกแก้ (จาก note) — โชว์ตอนเฉลย
   requeued?: boolean // สำเนาที่ต่อคิวกลับมาเพราะตอบ "ลืม" — ให้คะแนนแล้วไม่ทับคะแนนแรก (ดู applyGrade)
 }
 
 // แปลงรายการในคลังเป็นการ์ด — ใช้ทั้งตอนสร้าง deck และตอนแก้การ์ดกลางรอบ (คำใบ้ต้องผ่าน register เดียวกัน)
 export function sentenceCard(s: Sentence, register: ThaiRegister): ReviewCard {
-  return { id: `s-${s.id}`, itemId: s.id, type: 'sentence', cue: applyThaiRegister(s.thai, register), target: s.sentence, reading: s.reading, srs: s.srs }
+  const card: ReviewCard = { id: `s-${s.id}`, itemId: s.id, type: 'sentence', cue: applyThaiRegister(s.thai, register), target: s.sentence, reading: s.reading, srs: s.srs }
+  // เติมเฉพาะการ์ดจากแชต — การ์ดอื่นรูปร่างเดิม
+  if (s.tags?.includes('chat')) {
+    card.fromChat = true
+    const said = saidBefore(s.note)
+    if (said) card.said = said
+  }
+  return card
 }
 export function vocabCard(v: Vocab, register: ThaiRegister): ReviewCard {
   return { id: `v-${v.id}`, itemId: v.id, type: 'vocab', cue: applyThaiRegister(v.thai, register), target: v.word, reading: v.reading, hint: v.pos || undefined, srs: v.srs }

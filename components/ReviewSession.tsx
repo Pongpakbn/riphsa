@@ -21,6 +21,9 @@ import { Card, CardContent } from "@/components/ui/card"
 import SpeakButton, { SpeakResultContext, speakScoreMeta, SpeakDiff, type SpeakResult } from "@/components/speak/SpeakButton"
 import ReviewGradeBar, { GRADE_OPTIONS, useGradeIntervalLabel } from "@/components/review/ReviewGradeBar"
 import ReviewTypingPanel from "@/components/review/ReviewTypingPanel"
+import ReviewSpeakPanel from "@/components/review/ReviewSpeakPanel"
+import { effectiveReviewMode, suggestGrade } from "@/lib/review-speak"
+import { useSpeechSupported } from "@/lib/use-speech-recognition"
 import ReviewSidePanel from "@/components/review/ReviewSidePanel"
 import MemoryStatusBadge from "@/components/vault/MemoryStatusBadge"
 import { useNavConfig } from "@/components/layout/AppShell"
@@ -52,16 +55,13 @@ import { normalizeLangData } from "@/lib/data"
 import { useSpeak } from "@/lib/use-speech"
 import { useSpeechRate } from "@/lib/use-speech-rate"
 import { useThaiRegister } from "@/lib/use-thai-register"
-import { useNewPerDay, useDailyGoal } from "@/lib/use-review-settings"
+import { useNewPerDay, useDailyGoal, useReviewMode } from "@/lib/use-review-settings"
 import { usePersistUnfinishedSession, useReviewGrades } from "@/lib/use-review-queue"
 import { useEditDialogState, useReviewCardEdit } from "@/lib/use-review-card-edit"
 import { cn } from "@/lib/utils"
 import { estimateMinutes } from "@/lib/today"
 import type { Grade, Level, ReviewGradeInput, LangData, Sentence, Vocab } from "@/lib/types"
 import type { ReviewCard } from "@/lib/review-session"
-
-// รูปแบบการฝึก: flip = พลิกการ์ดแบบเดิม, typing = พิมพ์จากความจำแล้วตรวจ (retrieval practice)
-type Mode = "flip" | "typing"
 
 type SaveStatus = "idle" | "saving" | "saved" | "queued" | "error"
 
@@ -99,7 +99,10 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   // เริ่มที่ "ค้างวันนี้" — สิ่งที่ผู้เรียนส่วนใหญ่ต้องการ (ขอบเขตอื่นอยู่ใต้ "ปรับแต่ง")
   const [scope, setScope] = useState<ReviewScope>("due")
   // รูปแบบการฝึก + ตัวเลือกฟังเป็นคำใบ้ + กรองระดับ — คงไว้ตลอดการเข้าหน้า (ไม่ reset ตอนจบรอบ)
-  const [mode, setMode] = useState<Mode>("flip")
+  // flip = พลิกการ์ด · typing = พิมพ์จากความจำ · speak = พูดจากความจำ — จำค่าล่าสุด (lib/review-speak.ts)
+  const [storedMode, setMode] = useReviewMode()
+  const speechSupported = useSpeechSupported()
+  const mode = effectiveReviewMode(storedMode, speechSupported)
   const [listening, setListening] = useState(false)
   // ทิศของการ์ด: produce = เห็นไทย นึกภาษาเป้าหมาย (ฝึกพูด) / recognize = เห็นภาษาเป้าหมาย นึกความหมาย (ฝึกเข้าใจ)
   // ใช้ตารางนัดเดียวกันทั้งสองทิศ (ไม่แยก SRS ต่อทิศแบบ Anki — ยังไม่เพิ่มฟิลด์ใน DB)
@@ -260,6 +263,9 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   const recognize = direction === "recognize" && mode === "flip"
   const progress = sessionProgress(session)
   const speakMeta = speakResult ? speakScoreMeta(speakResult.score, t) : null
+  // โหมดพูด: คะแนนแนะนำเกรด (ปุ่มเด่น + Space/Enter) — ผู้เรียนกดเกรดอื่นได้
+  const suggested = mode === "speak" && speakResult ? suggestGrade(speakResult.score) : undefined
+  const chatCards = fSentences.filter((s) => s.tags?.includes("chat")).length
 
   // streak ของ done-screen — แทนแถวของวันนี้ด้วย "ฐานตอนเปิดหน้า + ที่ทำในรอบนี้" กันนับซ้ำ
   // (server ยังไม่รู้รอบนี้ระหว่าง refresh ไหลมา และ computeStreak รวมซ้ำต่อวันให้เองถ้ามีหลายแถว)
@@ -301,7 +307,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
     }
     if (e.key === " " || (revealed && e.key === "Enter")) {
       e.preventDefault()
-      if (revealed) handleGrade(3)
+      if (revealed) handleGrade(suggested ?? 3)
       else reveal()
     } else if (e.key === "ArrowRight") {
       e.preventDefault()
@@ -351,7 +357,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
     } else if (recognize) {
       // ทิศ recognize: โจทย์คือภาษาเป้าหมาย → ได้ยินตั้งแต่เข้าการ์ด (เหมือนได้ยินคนพูด) ไม่เล่นซ้ำตอนเฉลย
       if (!revealed) speakCard(c.target)
-    } else if (mode === "flip" && revealed) {
+    } else if ((mode === "flip" || mode === "speak") && revealed) {
       speakCard(c.target)
     }
   }, [loadFailed, phase, listening, mode, recognize, revealed, index, deck])
@@ -415,6 +421,14 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                   )}
                 </p>
               )}
+              {chatCards > 0 && speechSupported && mode !== "speak" && (
+                <p className="mt-2 text-caption text-text-secondary">
+                  {t("review.chatSpeakHint", { n: chatCards })}{" "}
+                  <Button type="button" variant="link" size="sm" className="h-auto" onClick={() => setMode("speak")}>
+                    {t("review.useSpeakMode")}
+                  </Button>
+                </p>
+              )}
               <Button
                 type="button"
                 variant="ghost"
@@ -445,7 +459,11 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                     ariaLabel={t("review.optMode")}
                     value={mode}
                     onChange={setMode}
-                    options={[{ id: "flip", label: t("review.modeFlip") }, { id: "typing", label: t("review.modeTyping") }]}
+                    options={[
+                      { id: "flip", label: t("review.modeFlip") },
+                      { id: "typing", label: t("review.modeTyping") },
+                      ...(speechSupported ? [{ id: "speak" as const, label: t("review.modeSpeak") }] : []),
+                    ]}
                   />
                 </OptionRow>
                 {mode === "flip" && (
@@ -616,21 +634,36 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                       <div className="mt-3 flex items-center justify-center gap-2">
                         <IconButton label={t("common.listen")} size="lg" variant="secondary" icon={<Volume2Icon size="md"  />} onClick={() => onSpeak(card.target)} />
                         <IconButton label={t("review.listenSlowAria")} size="lg" variant="secondary" icon={<TurtleIcon size="md"  />} onClick={() => onSpeak(card.target, { rate: SLOW_SPEAK_RATE })} />
-                        <SpeakButton target={card.target} lang={tts} buttonClassName="h-10 w-10" />
+                        {/* โหมดพูดมีปุ่มไมค์ของตัวเองด้านล่าง — SpeakButton ตอน mount จะส่ง null มาล้างผลคะแนนทิ้ง */}
+                        {mode !== "speak" && <SpeakButton target={card.target} lang={tts} buttonClassName="h-10 w-10" />}
                       </div>
                     </div>
-                  ) : (
+                  ) : mode === "flip" ? (
                     <p className="text-caption text-text-secondary mt-2">
                       <span className="sm:hidden">{t("review.guessHint")}</span>
                       <span className="hidden sm:inline">{t("review.flipHintKey", { key: "Space" })}</span>
                     </p>
+                  ) : null}
+                  {mode === "speak" && (
+                    <ReviewSpeakPanel
+                      key={card.id}
+                      target={card.target}
+                      lang={tts}
+                      onScored={(r) => {
+                        setSpeakResult(r)
+                        if (!revealed) reveal()
+                      }}
+                    />
+                  )}
+                  {revealed && card.said && (
+                    <p className="text-caption text-text-secondary wrap-anywhere">{t("review.saidBefore", { text: card.said })}</p>
                   )}
                 </CardContent>
               </Card>
             </div>
 
             {/* ผลฝึกพูดของการ์ดนี้ — รับจาก SpeakButton ผ่าน context วาด inline (ไม่มีปัญหาล้นขอบ) */}
-            {mode === "flip" && speakResult && speakMeta && (
+            {mode !== "typing" && speakResult && speakMeta && (
               <div className="rounded-container-md border border-border-subtle bg-background-subtle/30 p-3 text-center">
                 <span className={cn("inline-block text-caption font-semibold px-2 py-0.5 rounded-control-md", speakMeta.className)}>
                   {speakMeta.text} ({speakResult.score}%)
@@ -647,8 +680,8 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                 ก่อนพลิก (โหมดพลิก) = "พลิกดูคำตอบ" · หลังพลิก/ตรวจ = แถบให้คะแนนที่บอกว่าจะเจออีกเมื่อไร
                 ย้อน/ข้ามลดเป็นลิงก์เล็กด้านล่าง — ข้ามได้แต่ไม่ใช่ทางที่ชวนกด (SRS ต้องได้คะแนน) */}
             {revealed ? (
-              <ReviewGradeBar onGrade={handleGrade} srs={card.srs} />
-            ) : mode === "flip" ? (
+              <ReviewGradeBar onGrade={handleGrade} srs={card.srs} suggested={suggested} />
+            ) : mode !== "typing" ? (
               <Button size="lg" className="w-full" onClick={reveal}>
                 <EyeIcon size="sm"  /> {t("review.reveal")}
                 <kbd className="hidden sm:inline font-mono text-caption text-action-primary-foreground/60">Space</kbd>
