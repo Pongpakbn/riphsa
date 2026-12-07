@@ -16,7 +16,7 @@ import { todayBangkok } from "@/lib/article"
 import { dayMonthLabel } from "@/lib/date-labels"
 import { computeStreak, type ReviewLogEntry } from "@/lib/streak"
 import {
-  LEECH_FILTER, estimateMinutes, leechCount, memoryCounts, phraseOfDay, situationKey, situations, todayQueueCount,
+  LEECH_FILTER, categoryLabel, estimateMinutes, leechCount, memoryCounts, phraseOfDay, situations, todayQueueCount,
 } from "@/lib/today"
 import { useDailyGoal, useNewPerDay } from "@/lib/use-review-settings"
 import { cn } from "@/lib/utils"
@@ -82,10 +82,7 @@ export default function TodayPanel({ corpus, reviewLog, situation, onPickSituati
   const leeches = useMemo(() => leechCount(corpus), [corpus])
   const { streak, todayCount, goalMet } = computeStreak(reviewLog, today, dailyGoal)
   const [showOpen, setShowOpen] = useState(false)
-  const labelOf = (id: string) => {
-    const key = situationKey(id)
-    return key ? t(key) : id
-  }
+  const labelOf = (id: string) => categoryLabel(id, t)
   // ป้ายวันที่ตายตัว (ไม่ใช้ Intl — ICU ของ server/เบราว์เซอร์ย่อวันไม่ตรงกัน → hydration mismatch) ดู lib/date-labels.ts
   const dateLabel = dayMonthLabel(locale, today)
   const total = counts.new + counts.learning + counts.known

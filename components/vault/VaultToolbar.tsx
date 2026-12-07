@@ -1,8 +1,7 @@
 "use client"
 
-// แถบตัวกรองของรายการ (ตาม mockup) — ชิปสถานะความจำ (ทุกสถานะ/ใหม่/กำลังจำ/จำได้แล้ว/คำยาก) · ระดับ · เรียงลำดับ (ชิดขวา)
+// แถบตัวกรองของรายการ (ตาม mockup) — ชิปสถานะความจำ (ทุกสถานะ/ใหม่/กำลังจำ/จำได้แล้ว/คำยาก) · เรียงลำดับ (ชิดขวา)
 //   - โปรด/คั่นหน้า: desktop อยู่ใน LibrarySidebar แล้ว → ที่นี่แสดงเฉพาะมือถือ/แท็บเล็ต (max-lg) ที่ไม่มีแถบข้าง
-//   - ระดับ = dropdown ที่ item อ่านว่า "ระดับ 2 · กลาง" แทนปุ่มเลขเปล่า (เห็นความหมายทั้งใน popup และ trigger)
 //   - ชิปสถานะใช้สี color.label.* ของ design system คู่กับจุด+ข้อความ ไม่พึ่งสีอย่างเดียว
 
 import { BookmarkIcon, StarIcon } from "@pongpakbn/icons"
@@ -10,13 +9,8 @@ import { Select, Button, SegmentedControl } from "@pongpakbn/ui"
 import { useI18n } from "@/components/shared/I18nProvider"
 import { cn } from "@/lib/utils"
 import { SORT_MODES, type SortMode } from "@/lib/vault-query"
-import { LEVELS } from "@/lib/level"
-import type { Level } from "@/lib/types"
 import type { TKey } from "@/lib/i18n"
 import type { StatusFilter } from "@/lib/use-vault-query"
-
-// คำอธิบายระดับต่อท้ายชื่อระดับใน dropdown (1=ง่าย 2=กลาง 3=ยาก — ดู lib/level.ts)
-const LEVEL_HINT: Record<Level, TKey> = { 1: "filters.levelEasy", 2: "filters.levelMedium", 3: "filters.levelHard" }
 
 // ชื่อมนุษย์ของ sort mode — ใช้ทั้งใน item และ prop items ของ Select
 // (base-ui SelectValue แสดง "ค่าดิบ" บน trigger ถ้าไม่มี items → เดิม trigger โชว์ "newest" พิมพ์เล็ก)
@@ -45,10 +39,6 @@ type VaultToolbarProps = {
   onToggleFavorite: () => void
   onlyToReview: boolean
   onToggleToReview: () => void
-  // กรองตามระดับความยาก — ซ่อนตัวเลือกเมื่อคลังภาษานี้ยังไม่มีข้อมูลระดับเลย
-  hasLevels: boolean
-  levelFilter: Level | null
-  onLevelChange: (level: Level | null) => void
   className?: string
 }
 
@@ -61,9 +51,6 @@ export default function VaultToolbar({
   onToggleFavorite,
   onlyToReview,
   onToggleToReview,
-  hasLevels,
-  levelFilter,
-  onLevelChange,
   className,
 }: VaultToolbarProps) {
   const { t } = useI18n()
@@ -109,24 +96,6 @@ export default function VaultToolbar({
         <BookmarkIcon size="sm" className={cn(onlyToReview && "fill-current")} /> {t("filters.bookmark")}
       </Button>
 
-      {hasLevels && (
-        <Select
-          size="sm"
-          className="w-fit"
-          value={levelFilter === null ? "all" : String(levelFilter)}
-          aria-label={t("filters.levelLabel")}
-          options={[
-            { value: "all", label: t("filters.levelAll") },
-            ...LEVELS.map((n) => ({ value: String(n), label: `${t("filters.levelN", { n })} · ${t(LEVEL_HINT[n])}` })),
-          ]}
-          onValueChange={(v) => {
-            if (v === "all") return onLevelChange(null)
-            const n = Number(v)
-            if ((LEVELS as readonly number[]).includes(n)) onLevelChange(n as Level)
-          }}
-        />
-      )}
-
       {/* เรียงลำดับ — ชิดขวา (ml-auto) ตาม mockup */}
       <Select
         size="sm"
@@ -134,7 +103,7 @@ export default function VaultToolbar({
         value={sortMode}
         onValueChange={(v) => { if ((SORT_MODES as readonly string[]).includes(v)) onSortChange(v as SortMode) }}
         aria-label={t("filters.sortAria")}
-        options={SORT_MODES.map((m) => ({ value: m, label: t(SORT_LABEL[m]) }))}
+        options={SORT_MODES.filter((m) => m !== "level").map((m) => ({ value: m, label: t(SORT_LABEL[m]) }))}
       />
     </div>
   )

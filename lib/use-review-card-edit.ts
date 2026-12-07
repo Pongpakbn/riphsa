@@ -1,7 +1,7 @@
 "use client"
 
 // hook: แก้การ์ดกลางรอบทบทวน (คีย์ E แบบ Anki) — เจอคำแปล/คำสะกดผิดตอนทบทวนแล้วแก้ได้ทันที ไม่ต้องออกไปหาในคลัง
-// ทางเขียนเดียวกับหน้าคลัง: กันซ้ำ (isDuplicate*) → Server Action upsert* → toast
+// ทางเขียนเดียวกับหน้าคลัง: กันซ้ำ (isDuplicateSentence) → Server Action upsertSentence → toast
 // ไม่ทำ optimistic ของคลังทั้งก้อนเหมือน useCorpusWrites เพราะหน้าทบทวนถือ deck เป็น snapshot ของตัวเอง —
 // ผู้เรียกอัปเดตการ์ดใน deck เอง (updateCard) แล้ว refresh ให้ prop คลังไหลมาใหม่
 //
@@ -9,11 +9,11 @@
 
 import { useState, useTransition } from "react"
 import { toast } from "@/lib/toast"
-import { isDuplicateSentence, isDuplicateVocab } from "@/lib/data"
-import { upsertSentence, upsertVocab } from "@/lib/db/actions"
+import { isDuplicateSentence } from "@/lib/data"
+import { upsertSentence } from "@/lib/db/actions"
 import { markEffectivelyOffline, markOnline } from "@/lib/use-online-status"
 import type { TFunction, TKey } from "@/lib/i18n"
-import type { LangData, Sentence, Vocab } from "@/lib/types"
+import type { LangData, Sentence } from "@/lib/types"
 
 export function useReviewCardEdit(lang: string, corpus: LangData, t: TFunction, onSaved: () => void) {
   const [pending, startTransition] = useTransition()
@@ -44,15 +44,7 @@ export function useReviewCardEdit(lang: string, corpus: LangData, t: TFunction, 
     return run(() => upsertSentence(lang, item), "toasts.savedSentence", "toasts.saveSentenceFailed")
   }
 
-  const saveVocab = async (item: Vocab): Promise<boolean> => {
-    if (isDuplicateVocab(item, corpus.vocab)) {
-      toast(t("toasts.dupVocab", { word: item.word }))
-      return false
-    }
-    return run(() => upsertVocab(lang, item), "toasts.savedVocab", "toasts.saveVocabFailed")
-  }
-
-  return { pending, saveSentence, saveVocab }
+  return { pending, saveSentence }
 }
 
 // hook เล็กๆ คุมการเปิดฟอร์มแก้ — nonce เปลี่ยนทุกครั้งที่เปิด ให้ EntryFormDialog remount อ่านค่าใหม่ (pattern เดียวกับหน้าคลัง)

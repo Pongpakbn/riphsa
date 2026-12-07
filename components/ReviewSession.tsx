@@ -50,7 +50,6 @@ import {
   type ReviewSessionAction,
   type ReviewSessionState,
 } from "@/lib/review-session"
-import { LEVELS } from "@/lib/level"
 import { computeStreak, type ReviewLogEntry } from "@/lib/streak"
 import { todayBangkok } from "@/lib/article"
 import { LANG_BY_CODE } from "@/lib/languages"
@@ -63,7 +62,7 @@ import { usePersistUnfinishedSession, useReviewGrades } from "@/lib/use-review-q
 import { useEditDialogState, useReviewCardEdit } from "@/lib/use-review-card-edit"
 import { cn } from "@/lib/utils"
 import { estimateMinutes } from "@/lib/today"
-import type { Grade, Level, ReviewGradeInput, LangData, Sentence, Vocab } from "@/lib/types"
+import type { Grade, ReviewGradeInput, LangData, Sentence } from "@/lib/types"
 import type { ReviewCard } from "@/lib/review-session"
 
 type SaveStatus = "idle" | "saving" | "saved" | "queued" | "error"
@@ -101,7 +100,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   const { phase, deck, index, revealed, grades } = session
   // เริ่มที่ "ค้างวันนี้" — สิ่งที่ผู้เรียนส่วนใหญ่ต้องการ (ขอบเขตอื่นอยู่ใต้ "ปรับแต่ง")
   const [scope, setScope] = useState<ReviewScope>("due")
-  // รูปแบบการฝึก + ตัวเลือกฟังเป็นคำใบ้ + กรองระดับ — คงไว้ตลอดการเข้าหน้า (ไม่ reset ตอนจบรอบ)
+  // รูปแบบการฝึก + ตัวเลือกฟังเป็นคำใบ้ — คงไว้ตลอดการเข้าหน้า (ไม่ reset ตอนจบรอบ)
   // flip = พลิกการ์ด · typing = พิมพ์จากความจำ · speak = พูดจากความจำ — จำค่าล่าสุด (lib/review-speak.ts)
   const [storedMode, setMode] = useReviewMode()
   const speechSupported = useSpeechSupported()
@@ -114,7 +113,6 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   // ใช้ตารางนัดเดียวกันทั้งสองทิศ (ไม่แยก SRS ต่อทิศแบบ Anki — ยังไม่เพิ่มฟิลด์ใน DB)
   const [direction, setDirection] = useState<"produce" | "recognize">("produce")
   const [showOptions, setShowOptions] = useState(false)
-  const [levelFilter, setLevelFilter] = useState<Level | null>(null)
   // ผลฝึกพูดของการ์ดปัจจุบัน — รับจาก SpeakButton ผ่าน context แล้ววาด inline (ไม่ล้นขอบจอแคบ)
   const [speakResult, setSpeakResult] = useState<SpeakResult | null>(null)
   // สถานะการส่งคะแนน + จำนวนการ์ดใหม่ของรอบนี้ (นับตอนกดส่ง — หลัง refresh ข้อมูล srs เปลี่ยนแล้ว)
@@ -143,21 +141,15 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   const editDialog = useEditDialogState<EntryFormIntent>()
   const cardEdit = useReviewCardEdit(lang, current, t, () => router.refresh())
 
-  // กรองระดับก่อนทุกการนับ/สร้าง deck — ใช้กับทุก scope (ทบทวน "ของง่ายก่อน" ได้ทั้ง due/ทั้งหมด/โปรด)
-  // รายการที่ยังไม่ระบุระดับตกเมื่อเลือก 1/2/3 — เจตนา: "เฉพาะระดับนี้" (null = ทุกระดับรวมที่ไม่ระบุ)
-  const hasLevels = sentences.some((s) => s.level !== undefined) || vocab.some((v) => v.level !== undefined)
-  const fSentences = levelFilter === null ? sentences : sentences.filter((s) => s.level === levelFilter)
-  const fVocab = levelFilter === null ? vocab : vocab.filter((v) => v.level === levelFilter)
-
-  const totalAll = fSentences.length + fVocab.length
-  const totalFav = fSentences.filter((s) => s.favorite ?? false).length + fVocab.filter((v) => v.favorite ?? false).length
-  const totalReview = fSentences.filter((s) => s.toReview ?? false).length + fVocab.filter((v) => v.toReview ?? false).length
+  const totalAll = sentences.length + vocab.length
+  const totalFav = sentences.filter((s) => s.favorite ?? false).length + vocab.filter((v) => v.favorite ?? false).length
+  const totalReview = sentences.filter((s) => s.toReview ?? false).length + vocab.filter((v) => v.toReview ?? false).length
   // นับ due สดตอน render (pure — เกณฑ์เดียวกับ badge บน toolbar) — "now" ใหม่ทุก render ไม่ cache ข้ามวัน
-  const dueSplit = phase !== "done" ? splitByDue({ sentences: fSentences, vocab: fVocab }) : null
+  const dueSplit = phase !== "done" ? splitByDue({ sentences: sentences, vocab: vocab }) : null
   const dueCount = dueSplit ? dueSplit.dueSentences.length + dueSplit.dueVocab.length : 0
   // เมนูซ้ายอยู่ที่ layout ร่วม — ส่งภาษา + ป้ายจำนวนที่รอ (กด "ทบทวน" บนหน้านี้ = ไม่ทำอะไร จัดการใน AppShell)
   useNavConfig({ activeCode: lang, dueCount })
-  const totalDue = dueCount + Math.min(fSentences.filter((s) => !s.srs).length + fVocab.filter((v) => !v.srs).length, newPerDay)
+  const totalDue = dueCount + Math.min(sentences.filter((s) => !s.srs).length + vocab.filter((v) => !v.srs).length, newPerDay)
 
   const available = scope === "favorites" ? totalFav : scope === "review" ? totalReview : scope === "due" ? totalDue : totalAll
 
@@ -205,7 +197,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
     // ตรึงค่าไว้ในรอบนี้ แล้วล้างธง ไม่ให้ค้างไปรอบหน้า
     setListening(listening)
     setListenOnce(false)
-    act({ type: "start", deck: buildDeck(fSentences, fVocab, scope, newPerDay, register, { focus: starterFocus }) })
+    act({ type: "start", deck: buildDeck(sentences, vocab, scope, newPerDay, register, { focus: starterFocus }) })
   }
   // ทวนเฉพาะคำที่ตอบ "ลืม" ในรอบที่เพิ่งจบ — สร้างการ์ดจากคลังล่าสุด (สถานะ SRS หลังส่งคะแนน → ระยะบนปุ่มถูก)
   // ให้คะแนน "จำได้" ตอนนี้ไม่ดันระยะออกไป (ยังไม่ถึงนัด 10 นาที → gradeSrs ถือเป็นทบทวนก่อนกำหนด) — เป็นการซ้อมล้วน
@@ -228,30 +220,17 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
     setStamp(null)
     act({ type: "undo" })
   }
+  // การ์ดที่แก้ได้มีแต่ประโยค (เลิกใช้การ์ดคำศัพท์เดี่ยว)
   const openEdit = () => {
     const c = deck[index]
-    if (!c) return
-    if (c.type === "sentence") {
-      const item = sentences.find((x) => x.id === c.itemId)
-      if (item) editDialog.openFor({ kind: "edit-sentence", item })
-    } else {
-      const item = vocab.find((x) => x.id === c.itemId)
-      if (item) editDialog.openFor({ kind: "edit-vocab", item })
-    }
+    const item = c && sentences.find((x) => x.id === c.itemId)
+    if (item) editDialog.openFor({ kind: "edit-sentence", item })
   }
   const saveEditedSentence = async (item: Sentence) => {
     const ok = await cardEdit.saveSentence(item)
     if (ok) {
       const { cue, target, reading, hint } = sentenceCard(item, register)
       act({ type: "updateCard", kind: "sentence", itemId: item.id, patch: { cue, target, reading, hint } })
-    }
-    return ok
-  }
-  const saveEditedVocab = async (item: Vocab) => {
-    const ok = await cardEdit.saveVocab(item)
-    if (ok) {
-      const { cue, target, reading, hint } = vocabCard(item, register)
-      act({ type: "updateCard", kind: "vocab", itemId: item.id, patch: { cue, target, reading, hint } })
     }
     return ok
   }
@@ -277,7 +256,7 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   const speakMeta = speakResult ? speakScoreMeta(speakResult.score, t) : null
   // โหมดพูด: คะแนนแนะนำเกรด (ปุ่มเด่น + Space/Enter) — ผู้เรียนกดเกรดอื่นได้
   const suggested = mode === "speak" && speakResult ? suggestGrade(speakResult.score) : undefined
-  const chatCards = fSentences.filter((s) => s.tags?.includes("chat")).length
+  const chatCards = sentences.filter((s) => s.tags?.includes("chat")).length
 
   // streak ของ done-screen — แทนแถวของวันนี้ด้วย "ฐานตอนเปิดหน้า + ที่ทำในรอบนี้" กันนับซ้ำ
   // (server ยังไม่รู้รอบนี้ระหว่าง refresh ไหลมา และ computeStreak รวมซ้ำต่อวันให้เองถ้ามีหลายแถว)
@@ -494,16 +473,6 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                         { id: "produce", label: t("review.dirProduce", { lang: langLabel ?? "" }) },
                         { id: "recognize", label: t("review.dirRecognize", { lang: langLabel ?? "" }) },
                       ]}
-                    />
-                  </OptionRow>
-                )}
-                {hasLevels && (
-                  <OptionRow label={t("filters.levelLabel")}>
-                    <Segmented
-                      ariaLabel={t("filters.levelLabel")}
-                      value={levelFilter === null ? "all" : String(levelFilter)}
-                      onChange={(v) => setLevelFilter(v === "all" ? null : (Number(v) as Level))}
-                      options={[{ id: "all", label: t("filters.levelAll") }, ...LEVELS.map((n) => ({ id: String(n), label: String(n) }))]}
                     />
                   </OptionRow>
                 )}
@@ -820,8 +789,6 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
         intent={editDialog.target}
         pending={cardEdit.pending}
         onSaveSentence={saveEditedSentence}
-        onSaveVocab={saveEditedVocab}
-        onSpeak={onSpeak}
       />
     </div>
   )

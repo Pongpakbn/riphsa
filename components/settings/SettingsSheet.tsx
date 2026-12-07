@@ -179,6 +179,10 @@ export default function SettingsSheet({ open, onOpenChange, onManageData, onLogo
               <Kbd>Space</Kbd>{t("settings.shortcutFlip")}
               <Kbd>1–4</Kbd>{t("settings.shortcutGrade")}
             </p>
+            {/* สัญญาอนุญาต CC BY-SA ของรายการคำต้องระบุที่มา */}
+            <a href="https://newgeneralservicelist.com/ngsl-spoken" target="_blank" rel="noreferrer" className="text-caption text-text-secondary underline underline-offset-2">
+              {t("settings.wordlistCredit")}
+            </a>
             <Button
               type="button"
               variant="secondary"

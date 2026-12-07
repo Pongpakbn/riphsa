@@ -27,6 +27,7 @@ import SettingsSheet from "@/components/settings/SettingsSheet"
 import { signOut } from "@pongpakbn/auth/browser"
 import { clearLocalCorpus } from "@/lib/clear-local-data"
 import { toast } from "@/lib/toast"
+import { LANGUAGES } from "@/lib/languages"
 import { useActiveLang } from "@/lib/use-lang-corpus"
 import { homeUrl, homeViewFrom, type HomeView } from "@/lib/home-view"
 import { libraryPanelUrl, SCRATCHPAD_KEY, SCRATCHPAD_MAX } from "@/lib/scratchpad"
@@ -223,7 +224,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SidebarInsetHeader title={title} className="lg:[&>[data-slot=sidebar-trigger]]:hidden">
             {langPending && <span className="inline-flex shrink-0 text-text-secondary"><Spinner /></span>}
             <span role="status" className="sr-only">{langPending ? t("header.langSwitching") : ""}</span>
-            <LanguageSelect value={values.activeCode} onChange={onLangChange} disabled={langPending} className="w-36 shrink-0 sm:w-48" />
+            {/* เปิดภาษาเดียว = ไม่มีอะไรให้เลือก */}
+            {LANGUAGES.filter((l) => l.enabled).length > 1 && (
+              <LanguageSelect value={values.activeCode} onChange={onLangChange} disabled={langPending} className="w-36 shrink-0 sm:w-48" />
+            )}
             <LanguageToggle />
           </SidebarInsetHeader>
           {children}

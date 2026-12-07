@@ -1,39 +1,59 @@
 import { describe, expect, it } from 'vitest'
-import { chapters, currentChapter, orderNewPool } from './starter-path'
-import type { Sentence, SrsState, Vocab } from './types'
+import { chapters, currentChapter, orderNewPool, unitNumber } from './starter-path'
+import type { Sentence } from './types'
 
-const srs: SrsState = { intervalDays: 1, ease: 2.5, dueAt: '2026-12-08T00:00:00.000Z', lapses: 0, lastReviewedAt: '2026-12-07T00:00:00.000Z' }
-const sen = (id: string, category: string, extra: Partial<Sentence> = {}): Sentence => ({ id, sentence: id, thai: id, note: '', category, ...extra })
-const voc = (id: string): Vocab => ({ id, word: id, pos: 'n.', thai: id, example: '', level: 1 })
-const ids = (list: { id: string }[]) => list.map((x) => x.id)
+const s = (id: string, category: string, extra: Partial<Sentence> = {}): Sentence => ({
+  id,
+  sentence: id,
+  thai: id,
+  note: '',
+  category,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  ...extra,
+})
+const srs = { dueAt: '2026-01-02T00:00:00.000Z', intervalDays: 1, ease: 2.5, reps: 1, lapses: 0, lastReviewedAt: '2026-01-01T00:00:00.000Z' }
 
-const list = [sen('work1', 'work'), sen('rest2', 'restaurant', { level: 2 }), sen('rest1', 'restaurant', { level: 1 }), sen('intro1', 'intro'), sen('movie1', 'movie'), sen('none1', '')]
+describe('unitNumber', () => {
+  it('รู้จักเฉพาะ u01 ถึง u12', () => {
+    expect(unitNumber('u01')).toBe(1)
+    expect(unitNumber('u12')).toBe(12)
+    expect(unitNumber('u13')).toBeNull()
+    expect(unitNumber('daily')).toBeNull()
+  })
+})
 
 describe('chapters', () => {
-  it('เรียงตามเส้นทาง หมวดไม่รู้จักต่อท้าย ไม่นับประโยคไม่มีหมวด', () => {
-    expect(ids(chapters(list))).toEqual(['intro', 'restaurant', 'work', 'movie'])
+  it('นับเฉพาะหน่วย เรียงตามเลขหน่วย', () => {
+    const list = chapters([s('a', 'u02'), s('b', 'u01', { srs }), s('c', 'u01'), s('d', 'daily')])
+    expect(list).toEqual([
+      { id: 'u01', total: 2, learned: 1 },
+      { id: 'u02', total: 1, learned: 0 },
+    ])
   })
 })
 
 describe('currentChapter', () => {
-  const done = chapters([sen('a', 'intro', { srs }), sen('b', 'daily'), sen('c', 'work')])
-  it('ข้ามบทที่จบแล้ว', () => {
-    expect(currentChapter(done, '')?.id).toBe('daily')
-  })
-  it('ใช้บทที่เลือกเอง แต่บทที่จบแล้วกลับเป็นอัตโนมัติ', () => {
-    expect(currentChapter(done, 'work')?.id).toBe('work')
-    expect(currentChapter(done, 'intro')?.id).toBe('daily')
-  })
-  it('จบทุกบทแล้วคืน null', () => {
-    expect(currentChapter(chapters([sen('a', 'intro', { srs })]), '')).toBeNull()
+  const list = [
+    { id: 'u01', total: 2, learned: 2 },
+    { id: 'u02', total: 2, learned: 0 },
+    { id: 'u03', total: 2, learned: 0 },
+  ]
+  it('ข้ามหน่วยที่จบแล้ว และใช้หน่วยที่เลือกถ้ายังไม่จบ', () => {
+    expect(currentChapter(list, '')?.id).toBe('u02')
+    expect(currentChapter(list, 'u03')?.id).toBe('u03')
+    expect(currentChapter(list, 'u01')?.id).toBe('u02')
   })
 })
 
 describe('orderNewPool', () => {
-  it('ประโยคตามบทจากง่ายไปยาก แล้วค่อยคำศัพท์', () => {
-    expect(ids(orderNewPool(list, [voc('v1')]))).toEqual(['intro1', 'rest1', 'rest2', 'work1', 'movie1', 'none1', 'v1'])
+  const pool = [s('u02-001', 'u02'), s('u01-002', 'u01'), s('u01-001', 'u01'), s('mine', 'daily', { tags: ['chat'] })]
+  const ids = (focus = '') => orderNewPool(pool, [], focus).map((x) => x.id)
+
+  it('การ์ดที่ผู้ใช้เก็บเองมาก่อน แล้วตามหน่วย', () => {
+    expect(ids()).toEqual(['mine', 'u01-001', 'u01-002', 'u02-001'])
   })
-  it('บทที่เลือกเองมาก่อน', () => {
-    expect(ids(orderNewPool(list, [], 'restaurant')).slice(0, 3)).toEqual(['rest1', 'rest2', 'intro1'])
+
+  it('หน่วยที่เลือกมาก่อนหน่วยอื่น แต่ยังหลังการ์ดของผู้ใช้', () => {
+    expect(ids('u02')).toEqual(['mine', 'u02-001', 'u01-001', 'u01-002'])
   })
 })

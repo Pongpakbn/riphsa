@@ -5,6 +5,8 @@
 // - phraseOfDay: ประโยคเด่นประจำวัน — สุ่มแบบคงที่ตามวันที่ (ทั้งวันเห็นประโยคเดิม)
 
 import { isDue } from '@/lib/srs'
+import { unitNumber } from '@/lib/starter-path'
+import type { TFunction } from '@/lib/i18n'
 import type { LangData, Sentence, SrsState } from '@/lib/types'
 
 export type MemoryStatus = 'new' | 'learning' | 'known'
@@ -40,7 +42,7 @@ export function estimateMinutes(cards: number): number {
 
 export type Situation = { id: string; count: number; known: number }
 
-// หมวดสถานการณ์จาก category ของประโยค เรียงตามจำนวนมาก→น้อย (เท่ากันเรียงตามชื่อ ให้ลำดับคงที่)
+// กลุ่มจาก category ของประโยค: หน่วยเรียงตามเลขหน่วย ที่เหลือเรียงตามจำนวนมาก→น้อย (เท่ากันเรียงตามชื่อ)
 // ประโยคไม่มี category ไม่นับเป็นหมวด — ยังเห็นได้ในหมวด "ทั้งหมด"
 export function situations(sentences: Sentence[]): Situation[] {
   const map = new Map<string, Situation>()
@@ -52,7 +54,8 @@ export function situations(sentences: Sentence[]): Situation[] {
     if (memoryStatus(s) === 'known') cur.known++
     map.set(id, cur)
   }
-  return [...map.values()].sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
+  const rank = (id: string) => unitNumber(id) ?? Number.MAX_SAFE_INTEGER
+  return [...map.values()].sort((a, b) => rank(a.id) - rank(b.id) || b.count - a.count || a.id.localeCompare(b.id))
 }
 
 // hash สตริงแบบ FNV-1a 32 บิต — แค่ต้องการเลขคงที่ต่อวันที่ ไม่ใช่ความปลอดภัย
@@ -100,6 +103,14 @@ export type SituationKey = (typeof SITUATION_KEYS)[keyof typeof SITUATION_KEYS]
 
 export function situationKey(id: string): SituationKey | null {
   return (SITUATION_KEYS as Record<string, SituationKey>)[id] ?? null
+}
+
+// ป้ายของ category: หน่วย -> "หน่วย N", สถานการณ์ที่รู้จัก -> ชื่อแปล, อื่นๆ ชื่อดิบ
+export function categoryLabel(id: string, t: TFunction): string {
+  const n = unitNumber(id)
+  if (n !== null) return t('path.unit', { n })
+  const key = situationKey(id)
+  return key ? t(key) : id
 }
 
 // ---- คำยาก (leech แบบ Anki) ----

@@ -1,6 +1,6 @@
 "use client"
 
-// แถบข้างซ้ายของหน้าคลัง (ตาม mockup) — "คอลเลกชัน" (5 ชั้นเดียวกับมุมมองชั้นหนังสือ) + "ตัวกรองด่วน" (โปรด/คั่นหน้า/คำยาก)
+// แถบข้างซ้ายของหน้าคลัง (ตาม mockup) — "คอลเลกชัน" (ชั้นเดียวกับมุมมองชั้นหนังสือ) + "ตัวกรองด่วน" (โปรด/คั่นหน้า/คำยาก)
 // "คั่นหน้า" = ชั้น "คำที่จะทบทวน" (to-review) อยู่แล้ว จึงไม่ซ้ำเป็นตัวกรองด่วนอีกตัว
 // ทุกปุ่มเรียกการกระทำเดียวกับที่มีอยู่แล้วใน useVaultQuery — ที่นี่แค่จัดวางและแสดงจำนวน
 // desktop (lg+) เป็นคอลัมน์ · มือถือซ่อน (ตัวกรองโปรด/คั่นหน้าอยู่ในแถบตัวกรองของรายการแทน)
@@ -11,15 +11,12 @@ import { useI18n } from "@/components/shared/I18nProvider"
 import { COLLECTIONS, countTag, type CollectionId, type SourceTag } from "@/lib/collections"
 import { LEECH_FILTER, leechCount } from "@/lib/today"
 import { cn } from "@/lib/utils"
-import type { ActiveList } from "@/lib/use-vault-query"
 import type { LangData } from "@/lib/types"
 
 // สีหัวชั้น (presentation ล้วน) — ใช้สีของแอป/สถานะ ไม่ประกาศสีใหม่
 const SWATCH: Record<CollectionId, string> = {
-  vocabulary: "bg-label-info-solid",
   sentences: "bg-text-brand",
   "movie-quotes": "bg-text-secondary",
-  daily: "bg-label-success-solid",
   "to-review": "bg-label-danger-solid",
 }
 
@@ -30,7 +27,6 @@ const SOURCES = [
 
 type LibrarySidebarProps = {
   corpus: LangData
-  activeList: ActiveList
   activeTag: string | null
   situation: string | null
   onlyFavorite: boolean
@@ -60,7 +56,7 @@ function Row({ active, onClick, children, count }: { active: boolean; onClick: (
 }
 
 export default function LibrarySidebar({
-  corpus, activeList, activeTag, situation, onlyFavorite, onlyToReview,
+  corpus, activeTag, situation, onlyFavorite, onlyToReview,
   onPickCollection, onToggleFavorite, onPickLeech, onPickSource, className,
 }: LibrarySidebarProps) {
   const { t, locale } = useI18n()
@@ -70,10 +66,9 @@ export default function LibrarySidebar({
 
   const isActive = (id: CollectionId) => {
     if (onlyToReview) return id === "to-review"
-    if (situation === "daily") return id === "daily"
     if (activeTag === "movie-quote") return id === "movie-quotes"
     if (activeTag || situation) return false
-    return id === (activeList === "vocab" ? "vocabulary" : "sentences")
+    return id === "sentences"
   }
 
   return (

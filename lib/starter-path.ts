@@ -1,52 +1,52 @@
-// เส้นทางบทของผู้เรียน — จัดประโยคที่มีอยู่เป็นบทตาม category แล้วใช้กำหนดลำดับการ์ดใหม่
+// เส้นทางหน่วยของผู้เรียน — ประโยคตั้งต้นแบ่งหน่วยตามความถี่คำ (category u01 ถึง u12) ใช้กำหนดลำดับการ์ดใหม่
 // pure ทั้งไฟล์ (ไม่มี React/DB)
 
+import { UNIT_IDS } from '@/lib/unit-content'
 import type { Sentence, Vocab } from '@/lib/types'
-
-// ลำดับบทจากเรื่องที่ใช้ก่อนไปเรื่องเฉพาะ — category อื่นต่อท้ายเรียงตามชื่อ ประโยคไม่มี category อยู่ท้ายสุด
-export const CHAPTER_ORDER = ['intro', 'daily', 'restaurant', 'shopping', 'travel', 'hotel', 'phone', 'health', 'weather', 'work']
 
 export type Chapter = { id: string; total: number; learned: number }
 
 const categoryOf = (s: { category?: string }) => s.category?.trim() ?? ''
 
-// focus (บทที่เลือกเอง) มาก่อนทุกบท
-function compareChapters(a: string, b: string, focus: string): number {
-  const rank = (id: string) => {
-    if (focus && id === focus) return -1
-    const i = CHAPTER_ORDER.indexOf(id)
-    return i >= 0 ? i : id ? CHAPTER_ORDER.length : CHAPTER_ORDER.length + 1
-  }
-  return rank(a) - rank(b) || a.localeCompare(b)
+// เลขหน่วย (1-12) / null = ไม่ใช่หน่วย
+export function unitNumber(id: string): number | null {
+  const i = UNIT_IDS.indexOf(id)
+  return i < 0 ? null : i + 1
 }
 
-// "เรียนแล้ว" = เคยให้คะแนนอย่างน้อยหนึ่งครั้ง (มี srs)
+// "เรียนแล้ว" = เคยให้คะแนนอย่างน้อยหนึ่งครั้ง (มี srs) — นับเฉพาะประโยคของหน่วย
 export function chapters(sentences: Sentence[]): Chapter[] {
   const map = new Map<string, Chapter>()
   for (const s of sentences) {
     const id = categoryOf(s)
-    if (!id) continue
+    if (unitNumber(id) === null) continue
     const cur = map.get(id) ?? { id, total: 0, learned: 0 }
     cur.total++
     if (s.srs) cur.learned++
     map.set(id, cur)
   }
-  return [...map.values()].sort((a, b) => compareChapters(a.id, b.id, ''))
+  return [...map.values()].sort((a, b) => a.id.localeCompare(b.id))
 }
 
-// บทที่เลือกเองใช้ได้ตราบที่ยังไม่จบ ไม่งั้นคือบทแรกที่ยังไม่จบ / null = จบทุกบทแล้ว
+// หน่วยที่เลือกเองใช้ได้ตราบที่ยังไม่จบ ไม่งั้นคือหน่วยแรกที่ยังไม่จบ / null = จบทุกหน่วยแล้ว
 export function currentChapter(list: Chapter[], focus: string): Chapter | null {
   const open = list.filter((c) => c.learned < c.total)
   return open.find((c) => c.id === focus) ?? open[0] ?? null
 }
 
-const byDifficulty = (a: Sentence | Vocab, b: Sentence | Vocab) =>
-  (a.level ?? 99) - (b.level ?? 99) || (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.id.localeCompare(b.id)
+const byAge = (a: Sentence | Vocab, b: Sentence | Vocab) =>
+  (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.id.localeCompare(b.id)
 
-// ลำดับการ์ดใหม่: ประโยคตามบท (ง่ายไปยาก) แล้วค่อยคำศัพท์เดี่ยว
+// การ์ดที่ผู้ใช้เก็บเอง (แชต บทความ หาคำแปล ฟอร์ม) = ทุกใบที่ไม่ได้อยู่ในหน่วย — มาก่อนเสมอ
+// ไม่งั้นต้องรอคิวหลังประโยคตั้งต้นหลายร้อยใบ จากนั้นหน่วยที่เลือก แล้วหน่วยที่เหลือตามลำดับ
 export function orderNewPool(newSentences: Sentence[], newVocab: Vocab[], focus = ''): (Sentence | Vocab)[] {
+  const rank = (s: Sentence) => {
+    const n = unitNumber(categoryOf(s))
+    if (n === null) return -1
+    return categoryOf(s) === focus ? 0 : n
+  }
   return [
-    ...[...newSentences].sort((a, b) => compareChapters(categoryOf(a), categoryOf(b), focus) || byDifficulty(a, b)),
-    ...[...newVocab].sort(byDifficulty),
+    ...[...newSentences].sort((a, b) => rank(a) - rank(b) || byAge(a, b)),
+    ...[...newVocab].sort(byAge),
   ]
 }

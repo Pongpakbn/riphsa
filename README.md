@@ -6,6 +6,14 @@
 
 การรู้จำเสียงใช้ได้บน Chrome, Edge และ Safari (Firefox ไม่มี จะเหลือโหมดพลิกการ์ดและพิมพ์ตอบ) คะแนนพูดวัดว่าพูดคำถูกไหม ไม่ได้วัดสำเนียง
 
+## เนื้อหา
+
+ภาษาอังกฤษภาษาเดียว 12 หน่วย (หน่วยละราว 60 คำ เรียงตามความถี่) การ์ดใหม่เป็นประโยคเสมอ ประโยคในหน่วยใช้เฉพาะคำของหน่วยนั้นและก่อนหน้า ส่วนการ์ดที่เก็บเองมาก่อนการ์ดของหน่วย
+
+- รายการคำ: [NGSL-Spoken 1.2](https://newgeneralservicelist.com/ngsl-spoken) โดย Browne และ Culligan สัญญาอนุญาต [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- ประโยคใน `scripts/data/en.json` สร้างจากรายการนี้ (ร่างด้วย Gemini แล้วคัดและเขียนเพิ่ม) เผยแพร่ภายใต้สัญญาเดียวกัน
+- `npm run gen:units -- --check` ตรวจกติกาของหน่วย ไม่เรียก Gemini
+
 ## Stack
 
 - [Next.js 16](https://nextjs.org) (App Router, Server Actions) + React 19 + Tailwind CSS 4
