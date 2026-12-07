@@ -42,3 +42,8 @@ export function useDailyGoal(): [DailyGoal, (n: DailyGoal) => void] {
 
   return [dailyGoal, setDailyGoal] as const
 }
+
+// กด "เริ่มแบบฟัง" จากหน้าฝึก → รอบถัดไปเปิดโหมดฟังไว้ให้ (ใช้ครั้งเดียว ล้างตอนเริ่มรอบ)
+export function useListenOnce() {
+  return useLocalStorage<boolean>('riphsa:review-listen-once', false)
+}

@@ -8,6 +8,7 @@ import Link from "next/link"
 import { CheckIcon, FlameIcon, HomeIcon, MessageCircleIcon, NewspaperIcon, PresentationIcon, RotateCcwIcon, Volume2Icon } from "@pongpakbn/icons"
 import { Button } from "@pongpakbn/ui"
 import ChapterRow from "@/components/practice/ChapterRow"
+import HabitCard from "@/components/practice/HabitCard"
 import ShowPhraseDialog from "@/components/shared/ShowPhraseDialog"
 import SpeakingStatsCard from "@/components/speak/SpeakingStatsCard"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -19,7 +20,7 @@ import { dayMonthLabel } from "@/lib/date-labels"
 import { computeStreak, type ReviewLogEntry } from "@/lib/streak"
 import { estimateMinutes, phraseOfDay, todayQueueCount } from "@/lib/today"
 import { useLocalStorage } from "@/lib/use-local-storage"
-import { useDailyGoal, useNewPerDay } from "@/lib/use-review-settings"
+import { useDailyGoal, useListenOnce, useNewPerDay } from "@/lib/use-review-settings"
 import { cn } from "@/lib/utils"
 import type { LangData } from "@/lib/types"
 
@@ -38,6 +39,11 @@ const card = "rounded-container-lg border border-border-subtle bg-surface-card"
 export default function PracticeView({ corpus, lang, online, reviewLog, onStart, onSpeak, onOpenLibrary }: PracticeViewProps) {
   const { t, locale } = useI18n()
   const [newPerDay] = useNewPerDay()
+  const [, setListenOnce] = useListenOnce()
+  const startReview = (listen: boolean) => {
+    setListenOnce(listen)
+    onStart()
+  }
   const [dailyGoal] = useDailyGoal()
   const today = todayBangkok()
   const queue = todayQueueCount(corpus, newPerDay)
@@ -83,7 +89,10 @@ export default function PracticeView({ corpus, lang, online, reviewLog, onStart,
           title={t("practice.speakTitle")}
           detail={queue > 0 ? t("practice.speakDetail", { n: queue, m: estimateMinutes(queue) }) : t("practice.speakEmpty")}
         >
-          <Button type="button" onClick={onStart} disabled={queue === 0}>{t("today.start")}</Button>
+          <div className="flex flex-col items-stretch gap-1">
+            <Button type="button" onClick={() => startReview(false)} disabled={queue === 0}>{t("today.start")}</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => startReview(true)} disabled={queue === 0}>{t("practice.listenStart")}</Button>
+          </div>
         </Step>
         <Step done={chatDone} icon={<MessageCircleIcon size="md" aria-hidden />} title={t("practice.chatTitle")} detail={online ? t("practice.chatDetail") : t("practice.needsNet")}>
           <StepLink href={`/chat?lang=${lang}`} disabled={!online} label={t("practice.chatGo")} />
@@ -94,6 +103,8 @@ export default function PracticeView({ corpus, lang, online, reviewLog, onStart,
       </ol>
 
       <SpeakingStatsCard />
+
+      <HabitCard lang={lang} />
 
       {phrase && (
         <div className={cn(card, "flex flex-col gap-1.5 p-4")}>

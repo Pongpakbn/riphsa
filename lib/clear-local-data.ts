@@ -2,6 +2,7 @@
 
 import { clearOfflineSnapshot } from "@/lib/use-offline-snapshot"
 import { clearCachedArticle } from "@/lib/article-cache"
+import { clearChecks } from "@/lib/speaking-check-store"
 
 // ล้าง "ของสำเนาคลัง" บนเครื่องนี้ตอน logout — logout ต้องล็อกข้อมูลจริง ไม่ใช่แค่ลบ cookie
 // ของสำเนามี 3 ที่ (DB ต้นทางไม่เกี่ยว):
@@ -12,6 +13,7 @@ import { clearCachedArticle } from "@/lib/article-cache"
 export async function clearLocalCorpus(): Promise<void> {
   clearOfflineSnapshot()
   clearCachedArticle()
+  await clearChecks().catch(() => {}) // เสียงบันทึกของผู้ใช้ — logout แล้วต้องไม่เหลือบนเครื่อง
   try {
     const reg = await navigator.serviceWorker?.ready
     const sw = navigator.serviceWorker?.controller ?? reg?.active

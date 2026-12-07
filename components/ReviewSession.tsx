@@ -29,6 +29,7 @@ import MemoryStatusBadge from "@/components/vault/MemoryStatusBadge"
 import { useNavConfig } from "@/components/layout/AppShell"
 import SpeakingStatsCard from "@/components/speak/SpeakingStatsCard"
 import { useStarterFocus } from "@/lib/use-starter-focus"
+import { useListenOnce } from "@/lib/use-review-settings"
 import { useOnlineStatus } from "@/lib/use-online-status"
 import EntryFormDialog, { type EntryFormIntent } from "@/components/vault/EntryFormDialog"
 import { useI18n } from "@/components/shared/I18nProvider"
@@ -105,7 +106,10 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   const [storedMode, setMode] = useReviewMode()
   const speechSupported = useSpeechSupported()
   const mode = effectiveReviewMode(storedMode, speechSupported)
-  const [listening, setListening] = useState(false)
+  // ยังไม่เคยติ๊กเองในหน้านี้ → ตามที่กดมาจากหน้าฝึก (useListenOnce)
+  const [listenOnce, setListenOnce] = useListenOnce()
+  const [listeningChoice, setListening] = useState<boolean | null>(null)
+  const listening = listeningChoice ?? listenOnce === true
   // ทิศของการ์ด: produce = เห็นไทย นึกภาษาเป้าหมาย (ฝึกพูด) / recognize = เห็นภาษาเป้าหมาย นึกความหมาย (ฝึกเข้าใจ)
   // ใช้ตารางนัดเดียวกันทั้งสองทิศ (ไม่แยก SRS ต่อทิศแบบ Anki — ยังไม่เพิ่มฟิลด์ใน DB)
   const [direction, setDirection] = useState<"produce" | "recognize">("produce")
@@ -197,7 +201,12 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
   }
 
   const [starterFocus] = useStarterFocus(lang)
-  const start = () => act({ type: "start", deck: buildDeck(fSentences, fVocab, scope, newPerDay, register, { focus: starterFocus }) })
+  const start = () => {
+    // ตรึงค่าไว้ในรอบนี้ แล้วล้างธง ไม่ให้ค้างไปรอบหน้า
+    setListening(listening)
+    setListenOnce(false)
+    act({ type: "start", deck: buildDeck(fSentences, fVocab, scope, newPerDay, register, { focus: starterFocus }) })
+  }
   // ทวนเฉพาะคำที่ตอบ "ลืม" ในรอบที่เพิ่งจบ — สร้างการ์ดจากคลังล่าสุด (สถานะ SRS หลังส่งคะแนน → ระยะบนปุ่มถูก)
   // ให้คะแนน "จำได้" ตอนนี้ไม่ดันระยะออกไป (ยังไม่ถึงนัด 10 นาที → gradeSrs ถือเป็นทบทวนก่อนกำหนด) — เป็นการซ้อมล้วน
   const forgotten = forgottenItems(session)
@@ -446,6 +455,12 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
               </Button>
             </div>
 
+            {listening && !showOptions && (
+              <p className="flex items-center gap-1.5 text-caption text-text-secondary">
+                <HeadphonesIcon size="sm" aria-hidden /> {t("review.listeningOn")}
+              </p>
+            )}
+
             {showOptions && (
               <div className="flex w-full max-w-md flex-col gap-4 rounded-container-lg bg-background-subtle p-4 text-left">
                 <OptionRow label={t("review.optScope")}>
@@ -626,6 +641,8 @@ export default function ReviewSession({ lang, corpus, reviewLog, loadFailed }: R
                       ) : (
                         <p className="font-display text-heading-xl sm:text-display-md lg:text-display-lg font-medium tracking-tight leading-tight text-text-primary wrap-anywhere">{card.target}</p>
                       )}
+                      {/* โหมดฟังซ่อนคำแปลตอนถาม — เฉลยต้องบอกความหมายด้วย ไม่งั้นรู้แค่ว่าได้ยินคำอะไร */}
+                      {listening && !recognize && <p className="text-body-md text-text-secondary wrap-anywhere">{card.cue}</p>}
                       {!recognize && (card.reading || card.hint) && (
                         <p className="text-body-sm text-text-secondary">
                           {card.reading && <span className="italic">{card.reading}</span>}

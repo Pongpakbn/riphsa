@@ -1,0 +1,811 @@
+{
+  "app": "riphsa",
+  "version": 1,
+  "exportedAt": "2026-12-07T00:00:00.000Z",
+  "_note": "บทเรียนเสริมรูปประโยคพื้นฐาน — นำเข้าผ่านเมนูข้อมูล (Import) แบบ merge ไม่ลบของเดิม",
+  "data": {
+    "en": {
+      "sentences": [
+        {
+          "id": "pattern-001",
+          "sentence": "My name is Ton.",
+          "reading": "",
+          "thai": "ผมชื่อต้นครับ",
+          "note": "My name is ... / I am from ... = บอกชื่อและที่มา เปลี่ยนคำท้ายได้",
+          "category": "intro",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-002",
+          "sentence": "I am from Thailand.",
+          "reading": "",
+          "thai": "ผมมาจากประเทศไทยครับ",
+          "note": "My name is ... / I am from ... = บอกชื่อและที่มา เปลี่ยนคำท้ายได้",
+          "category": "intro",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-003",
+          "sentence": "I work in Bangkok.",
+          "reading": "",
+          "thai": "ผมทำงานที่กรุงเทพครับ",
+          "note": "My name is ... / I am from ... = บอกชื่อและที่มา เปลี่ยนคำท้ายได้",
+          "category": "intro",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-004",
+          "sentence": "What is your name?",
+          "reading": "",
+          "thai": "คุณชื่ออะไรครับ",
+          "note": "What is your ...? / Where do you ...? = ถามกลับอีกฝ่าย",
+          "category": "intro",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-005",
+          "sentence": "What do you do?",
+          "reading": "",
+          "thai": "คุณทำงานอะไรครับ",
+          "note": "What is your ...? / Where do you ...? = ถามกลับอีกฝ่าย",
+          "category": "intro",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-006",
+          "sentence": "I usually wake up at six.",
+          "reading": "",
+          "thai": "ปกติผมตื่นหกโมงครับ",
+          "note": "I usually ... = สิ่งที่ทำเป็นประจำ",
+          "category": "daily",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-007",
+          "sentence": "I usually eat at home.",
+          "reading": "",
+          "thai": "ปกติผมกินข้าวที่บ้านครับ",
+          "note": "I usually ... = สิ่งที่ทำเป็นประจำ",
+          "category": "daily",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-008",
+          "sentence": "I usually go to bed late.",
+          "reading": "",
+          "thai": "ปกติผมเข้านอนดึกครับ",
+          "note": "I usually ... = สิ่งที่ทำเป็นประจำ",
+          "category": "daily",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-009",
+          "sentence": "I am going to take a shower.",
+          "reading": "",
+          "thai": "ผมกำลังจะไปอาบน้ำครับ",
+          "note": "I am going to ... = สิ่งที่กำลังจะทำ",
+          "category": "daily",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-010",
+          "sentence": "I am going to call my mom.",
+          "reading": "",
+          "thai": "ผมจะโทรหาแม่ครับ",
+          "note": "I am going to ... = สิ่งที่กำลังจะทำ",
+          "category": "daily",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-011",
+          "sentence": "I am going to buy some food.",
+          "reading": "",
+          "thai": "ผมจะไปซื้อของกินครับ",
+          "note": "I am going to ... = สิ่งที่กำลังจะทำ",
+          "category": "daily",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-012",
+          "sentence": "Can I have some water, please?",
+          "reading": "",
+          "thai": "ขอน้ำหน่อยได้ไหมครับ",
+          "note": "Can I have ..., please? = ขอสิ่งที่ต้องการอย่างสุภาพ",
+          "category": "restaurant",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-013",
+          "sentence": "Can I have the menu, please?",
+          "reading": "",
+          "thai": "ขอเมนูหน่อยได้ไหมครับ",
+          "note": "Can I have ..., please? = ขอสิ่งที่ต้องการอย่างสุภาพ",
+          "category": "restaurant",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-014",
+          "sentence": "Can I have the bill, please?",
+          "reading": "",
+          "thai": "ขอบิลด้วยครับ",
+          "note": "Can I have ..., please? = ขอสิ่งที่ต้องการอย่างสุภาพ",
+          "category": "restaurant",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-015",
+          "sentence": "I would like a chicken salad.",
+          "reading": "",
+          "thai": "ผมขอสลัดไก่ครับ",
+          "note": "I would like ... / No ..., please = สั่งและบอกว่าไม่เอาอะไร",
+          "category": "restaurant",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-016",
+          "sentence": "No sugar, please.",
+          "reading": "",
+          "thai": "ไม่ใส่น้ำตาลครับ",
+          "note": "I would like ... / No ..., please = สั่งและบอกว่าไม่เอาอะไร",
+          "category": "restaurant",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-017",
+          "sentence": "Not too spicy, please.",
+          "reading": "",
+          "thai": "ขอไม่เผ็ดมากครับ",
+          "note": "I would like ... / No ..., please = สั่งและบอกว่าไม่เอาอะไร",
+          "category": "restaurant",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-018",
+          "sentence": "How much is this one?",
+          "reading": "",
+          "thai": "อันนี้ราคาเท่าไรครับ",
+          "note": "How much is ...? = ถามราคา",
+          "category": "shopping",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-019",
+          "sentence": "How much are these shoes?",
+          "reading": "",
+          "thai": "รองเท้าคู่นี้ราคาเท่าไรครับ",
+          "note": "How much is ...? = ถามราคา",
+          "category": "shopping",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-020",
+          "sentence": "How much is it all together?",
+          "reading": "",
+          "thai": "ทั้งหมดเท่าไรครับ",
+          "note": "How much is ...? = ถามราคา",
+          "category": "shopping",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-021",
+          "sentence": "Do you have a bigger size?",
+          "reading": "",
+          "thai": "มีไซส์ใหญ่กว่านี้ไหมครับ",
+          "note": "Do you have ...? = ถามว่ามีของไหม",
+          "category": "shopping",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-022",
+          "sentence": "Do you have this in black?",
+          "reading": "",
+          "thai": "อันนี้มีสีดำไหมครับ",
+          "note": "Do you have ...? = ถามว่ามีของไหม",
+          "category": "shopping",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-023",
+          "sentence": "Where is the train station?",
+          "reading": "",
+          "thai": "สถานีรถไฟอยู่ที่ไหนครับ",
+          "note": "Where is ...? = ถามที่ตั้ง",
+          "category": "travel",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-024",
+          "sentence": "Where is the nearest toilet?",
+          "reading": "",
+          "thai": "ห้องน้ำที่ใกล้ที่สุดอยู่ที่ไหนครับ",
+          "note": "Where is ...? = ถามที่ตั้ง",
+          "category": "travel",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-025",
+          "sentence": "Where can I buy a ticket?",
+          "reading": "",
+          "thai": "ซื้อตั๋วได้ที่ไหนครับ",
+          "note": "Where is ...? = ถามที่ตั้ง",
+          "category": "travel",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-026",
+          "sentence": "How do I get to the airport?",
+          "reading": "",
+          "thai": "ไปสนามบินยังไงครับ",
+          "note": "How do I get to ...? = ถามทางไป",
+          "category": "travel",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-027",
+          "sentence": "How long does it take?",
+          "reading": "",
+          "thai": "ใช้เวลานานเท่าไรครับ",
+          "note": "How do I get to ...? = ถามทางไป",
+          "category": "travel",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-028",
+          "sentence": "Please stop here.",
+          "reading": "",
+          "thai": "ช่วยจอดตรงนี้ครับ",
+          "note": "How do I get to ...? = ถามทางไป",
+          "category": "travel",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-029",
+          "sentence": "I have a booking for tonight.",
+          "reading": "",
+          "thai": "ผมจองห้องไว้สำหรับคืนนี้ครับ",
+          "note": "I have ... / I need ... = แจ้งเรื่องห้องพัก",
+          "category": "hotel",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-030",
+          "sentence": "I need one more towel.",
+          "reading": "",
+          "thai": "ผมขอผ้าเช็ดตัวเพิ่มอีกผืนครับ",
+          "note": "I have ... / I need ... = แจ้งเรื่องห้องพัก",
+          "category": "hotel",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-031",
+          "sentence": "I need a late checkout.",
+          "reading": "",
+          "thai": "ผมขอเช็กเอาต์ช้าครับ",
+          "note": "I have ... / I need ... = แจ้งเรื่องห้องพัก",
+          "category": "hotel",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-032",
+          "sentence": "What time is breakfast?",
+          "reading": "",
+          "thai": "อาหารเช้ากี่โมงครับ",
+          "note": "What time is ...? = ถามเวลา",
+          "category": "hotel",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-033",
+          "sentence": "The air conditioner does not work.",
+          "reading": "",
+          "thai": "แอร์ใช้ไม่ได้ครับ",
+          "note": "What time is ...? = ถามเวลา",
+          "category": "hotel",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-034",
+          "sentence": "Can I speak to Anna, please?",
+          "reading": "",
+          "thai": "ขอสายคุณแอนนาครับ",
+          "note": "Can I speak to ...? / This is ... = เปิดสายโทรศัพท์",
+          "category": "phone",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-035",
+          "sentence": "This is Ton speaking.",
+          "reading": "",
+          "thai": "ผมต้นพูดครับ",
+          "note": "Can I speak to ...? / This is ... = เปิดสายโทรศัพท์",
+          "category": "phone",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-036",
+          "sentence": "I will call you back later.",
+          "reading": "",
+          "thai": "เดี๋ยวผมโทรกลับครับ",
+          "note": "Can I speak to ...? / This is ... = เปิดสายโทรศัพท์",
+          "category": "phone",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-037",
+          "sentence": "Could you speak more slowly?",
+          "reading": "",
+          "thai": "ช่วยพูดช้าลงหน่อยได้ไหมครับ",
+          "note": "Could you ...? = ขอให้อีกฝ่ายช่วย",
+          "category": "phone",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-038",
+          "sentence": "Could you say that again?",
+          "reading": "",
+          "thai": "ช่วยพูดอีกครั้งได้ไหมครับ",
+          "note": "Could you ...? = ขอให้อีกฝ่ายช่วย",
+          "category": "phone",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-039",
+          "sentence": "Could you send me a message?",
+          "reading": "",
+          "thai": "ช่วยส่งข้อความมาให้ผมได้ไหมครับ",
+          "note": "Could you ...? = ขอให้อีกฝ่ายช่วย",
+          "category": "phone",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-040",
+          "sentence": "I have a headache.",
+          "reading": "",
+          "thai": "ผมปวดหัวครับ",
+          "note": "I have a ... = บอกอาการ",
+          "category": "health",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-041",
+          "sentence": "I have a sore throat.",
+          "reading": "",
+          "thai": "ผมเจ็บคอครับ",
+          "note": "I have a ... = บอกอาการ",
+          "category": "health",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-042",
+          "sentence": "I have a fever.",
+          "reading": "",
+          "thai": "ผมมีไข้ครับ",
+          "note": "I have a ... = บอกอาการ",
+          "category": "health",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-043",
+          "sentence": "I need to see a doctor.",
+          "reading": "",
+          "thai": "ผมต้องไปหาหมอครับ",
+          "note": "I need ... / I am allergic to ... = ขอความช่วยเหลือเรื่องสุขภาพ",
+          "category": "health",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-044",
+          "sentence": "I am allergic to seafood.",
+          "reading": "",
+          "thai": "ผมแพ้อาหารทะเลครับ",
+          "note": "I need ... / I am allergic to ... = ขอความช่วยเหลือเรื่องสุขภาพ",
+          "category": "health",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-045",
+          "sentence": "How often should I take this?",
+          "reading": "",
+          "thai": "ยานี้ต้องกินบ่อยแค่ไหนครับ",
+          "note": "I need ... / I am allergic to ... = ขอความช่วยเหลือเรื่องสุขภาพ",
+          "category": "health",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-046",
+          "sentence": "It is very hot today.",
+          "reading": "",
+          "thai": "วันนี้ร้อนมากครับ",
+          "note": "It is ... today = บอกสภาพอากาศ",
+          "category": "weather",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-047",
+          "sentence": "It is raining outside.",
+          "reading": "",
+          "thai": "ข้างนอกฝนตกอยู่ครับ",
+          "note": "It is ... today = บอกสภาพอากาศ",
+          "category": "weather",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-048",
+          "sentence": "It is a bit cold today.",
+          "reading": "",
+          "thai": "วันนี้หนาวนิดหน่อยครับ",
+          "note": "It is ... today = บอกสภาพอากาศ",
+          "category": "weather",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-049",
+          "sentence": "I think it will rain soon.",
+          "reading": "",
+          "thai": "ผมว่าเดี๋ยวฝนจะตกครับ",
+          "note": "I think it will ... = คาดเดา",
+          "category": "weather",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-050",
+          "sentence": "I think it will be sunny tomorrow.",
+          "reading": "",
+          "thai": "ผมว่าพรุ่งนี้แดดจะออกครับ",
+          "note": "I think it will ... = คาดเดา",
+          "category": "weather",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-051",
+          "sentence": "Do not forget your umbrella.",
+          "reading": "",
+          "thai": "อย่าลืมร่มนะครับ",
+          "note": "I think it will ... = คาดเดา",
+          "category": "weather",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-052",
+          "sentence": "I am working on a new project.",
+          "reading": "",
+          "thai": "ผมกำลังทำโปรเจกต์ใหม่อยู่ครับ",
+          "note": "I am working on ... = บอกงานที่ทำอยู่",
+          "category": "work",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-053",
+          "sentence": "I am working on the report now.",
+          "reading": "",
+          "thai": "ตอนนี้ผมกำลังทำรายงานอยู่ครับ",
+          "note": "I am working on ... = บอกงานที่ทำอยู่",
+          "category": "work",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-054",
+          "sentence": "I will finish it by Friday.",
+          "reading": "",
+          "thai": "ผมจะทำเสร็จภายในวันศุกร์ครับ",
+          "note": "I am working on ... = บอกงานที่ทำอยู่",
+          "category": "work",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-055",
+          "sentence": "Can you help me with this?",
+          "reading": "",
+          "thai": "ช่วยผมเรื่องนี้หน่อยได้ไหมครับ",
+          "note": "Can you help me ...? = ขอความช่วยเหลือในที่ทำงาน",
+          "category": "work",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-056",
+          "sentence": "Can you check my email?",
+          "reading": "",
+          "thai": "ช่วยตรวจอีเมลของผมหน่อยได้ไหมครับ",
+          "note": "Can you help me ...? = ขอความช่วยเหลือในที่ทำงาน",
+          "category": "work",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        },
+        {
+          "id": "pattern-057",
+          "sentence": "I do not understand this part.",
+          "reading": "",
+          "thai": "ผมไม่เข้าใจตรงส่วนนี้ครับ",
+          "note": "Can you help me ...? = ขอความช่วยเหลือในที่ทำงาน",
+          "category": "work",
+          "tags": [
+            "pattern"
+          ],
+          "favorite": false,
+          "createdAt": "2026-12-07T00:00:00.000Z",
+          "level": 1
+        }
+      ],
+      "vocab": []
+    }
+  }
+}
